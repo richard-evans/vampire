@@ -73,7 +73,9 @@ ICC_LDFLAGS= -I./hdr -axCORE-AVX2
 #ICC_CFLAGS= -O3 -xT -ipo -static -fno-alias -align -falign-functions -vec-report -I./hdr
 #ICC_LDFLAGS= -lstdc++ -ipo -I./hdr -xT -vec-report
 
-LLVM_CFLAGS= -Wall -pedantic -O3 -mtune=native -funroll-loops -I./hdr $(FFTW)
+# -fno-math-errno: sqrt and other maths functions need not set errno (vampire never reads it), which lets
+# loops containing them vectorise; it does not change any result. Default on macOS clang, not on Linux.
+LLVM_CFLAGS= -Wall -pedantic -O3 -mtune=native -funroll-loops -fno-math-errno -I./hdr $(FFTW)
 LLVM_LDFLAGS= -I./hdr $(FFTW)
 
 # Instruction set for the GCC builds (serial, parallel, parallel-archer): by default the build machine's own
@@ -81,7 +83,7 @@ LLVM_LDFLAGS= -I./hdr $(FFTW)
 # node and its compute nodes), set it explicitly, e.g. make parallel GCC_ARCH=-march=znver3, or
 # GCC_ARCH= for baseline x86-64. The test builds (serial-test, parallel-test) never use it.
 GCC_ARCH?=-march=native
-GCC_CFLAGS=-O3 -mtune=native $(GCC_ARCH) -funroll-all-loops -fexpensive-optimizations -funroll-loops -I./hdr $(FFTW) -Wsign-compare
+GCC_CFLAGS=-O3 -mtune=native $(GCC_ARCH) -funroll-all-loops -fexpensive-optimizations -funroll-loops -fno-math-errno -I./hdr $(FFTW) -Wsign-compare
 GCC_LDFLAGS= -lstdc++ -I./hdr $(FFTW) -Wsign-compare
 
 PCC_CFLAGS=-O2 -march=barcelona -ipa -I./hdr
