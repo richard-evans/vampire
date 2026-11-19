@@ -1,0 +1,4 @@
+{
+   "description": "~168k-atom FePt-like film, Monte Carlo time series at 300 K (the thermal-perf system): run on request only (--cases mc-perf) for timing/profiling, not compared",
+   "kind": "benchmark"
+}

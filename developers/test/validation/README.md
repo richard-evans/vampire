@@ -203,7 +203,7 @@ Statistical checks fail spuriously ~0.1 % of the time per quantity: re-run with 
   and `cubic-rotated` are not implemented in the CUDA module, so they are expected to fail on GPU until fixed.
 - `timeseries-T300`, `curie-llg`, `curie-mc`: thermal statistics (LLG and Monte Carlo are each compared only with
   the same integrator).
-- `hamr-small` (statistical), `hamr-t0` (deterministic), `hamr-perf` (benchmark, ~168k atoms); `thermal-perf` (benchmark, the same system as a 300 K time series).
+- `hamr-small` (statistical), `hamr-t0` (deterministic), `hamr-perf` (benchmark, ~168k atoms); `thermal-perf` (benchmark, the same system as a 300 K time series); `mc-perf` (benchmark, the thermal-perf system with Monte Carlo).
 - `hamr-granular-t0` (deterministic, with grain statistics) and `hamr-granular` (statistical): 61,440 atom granular
   FePt film (rocksalt supercell, voronoi grains with 1 nm spacing, periodic in x and y, 8x8x20 nm, 27,160 FePt atoms)
   with a non-magnetic fill between the grains and a dense non-magnetic sensor layer above them (`non-magnetic=keep`),
