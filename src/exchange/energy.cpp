@@ -29,11 +29,15 @@ namespace exchange{
       // energy
       double energy=0.0;
 
+      // exchange list holds one value per neighbour with material exchange constants (see exchange_fields.cpp)
+      const bool one_value_per_neighbour = internal::use_material_exchange_constants;
+
       // Loop over neighbouring spins to calculate exchange
       for(int nn = atoms::neighbour_list_start_index[atom]; nn <= atoms::neighbour_list_end_index[atom]; ++nn){
 
          const int natom = atoms::neighbour_list_array[nn];
-         const double Jij = atoms::i_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij;
+         const int iid = one_value_per_neighbour ? nn : atoms::neighbour_interaction_type_array[nn]; // position in exchange list
+         const double Jij = atoms::i_exchange_list[iid].Jij;
 
          // note: sum over j only (not sum over i for j) leads to a silent factor 1/2 in exchange energy value
          //       - must be normalised in statistics to account for double sum
@@ -53,13 +57,17 @@ namespace exchange{
       // energy
       double energy=0.0;
 
+      // exchange list holds one value per neighbour with material exchange constants (see exchange_fields.cpp)
+      const bool one_value_per_neighbour = internal::use_material_exchange_constants;
+
       // Loop over neighbouring spins to calculate exchange
       for(int nn = atoms::neighbour_list_start_index[atom]; nn <= atoms::neighbour_list_end_index[atom]; ++nn){
 
          const int natom = atoms::neighbour_list_array[nn];
-         const double Jij[3]={atoms::v_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[0],
-                              atoms::v_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[1],
-                              atoms::v_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[2]};
+         const int iid = one_value_per_neighbour ? nn : atoms::neighbour_interaction_type_array[nn]; // position in exchange list
+         const double Jij[3]={atoms::v_exchange_list[iid].Jij[0],
+                              atoms::v_exchange_list[iid].Jij[1],
+                              atoms::v_exchange_list[iid].Jij[2]};
 
          // note: sum over j only (not sum over i for j) leads to a silent factor 1/2 in exchange energy value
          //       - must be normalised in statistics to account for double sum
@@ -81,21 +89,25 @@ namespace exchange{
       // energy
       double energy=0.0;
 
+      // exchange list holds one value per neighbour with material exchange constants (see exchange_fields.cpp)
+      const bool one_value_per_neighbour = internal::use_material_exchange_constants;
+
       // Loop over neighbouring spins to calculate exchange
       for(int nn = atoms::neighbour_list_start_index[atom]; nn <= atoms::neighbour_list_end_index[atom]; ++nn){
 
          const int natom = atoms::neighbour_list_array[nn];
-         const double Jij[3][3]={{atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[0][0],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[0][1],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[0][2]},
+         const int iid = one_value_per_neighbour ? nn : atoms::neighbour_interaction_type_array[nn]; // position in exchange list
+         const double Jij[3][3]={{atoms::t_exchange_list[iid].Jij[0][0],
+                                  atoms::t_exchange_list[iid].Jij[0][1],
+                                  atoms::t_exchange_list[iid].Jij[0][2]},
 
-                                 {atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[1][0],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[1][1],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[1][2]},
+                                 {atoms::t_exchange_list[iid].Jij[1][0],
+                                  atoms::t_exchange_list[iid].Jij[1][1],
+                                  atoms::t_exchange_list[iid].Jij[1][2]},
 
-                                 {atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[2][0],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[2][1],
-                                  atoms::t_exchange_list[atoms::neighbour_interaction_type_array[nn]].Jij[2][2]}};
+                                 {atoms::t_exchange_list[iid].Jij[2][0],
+                                  atoms::t_exchange_list[iid].Jij[2][1],
+                                  atoms::t_exchange_list[iid].Jij[2][2]}};
 
          const double S[3]={atoms::x_spin_array[natom],atoms::y_spin_array[natom],atoms::z_spin_array[natom]};
 
