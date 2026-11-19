@@ -16,6 +16,7 @@
 
 // Vampire headers
 #include "anisotropy.hpp"
+#include "vectorise.hpp"
 
 // anisotropy module headers
 #include "internal.hpp"
@@ -70,6 +71,7 @@ namespace anisotropy{
          if(!internal::enable_uniaxial_sixth_order) return;
 
          // Loop over all atoms between start and end index
+         VECTORISE_ATOM_LOOP
          for(int atom = start_index; atom < end_index; atom++){
 
             // get atom material
