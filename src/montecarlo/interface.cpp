@@ -73,6 +73,38 @@ namespace montecarlo{
             err::vexit();
          }
       }
+      //--------------------------------------------------------------------
+      test = "site-order";
+      if( word == test ){
+         test = "random";
+         if( value == test ){
+            internal::site_order = internal::site_order_t::random;
+            return true;
+         }
+         test = "domains";
+         if( value == test ){
+            internal::site_order = internal::site_order_t::domains;
+            return true;
+         }
+         else{
+            terminaltextcolor(RED);
+            std::cerr << "Error - value for \'montecarlo:" << word << "\' must be one of:" << std::endl;
+            std::cerr << "\t\"random\"" << std::endl;
+            std::cerr << "\t\"domains\"" << std::endl;
+            terminaltextcolor(WHITE);
+            err::vexit();
+         }
+      }
+      //--------------------------------------------------------------------
+      test = "domain-size";
+      if( word == test ){
+         double size = atof(value.c_str());
+         // Test for valid range
+         vin::check_for_valid_value(size, word, line, prefix, unit, "length", 0.0, 1.0e7,"input","0.0 Angstroms - 1 millimetre");
+         internal::domain_size = size;
+         return true;
+      }
+      //--------------------------------------------------------------------
       test = "constrain-by-grain";
       if( word == test ){
          // enable cmc with grain level rather than global constraints

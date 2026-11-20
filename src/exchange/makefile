@@ -18,6 +18,7 @@ get_exchange_type.o \
 initialize.o \
 initialize_biquadratic.o \
 initialize_four_spin.o \
+interacting_atoms.o \
 interface.o \
 kitaev.o \
 unroll_normalised.o \

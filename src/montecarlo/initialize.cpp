@@ -89,6 +89,20 @@ namespace montecarlo{
 
       } // end of grain constraint check
 
+      //------------------------------------------------------------------------
+      // Domain site order: serial sim:integrator = monte-carlo only (the domains
+      // are set up on the first Monte Carlo step, see mc.cpp)
+      //------------------------------------------------------------------------
+      if(internal::site_order == internal::site_order_t::domains){
+         #ifdef MPICF
+            err::warning("montecarlo:site-order = domains is not available in the parallel version: the parallel Monte Carlo uses its own octants");
+         #else
+            if(integrate::integrator != integrate::integrator_t::monte_carlo){
+               err::warning("montecarlo:site-order = domains is only used by sim:integrator = monte-carlo: other integrators use random site order");
+            }
+         #endif
+      }
+
       return;
 
    }

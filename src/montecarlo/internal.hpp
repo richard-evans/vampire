@@ -38,6 +38,9 @@ namespace montecarlo{
       // Internal data type definitions
       //-------------------------------------------------------------------------
 
+      // order in which atoms are chosen for Monte Carlo moves (montecarlo:site-order)
+      enum class site_order_t { random, domains };
+
       //-------------------------------------------------------------------------
       // Internal shared variables
       //-------------------------------------------------------------------------
@@ -58,10 +61,17 @@ namespace montecarlo{
       //MC-MPI variables
       extern std::vector<std::vector<int> > c_octants; //Core atoms of each octant
       extern std::vector<std::vector<int> > b_octants; //Boundary atoms of each octant
+
+      // Site order and domains (serial Monte Carlo, see domains.cpp)
+      extern site_order_t site_order;     // random (default) or domains
+      extern double domain_size;          // requested domain size (Angstroms), 0 = automatic
+      extern std::vector<int> domain_start; // domain d holds domain_atoms[domain_start[d]] ... [domain_start[d+1]-1]
+      extern std::vector<int> domain_atoms; // atoms of each domain, domains ordered by colour
       //-------------------------------------------------------------------------
       // Internal function declarations
       //-------------------------------------------------------------------------
       void mc_move(const std::vector<double>&, std::vector<double>&);
+      void initialize_domains(const int num_atoms);
 
    } // end of internal namespace
 

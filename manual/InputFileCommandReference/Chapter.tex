@@ -868,6 +868,36 @@ Uniform moves a spin to a random location on the unit sphere. Angle performs a
 gaussian move with a parametric estimate of the optimal width. Hinzke-Nowak
 performs a random combination of spin-flip, uniform and angle type-moves.
 
+{\zicf montecarlo:site-order}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:site-order}
+Selects the order in which atoms are chosen for Monte Carlo moves with
+\textit{sim:integrator = monte-carlo}. The following options are available:
+
+\begin{itemize}
+  \item[] random (default)
+  \item[] domains
+\end{itemize}
+
+Random chooses each atom at random from the whole system. Domains divides the
+system into small domains, coloured in a 2 $\times$ 2 $\times$ 2 pattern, and
+makes the moves domain by domain, colour by colour, choosing atoms at random
+within each domain. Both sample the same equilibrium (Boltzmann) distribution;
+domains keeps the data of each domain in the processor cache and is faster for
+large systems (about 20\% for 170,000 atoms), while the order of moves, and so
+the Monte Carlo dynamics and the random number sequence, differ from random
+site order. Domains are at least as wide as the longest exchange interaction,
+so that domains of the same colour never interact, and each periodic direction
+has an even number of domains. The domain layout is written to the log file.
+Domains is currently available in the serial version only; the parallel
+version uses its own spatial decomposition and other Monte Carlo integrators
+use random site order.
+
+{\zicf montecarlo:domain-size [default automatic]}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:domain-size}
+Sets the minimum size of the domains for \textit{montecarlo:site-order =
+domains} (a length, in \AA{} by default). By default the domains are as small
+as the longest exchange interaction allows, which is usually the fastest. A
+value smaller than the longest exchange interaction is raised to it, with a
+warning.
+
 {\zicf montecarlo:constrain-by-grain}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:constrain-by-grain}
 Applies a local constraint in granular systems so that the magnetisation within
 individual grains is conserved along the global constraint directions
