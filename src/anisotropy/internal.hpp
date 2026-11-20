@@ -252,6 +252,7 @@ namespace anisotropy{
 
       // Flags for tesseral harmonic (or real spherical harmonic) expansion anisotorpy terms
       extern bool enable_uniaxial_second_order;    // Flag to enable calculation of second order uniaxial anisotropy
+      extern bool only_uniaxial_second_order;      // true when second order uniaxial is the only anisotropy term (Monte Carlo fast path)
       extern bool enable_rotational_2_1_order;     // Flag to enable calculation of second order theta first order phi anisotropy
       extern bool enable_rotational_2_1_order_odd; // Flag to enable calculation of second order theta first order phi odd anisotropy
       extern bool enable_rotational_2_2_order;     // Flag to enable calculation of second order theta second order phi anisotropy

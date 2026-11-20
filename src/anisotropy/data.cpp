@@ -44,6 +44,7 @@ namespace anisotropy{
 
       // Flags for spherical-harmonic decomposition of magnetocrystalline anisotropy
       bool enable_uniaxial_second_order      = false; // Flag to enable calculation of second order anisotropy
+      bool only_uniaxial_second_order        = false; // true when second order uniaxial is the only anisotropy term
       bool enable_rotational_2_1_order       = false; // Flag to enable calculation of second order theta first ordrer phi anisotropy
       bool enable_rotational_2_1_order_odd   = false; // Flag to enable calculation of second order theta first order phi odd anisotropy
       bool enable_rotational_2_2_order       = false; // Flag to enable calculation of second order theta second order phi anisotropy

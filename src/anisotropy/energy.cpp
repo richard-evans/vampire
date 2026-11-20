@@ -35,6 +35,13 @@ namespace anisotropy{
       // variable to add energies
       double energy = 0.0;
 
+      // fast path for the common case of second order uniaxial anisotropy only
+      // (this function is called twice for every Monte Carlo move)
+      if(internal::only_uniaxial_second_order){
+         energy += internal::uniaxial_second_order_energy(atom, mat, sx, sy, sz);
+         return energy;
+      }
+
       // if not enabled then do nothing
       if(internal::enable_uniaxial_second_order)         energy += internal::uniaxial_second_order_energy(atom, mat, sx, sy, sz);
       if(internal::enable_rotational_2_1_order)          energy += internal::second_order_theta_first_order_phi_energy(atom, mat, sx, sy, sz);
