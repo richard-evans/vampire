@@ -226,21 +226,30 @@ bool ziggurat_edge(const unsigned long i, double& x){
   return (y < exp(-0.5*x*x));
 }
 
+//------------------------------------------------------------------------------
+// Sign of the ziggurat number from bit 7 of U: +1 if set, -1 otherwise. Computed
+// without a branch: the bit is random, so a branch (GCC on x86 compiled
+// "sign ? x : -x" to one) is mispredicted half the time. Multiplying by +-1 is
+// exact, so the numbers are unchanged.
+//------------------------------------------------------------------------------
+static inline double ziggurat_sign(const unsigned long U){
+  return double(int((U >> 6) & 2) - 1);
+}
+
 double gaussian(){
-  unsigned long  U, sign, i, j;
+  unsigned long  U, i, j;
   double  x;
 
   while (1) {
     U = mtrandom::grnd.i32();
     i = U & 0x0000007F;    /* 7 bit to choose the step */
-    sign = U & 0x00000080; /* 1 bit for the sign */
     j = U>>8;        /* 24 bit for the x-value */
 
     x = j*wtab[i];
     if (j < ktab[i])  break;
     if (ziggurat_edge(i, x)) break;
   }
-  return  sign ? x : -x;
+  return ziggurat_sign(U)*x;   /* bit 7 for the sign */
 }
 
 //------------------------------------------------------------------------------
