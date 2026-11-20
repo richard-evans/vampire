@@ -28,7 +28,7 @@ namespace mtrandom
    double number1;
    double number2;
    bool logic=false;
-   MTRand grnd; // single sequence of random numbers
+   integration_rng_t grnd; // single sequence of random numbers for the simulation (hdr/random.hpp)
 
 
 double gaussian_old(){
@@ -236,20 +236,48 @@ static inline double ziggurat_sign(const unsigned long U){
   return double(int((U >> 6) & 2) - 1);
 }
 
-double gaussian(){
-  unsigned long  U, i, j;
+//------------------------------------------------------------------------------
+// Rare case of the ziggurat (about 1 % of numbers): U was not accepted in the
+// common case, so test the edge and, if rejected, start again with further
+// numbers from grnd. Not static on purpose, so that it is not inlined into the
+// loops of gaussian_fill() (see ziggurat_edge).
+//------------------------------------------------------------------------------
+double ziggurat_rare(unsigned long U){
+  unsigned long  sign, i, j;
   double  x;
 
+  i = U & 0x0000007F;
+  sign = U & 0x00000080;
+  j = U>>8;
+  x = j*wtab[i];
+
   while (1) {
+    if (ziggurat_edge(i, x)) break;
     U = mtrandom::grnd.i32();
     i = U & 0x0000007F;    /* 7 bit to choose the step */
+    sign = U & 0x00000080; /* 1 bit for the sign */
     j = U>>8;        /* 24 bit for the x-value */
-
     x = j*wtab[i];
     if (j < ktab[i])  break;
-    if (ziggurat_edge(i, x)) break;
   }
-  return ziggurat_sign(U)*x;   /* bit 7 for the sign */
+  return  sign ? x : -x;
+}
+
+//------------------------------------------------------------------------------
+// Ziggurat starting from the 32-bit number U: the common case (about 99 % of
+// numbers) is small enough to inline into the loops of gaussian_fill(). Draws
+// the same numbers in the same order as the original gaussian(), which took U
+// from grnd itself.
+//------------------------------------------------------------------------------
+static inline double ziggurat(const unsigned long U){
+  const unsigned long i = U & 0x0000007F;    /* 7 bit to choose the step */
+  const unsigned long j = U>>8;              /* 24 bit for the x-value */
+  if (j < ktab[i]) return ziggurat_sign(U)*(j*wtab[i]);   /* bit 7 for the sign */
+  return ziggurat_rare(U);
+}
+
+double gaussian(){
+  return ziggurat(mtrandom::grnd.i32());
 }
 
 //------------------------------------------------------------------------------
@@ -257,10 +285,21 @@ double gaussian(){
 // variance) from the single sequence grnd. Gives exactly the same numbers in
 // the same order as calling gaussian() n times, but because the loop is in the
 // same file as gaussian() the compiler can inline it, which avoids a function
-// call for every number (used for the thermal fields every time step).
+// call for every number (used for the thermal fields every time step). The
+// algorithm of grnd is tested once, outside the loop, so that each loop calls
+// its generator inline.
 //------------------------------------------------------------------------------
 void gaussian_fill(double* array, const int n){
-   for(int i = 0; i < n; i++) array[i] = gaussian();
+   const generator_t generator = mtrandom::grnd.get_generator();
+   if(generator == generator_t::mersenne_twister){
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.mt_i32());
+   }
+   else if(generator == generator_t::xoshiro256plus){
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.xoshiro_i32());
+   }
+   else{
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.philox_i32());
+   }
 }
 
 /// Overloaded gaussian function taking custom random generator

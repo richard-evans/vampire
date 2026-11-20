@@ -147,6 +147,31 @@ namespace integrate{
             return true;
          }
          //--------------------------------------------------------------------
+         test="integrator-random-generator";
+         if(word==test){
+            if(value == "mersenne-twister"){
+               mtrandom::integration_generator = mtrandom::generator_t::mersenne_twister;
+               return true;
+            }
+            else if(value == "xoshiro256+" || value == "xoshiro256plus"){
+               mtrandom::integration_generator = mtrandom::generator_t::xoshiro256plus;
+               return true;
+            }
+            else if(value == "philox"){
+               mtrandom::integration_generator = mtrandom::generator_t::philox;
+               return true;
+            }
+            else{
+               terminaltextcolor(RED);
+                  std::cerr << "Error - value for \'sim:" << word << "\' must be one of:" << std::endl;
+                  std::cerr << "\t\"mersenne-twister\" (default)" << std::endl;
+                  std::cerr << "\t\"xoshiro256+\"" << std::endl;
+                  std::cerr << "\t\"philox\"" << std::endl;
+               terminaltextcolor(WHITE);
+               err::vexit();
+            }
+         }
+         //--------------------------------------------------------------------
          // sim: keyword not found here
          //--------------------------------------------------------------------
          return false;

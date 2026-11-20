@@ -452,7 +452,13 @@ void load_checkpoint(){
       }
 
       // if continuing set state of rng
-      if(sim::load_checkpoint_continue_flag) mtrandom::grnd.set_state(mt_state, mt_p);
+      if(sim::load_checkpoint_continue_flag){
+         // the checkpoint may hold the state of a different algorithm (sim:integrator-random-generator changed): reseed as below
+         if(!mtrandom::grnd.set_state(mt_state, mt_p)){
+            mtrandom::grnd.seed(vmpi::parallel_rng_seed(int(uint32_t(mtrandom::integration_seed) + 1000003u * uint32_t(sim::time))));
+            zlog << zTs() << "Checkpoint random number state is from a different generator: CPU random number generator reseeded at time step " << sim::time << std::endl;
+         }
+      }
 
    }
    else{

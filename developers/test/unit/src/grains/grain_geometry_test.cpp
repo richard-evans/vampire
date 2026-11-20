@@ -444,10 +444,11 @@ int test_round_polygon_organic(const bool verbose){
       const polygon_t square = ::grains::internal::rectangle(-2.0, -2.0, 2.0, 2.0);
       const double f = 0.6;
 
-      mtrandom::grnd.seed(20260826);
+      MTRand rng; // structure code takes an MTRand (mtrandom::grnd is the simulation's generator)
+      rng.seed(20260826);
       const polygon_t plain = ::grains::internal::round_polygon(square, point2_t(0.0, 0.0), f);
       const polygon_t organic_off = ::grains::internal::round_polygon(square, point2_t(0.0, 0.0), f,
-                                                                        0.0, 4, mtrandom::grnd);
+                                                                        0.0, 4, rng);
 
       if(plain.size() != organic_off.size()){
          if(verbose) std::cout << "FAIL: round_polygon roughness=0 changed vertex count ("
@@ -470,8 +471,9 @@ int test_round_polygon_organic(const bool verbose){
       const double A = ::grains::internal::polygon_area(hex);
       const double f = 0.5;
 
-      mtrandom::grnd.seed(1);
-      const polygon_t rounded = ::grains::internal::round_polygon(hex, point2_t(0.0, 0.0), f, 0.5, 4, mtrandom::grnd);
+      MTRand rng;
+      rng.seed(1);
+      const polygon_t rounded = ::grains::internal::round_polygon(hex, point2_t(0.0, 0.0), f, 0.5, 4, rng);
       const double area = ::grains::internal::polygon_area(rounded);
 
       if(!nearly(area, f*A, 1.0e-6)){
@@ -489,8 +491,9 @@ int test_round_polygon_organic(const bool verbose){
       const polygon_t octagon = regular_polygon(8, 5.0);
 
       for(uint32_t seed=1; seed<=20; seed++){
-         mtrandom::grnd.seed(seed);
-         const polygon_t rounded = ::grains::internal::round_polygon(octagon, point2_t(0.0, 0.0), 0.7, 0.6, 5, mtrandom::grnd);
+         MTRand rng;
+         rng.seed(seed);
+         const polygon_t rounded = ::grains::internal::round_polygon(octagon, point2_t(0.0, 0.0), 0.7, 0.6, 5, rng);
 
          if(!is_star_shaped_ccw(rounded, point2_t(0.0, 0.0))){
             if(verbose) std::cout << "FAIL: round_polygon organic result is not star-shaped/simple for seed " << seed << std::endl;
