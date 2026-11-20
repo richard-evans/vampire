@@ -109,19 +109,16 @@ namespace montecarlo{
          // Make Monte Carlo move
          internal::mc_move(internal::Sold, internal::Snew);
 
-         // Calculate current energy
-         const double Eold = sim::calculate_spin_energy(atom);
+         // Energy change of the move (exchange field of the neighbours computed once)
+         const double dE = sim::calculate_spin_energy_change(atom, internal::Sold.data(), internal::Snew.data());
 
          // Copy new spin position
          x_spin_array[atom] = internal::Snew[0];
          y_spin_array[atom] = internal::Snew[1];
          z_spin_array[atom] = internal::Snew[2];
 
-         // Calculate new energy
-         const double Enew = sim::calculate_spin_energy(atom);
-
          // Calculate difference in Joules/mu_B
-         const double DE = (Enew-Eold)*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
+         const double DE = dE*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
 
          // Check for lower energy state and accept unconditionally
          if(DE<0) return false;

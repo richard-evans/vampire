@@ -110,6 +110,12 @@ namespace exchange{
    double single_spin_four_spin_energy(const int atom, const double sx, const double sy, const double sz);
 
    //---------------------------------------------------------------------------
+   // Bilinear exchange field of atom from its neighbours' spins: its bilinear
+   // exchange energy is -(S . h) for any direction S of its own spin
+   //---------------------------------------------------------------------------
+   void single_spin_field(const int atom, double& hx, double& hy, double& hz);
+
+   //---------------------------------------------------------------------------
    // Calculate DMI energy for single spin (antisymmetric part of exchange tensor)
    //---------------------------------------------------------------------------
    double single_spin_dmi_energy(const int atom, const double sx, const double sy, const double sz);

@@ -98,6 +98,7 @@ namespace sim{
 
    // Field and energy functions
    extern double calculate_spin_energy(const int atom);
+   extern double calculate_spin_energy_change(const int atom, const double Sold[3], const double Snew[3]); // Monte Carlo moves
    extern double spin_applied_field_energy(const double, const double, const double);
    extern double spin_local_applied_field_energy(const int mat, const double sx, const double sy, const double sz);
    extern double spin_magnetostatic_energy(const int, const double, const double, const double);
