@@ -61,6 +61,68 @@ int number_of_domains(const double length, const double min_size, const bool per
 }
 
 //------------------------------------------------------------------------------
+// Longest interaction r_max: the largest distance from one of the first
+// num_atoms atoms to any atom in its exchange energy (shortest distance across
+// periodic boundaries)
+//------------------------------------------------------------------------------
+double longest_interaction(const int num_atoms){
+
+   const std::vector<double>& x = atoms::x_coord_array;
+   const std::vector<double>& y = atoms::y_coord_array;
+   const std::vector<double>& z = atoms::z_coord_array;
+
+   double r_max = 0.0;
+   std::vector<int> interacting_atoms;
+   for(int atom = 0; atom < num_atoms; atom++){
+      exchange::get_interacting_atoms(atom, interacting_atoms);
+      for(unsigned int n = 0; n < interacting_atoms.size(); n++){
+         const int j = interacting_atoms[n];
+         double d[3] = { x[j] - x[atom], y[j] - y[atom], z[j] - z[atom] };
+         for(int k = 0; k < 3; k++){
+            if(cs::pbc[k]) d[k] = d[k] - cs::system_dimensions[k] * std::round(d[k] / cs::system_dimensions[k]);
+         }
+         r_max = std::max(r_max, std::sqrt(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]));
+      }
+   }
+
+   return r_max;
+
+}
+
+//------------------------------------------------------------------------------
+// Reorders atom_list into cubic spatial blocks of side block_size, block by
+// block (blocks in x, then y, then z order), and lists where each block starts:
+// block b holds atom_list[block_start[b]] ... atom_list[block_start[b+1]-1].
+// Used inside the octants of the parallel Monte Carlo, where blocks need not be
+// independent (one rank makes the moves of an octant one after another).
+//------------------------------------------------------------------------------
+void sort_into_blocks(std::vector<int>& atom_list, std::vector<int>& block_start, const double block_size){
+
+   // block index of each atom, as a single number ordered x fastest, then y, then z
+   std::vector< std::pair<long long, int> > block_of_atom(atom_list.size());
+   for(unsigned int n = 0; n < atom_list.size(); n++){
+      const int atom = atom_list[n];
+      const long long ix = (long long)std::floor(atoms::x_coord_array[atom] / block_size);
+      const long long iy = (long long)std::floor(atoms::y_coord_array[atom] / block_size);
+      const long long iz = (long long)std::floor(atoms::z_coord_array[atom] / block_size);
+      const long long nb = 1000000; // more blocks than any system has along one direction
+      block_of_atom[n] = std::make_pair(ix + nb * (iy + nb * iz), atom);
+   }
+
+   // sort by block (keeping atom order within each block) and find where each block starts
+   std::stable_sort(block_of_atom.begin(), block_of_atom.end());
+   block_start.clear();
+   block_start.push_back(0);
+   for(unsigned int n = 0; n < block_of_atom.size(); n++){
+      atom_list[n] = block_of_atom[n].second;
+      if(n + 1 == block_of_atom.size() || block_of_atom[n+1].first != block_of_atom[n].first) block_start.push_back(n + 1);
+   }
+
+   return;
+
+}
+
+//------------------------------------------------------------------------------
 // Divide the atoms into domains for the domain site order
 //------------------------------------------------------------------------------
 void initialize_domains(const int num_atoms){
@@ -89,22 +151,10 @@ void initialize_domains(const int num_atoms){
    }
 
    //---------------------------------------------------------------------------
-   // Longest interaction r_max: largest distance from an atom to any atom in
-   // its exchange energy (shortest distance across periodic boundaries)
+   // Longest interaction r_max
    //---------------------------------------------------------------------------
-   double r_max = 0.0;
+   const double r_max = longest_interaction(num_atoms);
    std::vector<int> interacting_atoms;
-   for(int atom = 0; atom < num_atoms; atom++){
-      exchange::get_interacting_atoms(atom, interacting_atoms);
-      for(unsigned int n = 0; n < interacting_atoms.size(); n++){
-         const int j = interacting_atoms[n];
-         double d[3] = { x[j] - x[atom], y[j] - y[atom], z[j] - z[atom] };
-         for(int k = 0; k < 3; k++){
-            if(cs::pbc[k]) d[k] = d[k] - length[k] * std::round(d[k] / length[k]);
-         }
-         r_max = std::max(r_max, std::sqrt(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]));
-      }
-   }
 
    //---------------------------------------------------------------------------
    // Domain size: at least r_max (automatic: r_max)

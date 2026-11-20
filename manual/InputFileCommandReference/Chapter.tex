@@ -884,19 +884,29 @@ within each domain. Both sample the same equilibrium (Boltzmann) distribution;
 domains keeps the data of each domain in the processor cache and is faster for
 large systems (about 20\% for 170,000 atoms), while the order of moves, and so
 the Monte Carlo dynamics and the random number sequence, differ from random
-site order. Domains are at least as wide as the longest exchange interaction,
-so that domains of the same colour never interact, and each periodic direction
-has an even number of domains. The domain layout is written to the log file.
-Domains is currently available in the serial version only; the parallel
-version uses its own spatial decomposition and other Monte Carlo integrators
-use random site order.
+site order. In the serial version, domains are at least as wide as the
+longest exchange interaction, so that domains of the same colour never
+interact, and each periodic direction has an even number of domains. The
+parallel version already divides each process's atoms into 8 octants, updated
+in turn by all processes together; with domains, the atoms of each octant are
+also visited in small blocks (about 10\% faster for 40,000--170,000 atoms per
+process, little difference for a few thousand). The layout is written to the
+log file. Other Monte Carlo integrators use random site order.
+
+The parallel Monte Carlo (with either site order) requires each process's part
+of the system to be at least twice the longest exchange interaction wide in
+every direction in which the system is divided between processes or is
+periodic, so that processes never update interacting spins at the same time.
+This is checked at the start of the simulation, which stops with an error if
+it is not met; use fewer processes in that case.
 
 {\zicf montecarlo:domain-size [default automatic]}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:domain-size}
 Sets the minimum size of the domains for \textit{montecarlo:site-order =
 domains} (a length, in \AA{} by default). By default the domains are as small
-as the longest exchange interaction allows, which is usually the fastest. A
-value smaller than the longest exchange interaction is raised to it, with a
-warning.
+as the longest exchange interaction allows, which is usually the fastest. In the
+serial version a value smaller than the longest exchange interaction is raised
+to it, with a warning; in the parallel version it sets the size of the blocks
+within each octant, which may be smaller.
 
 {\zicf montecarlo:constrain-by-grain}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:constrain-by-grain}
 Applies a local constraint in granular systems so that the magnetisation within

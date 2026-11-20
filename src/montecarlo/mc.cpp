@@ -25,61 +25,6 @@
 namespace montecarlo{
 
 //------------------------------------------------------------------------------
-// Makes one Monte Carlo (Metropolis) move of atom: a trial spin direction is
-// accepted with probability min(1, exp(-dE/kBT)). Returns true if rejected.
-//------------------------------------------------------------------------------
-static bool try_move(const int atom,
-                     std::vector<double>& x_spin_array,
-                     std::vector<double>& y_spin_array,
-                     std::vector<double>& z_spin_array,
-                     const std::vector<int>& type_array,
-                     const std::vector<double>& sigma_array,
-                     const std::vector<double>& rescaled_material_kBTBohr){
-
-   // get material id
-   const int imaterial=type_array[atom];
-
-   // Calculate range for move
-   internal::delta_angle=sigma_array[imaterial];
-
-   // Save old spin position
-   internal::Sold[0] = x_spin_array[atom];
-   internal::Sold[1] = y_spin_array[atom];
-   internal::Sold[2] = z_spin_array[atom];
-
-   // Make Monte Carlo move
-   internal::mc_move(internal::Sold, internal::Snew);
-
-   // Calculate current energy
-   const double Eold = sim::calculate_spin_energy(atom);
-
-   // Copy new spin position
-   x_spin_array[atom] = internal::Snew[0];
-   y_spin_array[atom] = internal::Snew[1];
-   z_spin_array[atom] = internal::Snew[2];
-
-   // Calculate new energy
-   const double Enew = sim::calculate_spin_energy(atom);
-
-   // Calculate difference in Joules/mu_B
-   const double DE = (Enew-Eold)*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
-
-   // Check for lower energy state and accept unconditionally
-   if(DE<0) return false;
-
-   // Otherwise evaluate probability for move
-   if(exp(-DE*rescaled_material_kBTBohr[imaterial]) >= mtrandom::grnd()) return false;
-
-   // If rejected reset spin coordinates
-   x_spin_array[atom] = internal::Sold[0];
-   y_spin_array[atom] = internal::Sold[1];
-   z_spin_array[atom] = internal::Sold[2];
-
-   return true;
-
-}
-
-//------------------------------------------------------------------------------
 // Integrates a Monte Carlo step: num_atoms moves, on randomly chosen atoms
 // (montecarlo:site-order = random, the default) or domain by domain
 // (montecarlo:site-order = domains: for each domain, as many moves as it has
@@ -128,7 +73,7 @@ void mc_step(std::vector<double> &x_spin_array,
                // pick atom in domain
                const int atom = internal::domain_atoms[first + int(num_domain_atoms*mtrandom::grnd())];
 
-               if(try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
+               if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
 
             }
          }
@@ -145,7 +90,7 @@ void mc_step(std::vector<double> &x_spin_array,
             // pick atom
             const int atom = int(nmoves*mtrandom::grnd());
 
-            if(try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
+            if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
 
          }
 

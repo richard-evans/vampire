@@ -76,6 +76,8 @@ namespace montecarlo{
       double domain_size = 0.0;      // requested domain size (Angstroms), 0 = automatic
       std::vector<int> domain_start; // domain d holds domain_atoms[domain_start[d]] ... [domain_start[d+1]-1]
       std::vector<int> domain_atoms; // atoms of each domain, domains ordered by colour
+      std::vector<std::vector<int> > c_octant_block_start(8); // parallel: blocks of the core atoms of each octant
+      std::vector<std::vector<int> > b_octant_block_start(8); // parallel: blocks of the boundary atoms of each octant
 
 
    } // end of internal namespace
