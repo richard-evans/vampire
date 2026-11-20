@@ -174,9 +174,12 @@ double calculate_spin_energy(const int atom){
    double energy=0.0;
 
    // Calculate total spin energy
+   //
+   // Optional terms are only called when enabled: this function is called twice
+   // for every Monte Carlo move, and a disabled term would only add zero.
    energy += exchange::single_spin_energy(atom, Sx, Sy, Sz);
-   energy += exchange::single_spin_biquadratic_energy(atom, Sx, Sy, Sz);
-   energy += exchange::single_spin_four_spin_energy(atom, Sx, Sy, Sz);
+   if(exchange::biquadratic) energy += exchange::single_spin_biquadratic_energy(atom, Sx, Sy, Sz);
+   if(exchange::four_spin)   energy += exchange::single_spin_four_spin_energy(atom, Sx, Sy, Sz);
 
    // calculate anisotropy energy for atom
    energy += anisotropy::single_spin_energy(atom, imaterial, Sx, Sy, Sz, sim::temperature);
@@ -187,14 +190,18 @@ double calculate_spin_energy(const int atom){
    }
 
    energy+=spin_applied_field_energy(Sx, Sy, Sz);
-   energy+=spin_magnetostatic_energy(atom, Sx, Sy, Sz);
+
+   // demagnetising field energy (the demag field arrays are only set when dipole fields are enabled)
+   if(dipole::activated) energy+=spin_magnetostatic_energy(atom, Sx, Sy, Sz);
 
    // local applied fields
    if(sim::local_applied_field) energy += spin_local_applied_field_energy(imaterial, Sx, Sy, Sz);
 
-   // vcma energy
-   const double vcma = program::fractional_electric_field_strength * spin_transport::get_voltage() * sim::internal::vcmak[imaterial];
-   energy -= vcma * Sz * Sz;
+   // vcma energy (vcmak is only non-zero when a vcma coefficient is set, which enables vcma fields)
+   if(sim::internal::enable_vcma_fields){
+      const double vcma = program::fractional_electric_field_strength * spin_transport::get_voltage() * sim::internal::vcmak[imaterial];
+      energy -= vcma * Sz * Sz;
+   }
 
    return energy; // Tesla
 }
