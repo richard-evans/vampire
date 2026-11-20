@@ -523,7 +523,9 @@ namespace anisotropy{
       // Initialise anisotropy basis axes for each material
       //---------------------------------------------------------------------
 
-      internal::ku_vector.resize(num_materials);
+      internal::ku_vector_x.resize(num_materials);
+      internal::ku_vector_y.resize(num_materials);
+      internal::ku_vector_z.resize(num_materials);
       internal::kr_vector.resize(num_materials);
       internal::kl_vector.resize(num_materials);
 
@@ -536,9 +538,9 @@ namespace anisotropy{
          set_anisotropy_vectors(internal::mp[m].ku_vector, internal::mp[m].kr_vector, internal::mp[m].kl_vector, m);
 
          // Uniaxial easy/hard [0,0,1] (z) axis
-         internal::ku_vector[m].x = internal::mp[m].ku_vector[0];
-         internal::ku_vector[m].y = internal::mp[m].ku_vector[1];
-         internal::ku_vector[m].z = internal::mp[m].ku_vector[2];
+         internal::ku_vector_x[m] = internal::mp[m].ku_vector[0];
+         internal::ku_vector_y[m] = internal::mp[m].ku_vector[1];
+         internal::ku_vector_z[m] = internal::mp[m].ku_vector[2];
 
          // Rotational [1,0,0] (x) axis
          internal::kr_vector[m].x = internal::mp[m].kr_vector[0];

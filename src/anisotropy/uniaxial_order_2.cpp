@@ -78,9 +78,9 @@ namespace anisotropy{
             const double sy = spin_array_y[atom];
             const double sz = spin_array_z[atom];
 
-            const double ex = internal::ku_vector[mat].x;
-            const double ey = internal::ku_vector[mat].y;
-            const double ez = internal::ku_vector[mat].z;
+            const double ex = internal::ku_vector_x[mat];
+            const double ey = internal::ku_vector_y[mat];
+            const double ez = internal::ku_vector_z[mat];
 
             // get reduced anisotropy constant ku/mu_s
             const double ku2 = internal::ku2[mat];
@@ -112,9 +112,9 @@ namespace anisotropy{
          // get reduced anisotropy constant ku/mu_s (Tesla)
          const double ku2 = internal::ku2[mat];
 
-         const double ex = internal::ku_vector[mat].x;
-         const double ey = internal::ku_vector[mat].y;
-         const double ez = internal::ku_vector[mat].z;
+         const double ex = internal::ku_vector_x[mat];
+         const double ey = internal::ku_vector_y[mat];
+         const double ez = internal::ku_vector_z[mat];
 
          const double sdote = (sx*ex + sy*ey + sz*ez);
 

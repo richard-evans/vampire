@@ -340,7 +340,10 @@ namespace anisotropy{
       extern std::vector< double > kc6;
 
       // unrolled arrays for storing easy axes for each material
-      extern std::vector< evec_t > ku_vector; // 001 easy axis direction
+      // 001 easy axis direction, one component per array so that loops over atoms vectorise (GCC)
+      extern std::vector< double > ku_vector_x;
+      extern std::vector< double > ku_vector_y;
+      extern std::vector< double > ku_vector_z;
       extern std::vector< evec_t > kr_vector; // 100 phi = 0 direction
       extern std::vector< evec_t > kl_vector; // 010 phi = 90 direction
 

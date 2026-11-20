@@ -122,7 +122,9 @@ namespace anisotropy{
       std::vector<double> kc6(0);
 
       // unrolled arrays for storing easy axes for each material
-      std::vector<evec_t> ku_vector(0); // 001 easy axis direction
+      std::vector<double> ku_vector_x(0); // 001 easy axis direction (x, y, z components)
+      std::vector<double> ku_vector_y(0);
+      std::vector<double> ku_vector_z(0);
       std::vector<evec_t> kr_vector(0); // 100 rotational axis direction
       std::vector<evec_t> kl_vector(0); // 010 last axis direction
 

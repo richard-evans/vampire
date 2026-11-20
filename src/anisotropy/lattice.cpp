@@ -66,9 +66,9 @@ namespace anisotropy{
             const double sy = spin_array_y[atom];
             const double sz = spin_array_z[atom];
 
-            const double ex = internal::ku_vector[mat].x;
-            const double ey = internal::ku_vector[mat].y;
-            const double ez = internal::ku_vector[mat].z;
+            const double ex = internal::ku_vector_x[mat];
+            const double ey = internal::ku_vector_y[mat];
+            const double ez = internal::ku_vector_z[mat];
 
             const double sdote = (sx*ex + sy*ey + sz*ez);
 
@@ -105,9 +105,9 @@ namespace anisotropy{
          const double klatt = -1.0 * internal::klattice[mat] * internal::mp[mat].lattice_anisotropy.get_lattice_anisotropy_constant(temperature);
 
          // calculate s . e
-         const double ex = internal::ku_vector[mat].x;
-         const double ey = internal::ku_vector[mat].y;
-         const double ez = internal::ku_vector[mat].z;
+         const double ex = internal::ku_vector_x[mat];
+         const double ey = internal::ku_vector_y[mat];
+         const double ez = internal::ku_vector_z[mat];
 
          const double sdote = (sx*ex + sy*ey + sz*ez);
 

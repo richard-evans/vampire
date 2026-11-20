@@ -78,9 +78,9 @@ namespace anisotropy{
             // get atom material
             const int mat = atom_material_array[ atom ];
 
-            const double ex = internal::ku_vector[ mat ].x;
-            const double ey = internal::ku_vector[ mat ].y;
-            const double ez = internal::ku_vector[ mat ].z;
+            const double ex = internal::ku_vector_x[mat];
+            const double ey = internal::ku_vector_y[mat];
+            const double ez = internal::ku_vector_z[mat];
 
             const double fx = internal::kr_vector[ mat ].x;
             const double fy = internal::kr_vector[ mat ].y;
@@ -124,9 +124,9 @@ namespace anisotropy{
          // get reduced anisotropy constant ku/mu_s (Tesla)
          const double k4r1 = internal::k4r1[ mat ];
 
-         const double ex = internal::ku_vector[ mat ].x;
-         const double ey = internal::ku_vector[ mat ].y;
-         const double ez = internal::ku_vector[ mat ].z;
+         const double ex = internal::ku_vector_x[mat];
+         const double ey = internal::ku_vector_y[mat];
+         const double ez = internal::ku_vector_z[mat];
 
          const double fx = internal::kr_vector[ mat ].x;
          const double fy = internal::kr_vector[ mat ].y;
