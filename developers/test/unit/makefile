@@ -20,6 +20,7 @@ obj/utility/units_test.o \
 obj/utility/utility_test.o\
 obj/utility/spin_temperature_test.o \
 obj/utility/vmath_test.o \
+obj/utility/random_test.o \
 obj/create/create_tests.o \
 obj/grains/grains_tests.o \
 obj/grains/grain_geometry_test.o \
