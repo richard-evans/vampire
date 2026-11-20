@@ -1,0 +1,32 @@
+#------------------------------------------------------------------------------
+# Monte Carlo with montecarlo:site-order = domains and long-range exchange:
+# isotropic exchange from a unit cell file to every neighbour within 2.5 a
+# (80 neighbours per atom, longest interaction sqrt(6) a = 7.35 A) in a film
+# periodic in x and y and 3 layers thick (not periodic) in z, with an explicit
+# domain size. Domains: 4 x 4 x 1 of 15 x 15 A (6 nm / 12 A = 5, made even).
+#------------------------------------------------------------------------------
+material:unit-cell-file = "sc-long-range.ucf"
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+dimensions:unit-cell-size = 3.0 !A
+dimensions:system-size-x = 6.0 !nm
+dimensions:system-size-y = 6.0 !nm
+dimensions:system-size-z = 0.9 !nm
+material:file=Fe.mat
+sim:temperature=300.0
+sim:applied-field-strength=0.5 !T
+sim:applied-field-unit-vector=0,0,1
+sim:equilibration-time-steps=100
+sim:time-steps-increment=50
+sim:total-time-steps=500
+sim:time-step=1.0E-16
+sim:integrator-random-seed=12345
+sim:program=time-series
+sim:integrator=monte-carlo
+montecarlo:site-order = domains
+montecarlo:domain-size = 12 !A
+output:precision=16
+output:time-steps
+output:magnetisation
+output:mean-magnetisation-length
+output:total-energy
