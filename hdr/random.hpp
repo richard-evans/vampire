@@ -19,6 +19,7 @@ namespace mtrandom
 {
    extern MTRand grnd; /// single sequence of random numbers
    extern double gaussian();
+   extern void gaussian_fill(double* array, const int n); // n gaussian numbers, same as calling gaussian() n times
    extern double gaussianc(MTRand&);
 
    extern int voronoi_seed;

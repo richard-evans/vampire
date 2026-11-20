@@ -203,9 +203,32 @@ static const double wtab[128] = {
   1.83813550477e-07, 1.92166040885e-07, 2.05295471952e-07, 2.22600839893e-07
 };
 
+//------------------------------------------------------------------------------
+// Rare case of gaussian() (about 1 % of numbers): x = j*wtab[i] lies outside
+// the rectangle i of the ziggurat, so test it against the edge of the gaussian
+// (i < 127), or draw a new x from the tail (i = 127). Returns true if x is
+// accepted (x may be changed). Kept in its own function so that the common case
+// in gaussian() is small enough for the compiler to inline into gaussian_fill().
+// Not static on purpose: a static function with one caller is always inlined
+// back into gaussian(), which then becomes too large to inline itself.
+//------------------------------------------------------------------------------
+bool ziggurat_edge(const unsigned long i, double& x){
+  double y;
+  if (i<127) {
+    double  y0, y1;
+    y0 = ytab[i];
+    y1 = ytab[i+1];
+    y = y1+(y0-y1)*mtrandom::grnd();
+  } else {
+    x = PARAM_R - log(1.0-mtrandom::grnd())/PARAM_R;
+    y = exp(-PARAM_R*(x-0.5*PARAM_R))*mtrandom::grnd();
+  }
+  return (y < exp(-0.5*x*x));
+}
+
 double gaussian(){
   unsigned long  U, sign, i, j;
-  double  x, y;
+  double  x;
 
   while (1) {
     U = mtrandom::grnd.i32();
@@ -215,19 +238,20 @@ double gaussian(){
 
     x = j*wtab[i];
     if (j < ktab[i])  break;
-
-    if (i<127) {
-      double  y0, y1;
-      y0 = ytab[i];
-      y1 = ytab[i+1];
-      y = y1+(y0-y1)*mtrandom::grnd();
-    } else {
-      x = PARAM_R - log(1.0-mtrandom::grnd())/PARAM_R;
-      y = exp(-PARAM_R*(x-0.5*PARAM_R))*mtrandom::grnd();
-    }
-    if (y < exp(-0.5*x*x))  break;
+    if (ziggurat_edge(i, x)) break;
   }
   return  sign ? x : -x;
+}
+
+//------------------------------------------------------------------------------
+// Fills array[0] ... array[n-1] with gaussian random numbers (mean 0, unit
+// variance) from the single sequence grnd. Gives exactly the same numbers in
+// the same order as calling gaussian() n times, but because the loop is in the
+// same file as gaussian() the compiler can inline it, which avoids a function
+// call for every number (used for the thermal fields every time step).
+//------------------------------------------------------------------------------
+void gaussian_fill(double* array, const int n){
+   for(int i = 0; i < n; i++) array[i] = gaussian();
 }
 
 /// Overloaded gaussian function taking custom random generator

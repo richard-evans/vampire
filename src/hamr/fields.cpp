@@ -43,9 +43,9 @@ namespace hamr{
       const double Hloc_parity_field=H_applied;
 
       // Add localised thermal field
-      generate (hamr::internal::x_field_array.begin()+start_index,hamr::internal::x_field_array.begin()+end_index, mtrandom::gaussian);
-      generate (hamr::internal::y_field_array.begin()+start_index,hamr::internal::y_field_array.begin()+end_index, mtrandom::gaussian);
-      generate (hamr::internal::z_field_array.begin()+start_index,hamr::internal::z_field_array.begin()+end_index, mtrandom::gaussian);
+      mtrandom::gaussian_fill(hamr::internal::x_field_array.data() + start_index, end_index - start_index);
+      mtrandom::gaussian_fill(hamr::internal::y_field_array.data() + start_index, end_index - start_index);
+      mtrandom::gaussian_fill(hamr::internal::z_field_array.data() + start_index, end_index - start_index);
 
       if(hamr::head_laser_on){
 

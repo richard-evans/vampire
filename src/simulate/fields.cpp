@@ -362,9 +362,11 @@ int calculate_thermal_fields(const int start_index,const int end_index){
       sigma_prefactor.push_back(sqrt_T*mp::material[mat].H_th_sigma);
     }
 
-   generate (atoms::x_thermal_field_array.begin()+start_index,atoms::x_thermal_field_array.begin()+end_index, mtrandom::gaussian);
-   generate (atoms::y_thermal_field_array.begin()+start_index,atoms::y_thermal_field_array.begin()+end_index, mtrandom::gaussian);
-   generate (atoms::z_thermal_field_array.begin()+start_index,atoms::z_thermal_field_array.begin()+end_index, mtrandom::gaussian);
+   // gaussian random numbers: all x, then all y, then all z
+   const int num_atoms = end_index - start_index;
+   mtrandom::gaussian_fill(atoms::x_thermal_field_array.data() + start_index, num_atoms);
+   mtrandom::gaussian_fill(atoms::y_thermal_field_array.data() + start_index, num_atoms);
+   mtrandom::gaussian_fill(atoms::z_thermal_field_array.data() + start_index, num_atoms);
 
 
    for(int atom=start_index;atom<end_index;atom++){

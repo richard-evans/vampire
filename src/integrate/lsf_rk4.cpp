@@ -180,9 +180,9 @@ namespace internal{
 
          // Thermal noise based on Gaussian function
          double sigma = (sqrt((2.0 * kB * sim::temperature * mp::gamma_SI) / (mp::dt_SI)));
-         generate(tx.begin(), tx.begin() + num_atoms, mtrandom::gaussian);
-         generate(ty.begin(), ty.begin() + num_atoms, mtrandom::gaussian);
-         generate(tz.begin(), tz.begin() + num_atoms, mtrandom::gaussian);
+         mtrandom::gaussian_fill(tx.data(), num_atoms);
+         mtrandom::gaussian_fill(ty.data(), num_atoms);
+         mtrandom::gaussian_fill(tz.data(), num_atoms);
 
          // Calculate K1
          for (int atom = 0; atom < num_atoms; atom++){
