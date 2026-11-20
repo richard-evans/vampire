@@ -24,6 +24,11 @@
 #include "random.hpp"
 #include "utility_test.hpp"
 
+// the full definition of an atom's keyed numbers (src/random/random.cpp)
+namespace mtrandom{
+   void keyed_gaussians_rare(const uint32_t c[4], const uint32_t k[2], double& gx, double& gy, double& gz);
+}
+
 namespace ut{
    namespace utility{
 
@@ -178,6 +183,64 @@ int test_random(const bool verbose){
          // standard error of the mean is 1/sqrt(12 n) = 2.9e-4; allow 5 sigma
          if(std::abs(sum/n - 0.5) > 1.5e-3){ std::cout << "FAIL: mean of uniform numbers " << sum/n << ", generator " << g << std::endl; ec++; }
       }
+   }
+
+   //---------------------------------------------------------------------------
+   // thermal noise keyed by atom and step
+   //---------------------------------------------------------------------------
+   {
+      const int n = 200000;
+      std::vector<uint64_t> keys(n);
+      for(int a = 0; a < n; a++) keys[a] = (uint64_t(a % 50) << 16) | (uint64_t(a / 50) << 32) | uint64_t(a % 3);
+      std::vector<double> x(n), y(n), z(n);
+      mtrandom::thermal_step = 7;
+      mtrandom::keyed_gaussian_fill(x.data(), y.data(), z.data(), keys.data(), n);
+
+      // every atom agrees with the full (rare case) definition of its three numbers,
+      // which also covers the atoms that took the common case
+      const uint32_t k[2] = {uint32_t(mtrandom::integration_seed), 0u};
+      for(int a = 0; a < n; a++){
+         const uint32_t c[4] = {uint32_t(keys[a]), uint32_t(keys[a] >> 32), 7u, 0u};
+         double gx, gy, gz;
+         mtrandom::keyed_gaussians_rare(c, k, gx, gy, gz);
+         if(gx != x[a] || gy != y[a] || gz != z[a]){
+            std::cout << "FAIL: keyed noise of atom " << a << " differs from its sequential definition" << std::endl;
+            ec++;
+            break;
+         }
+      }
+
+      // an atom's numbers do not depend on its place in the array or the other atoms
+      const int probe[3] = {0, 12345, n - 1};
+      for(int p = 0; p < 3; p++){
+         double px, py, pz;
+         mtrandom::keyed_gaussian_fill(&px, &py, &pz, &keys[probe[p]], 1);
+         if(px != x[probe[p]] || py != y[probe[p]] || pz != z[probe[p]]){
+            std::cout << "FAIL: keyed noise of atom " << probe[p] << " depends on the other atoms" << std::endl;
+            ec++;
+         }
+      }
+
+      // the next step gives different numbers
+      mtrandom::thermal_step = 8;
+      double nx, ny, nz;
+      mtrandom::keyed_gaussian_fill(&nx, &ny, &nz, &keys[0], 1);
+      if(nx == x[0] && ny == y[0] && nz == z[0]){ std::cout << "FAIL: keyed noise repeats in the next step" << std::endl; ec++; }
+
+      // moments of the 3n numbers: mean 0, variance 1, <g^4> = 3, P(|g| > 4) = 6.33e-5
+      double m1 = 0.0, m2 = 0.0, m4 = 0.0, tail = 0.0;
+      for(int a = 0; a < n; a++){
+         const double g[3] = {x[a], y[a], z[a]};
+         for(int i = 0; i < 3; i++){ const double g2 = g[i]*g[i]; m1 += g[i]; m2 += g2; m4 += g2*g2; if(g2 > 16.0) tail += 1.0; }
+      }
+      const double N = 3.0*n;
+      m1 /= N; m2 /= N; m4 /= N; tail /= N;
+      // standard errors: mean 1/sqrt(N) = 1.3e-3, variance sqrt(2/N) = 1.8e-3, <g^4> sqrt(96/N) = 1.3e-2; allow 5 sigma
+      if(std::abs(m1) > 6.5e-3 || std::abs(m2 - 1.0) > 9.1e-3 || std::abs(m4 - 3.0) > 6.3e-2 || tail > 2.0e-4){
+         std::cout << "FAIL: keyed noise moments mean " << m1 << " variance " << m2 << " <g^4> " << m4 << " P(|g|>4) " << tail << std::endl;
+         ec++;
+      }
+      mtrandom::thermal_step = 0;
    }
 
    // leave the default algorithm selected for any later test
