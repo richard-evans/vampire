@@ -125,6 +125,16 @@ namespace mtrandom
    extern double gaussian();
    extern void gaussian_fill(double* array, const int n); // n gaussian numbers, same as calling gaussian() n times
 
+   //---------------------------------------------------------------------------
+   // Thermal noise keyed by atom and step (sim:integrator-random-generator =
+   // philox): the three gaussian numbers of an atom in a time step depend only
+   // on the integration seed, the atom's key (create::atom_keys) and the step
+   // number, so they are the same however the system is decomposed (as in the
+   // multi-GPU version, src/mgpu/thermal.cu)
+   //---------------------------------------------------------------------------
+   extern bool keyed_thermal_noise; // thermal fields use keyed_gaussian_fill
+   extern uint64_t thermal_step;    // number of the current integration step (advanced in increment_time)
+   extern void keyed_gaussian_fill(double* x, double* y, double* z, const uint64_t* keys, const int n);
    extern double gaussianc(MTRand&);
 
    extern int voronoi_seed;

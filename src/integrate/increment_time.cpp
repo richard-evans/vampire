@@ -26,6 +26,7 @@
 #include "unitcell.hpp"
 #include "vio.hpp"
 #include "vmpi.hpp"
+#include "random.hpp"
 
 namespace integrate{
 namespace internal{
@@ -39,6 +40,7 @@ void increment_time(){
    sim::checkpoint_loaded_flag=false;
 
    sim::time++;
+   mtrandom::thermal_step++; // next step of the keyed thermal noise
    // sim::head_position[0]+=sim::head_speed*mp::dt_SI*1.0e10;
 
    // Update dipole fields

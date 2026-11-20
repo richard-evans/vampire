@@ -17,6 +17,7 @@
 #include "hamr.hpp"
 #include "material.hpp"
 #include "random.hpp"
+#include "create.hpp"
 #include "vio.hpp"
 
 // hamr headers
@@ -42,10 +43,16 @@ namespace hamr{
       const double DeltaT = hamr::internal::Tmax - hamr::internal::Tmin;
       const double Hloc_parity_field=H_applied;
 
-      // Add localised thermal field
-      mtrandom::gaussian_fill(hamr::internal::x_field_array.data() + start_index, end_index - start_index);
-      mtrandom::gaussian_fill(hamr::internal::y_field_array.data() + start_index, end_index - start_index);
-      mtrandom::gaussian_fill(hamr::internal::z_field_array.data() + start_index, end_index - start_index);
+      // Add localised thermal field (gaussian numbers keyed by atom and step, or from the sequence)
+      if(mtrandom::keyed_thermal_noise){
+         mtrandom::keyed_gaussian_fill(hamr::internal::x_field_array.data() + start_index, hamr::internal::y_field_array.data() + start_index,
+                                       hamr::internal::z_field_array.data() + start_index, create::atom_keys.data() + start_index, end_index - start_index);
+      }
+      else{
+         mtrandom::gaussian_fill(hamr::internal::x_field_array.data() + start_index, end_index - start_index);
+         mtrandom::gaussian_fill(hamr::internal::y_field_array.data() + start_index, end_index - start_index);
+         mtrandom::gaussian_fill(hamr::internal::z_field_array.data() + start_index, end_index - start_index);
+      }
 
       if(hamr::head_laser_on){
 

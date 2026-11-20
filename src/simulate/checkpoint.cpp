@@ -375,6 +375,7 @@ void load_checkpoint(){
       sim::parity = parity64;
       sim::iH = iH64;
       sim::time = time64;
+      mtrandom::thermal_step = uint64_t(time64); // keyed thermal noise continues at the checkpoint's step
       sim::equilibration_time = eqtime64;
       sim::temperature = temp;
       sim::output_atoms_file_counter = output_atoms_file_counter64;
@@ -486,6 +487,7 @@ void load_checkpoint(){
       if(sim::load_checkpoint_continue_flag){
          mtrandom::grnd.seed(vmpi::parallel_rng_seed(int(uint32_t(mtrandom::integration_seed) + 1000003u * uint32_t(sim::time))));
          zlog << zTs() << "CPU random number generator reseeded at time step " << sim::time << ": its random numbers differ from those of an uninterrupted simulation." << std::endl;
+         if(mtrandom::keyed_thermal_noise) zlog << zTs() << "The thermal fields are keyed by atom and time step and continue exactly as in an uninterrupted simulation." << std::endl;
       }
 
    }

@@ -1,3 +1,9 @@
+#------------------------------------------------------------------------------
+# Thermal LLG with sim:integrator-random-generator = philox: the thermal noise
+# is keyed by atom and step, so the result does not depend on the
+# decomposition. expected-mpi-np2.dat is a copy of expected-serial.dat on
+# purpose: re-bless the serial golden and copy it, never bless np2 by itself.
+#------------------------------------------------------------------------------
 create:crystal-structure=sc
 create:periodic-boundaries-x
 create:periodic-boundaries-y
