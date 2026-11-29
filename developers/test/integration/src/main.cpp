@@ -77,7 +77,7 @@ int main(int argc, char* argv[]){
       if(mpi_processes == 0) return true;
       std::stringstream test_name;
       test_name << "Skipping " << dir;
-      std::cout << std::setw(60) << std::left << test_name.str() << " : SKIPPED (single spin, serial only)" << std::endl;
+      std::cout << std::setw(60) << std::left << test_name.str() << " : SKIPPED (serial only)" << std::endl;
       skipped += 1;
       return false;
    };
@@ -216,6 +216,15 @@ int main(int argc, char* argv[]){
 
       // Monte Carlo equilibration test
       if( !final_value_test("montecarlo/equilibrium", 1.0, 1.0e-4, exe ) ) fail += 1;
+
+      // Detailed balance of constrained Monte Carlo: at 1100 K (T/T_C = 0.91) the constrained magnetisation
+      // length of a 10^3 sc ferromagnet must equal the plain Monte Carlo value, m = 0.506 +/- 0.002 (six
+      // seeds, 2026-11-29). Fixed CMC and hybrid CMC give 0.502-0.511 over four seeds; leaving out the
+      // Jacobian of downhill pair moves (25f39a68 to 5280c895) gave 0.614. CMC is serial only.
+      if( serial_only("montecarlo/cmc-detailed-balance") &&
+          !final_values_test("montecarlo/cmc-detailed-balance", { {"magnetisation", 1, 0.506, 4.0e-2} }, exe ) ) fail += 1;
+      if( serial_only("montecarlo/hybrid-cmc-detailed-balance") &&
+          !final_values_test("montecarlo/hybrid-cmc-detailed-balance", { {"magnetisation", 1, 0.506, 4.0e-2} }, exe ) ) fail += 1;
 
       // Checkpoint tests: a run saved part way and continued must match an uninterrupted run exactly
       if( !checkpoint_test("checkpoint/llg-heun", exe ) ) fail += 1;

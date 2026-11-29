@@ -462,13 +462,15 @@ int cmc_step(){
                   (M_other[1] + mu1*spin1_final[1] + mu2*spin2_final[1]- mu1*spin1_initial[1] - mu2*spin2_initial[1])*ppolar_vector[1] +
                   (M_other[2] + mu1*spin1_final[2] + mu2*spin2_final[2]- mu1*spin1_initial[2] - mu2*spin2_initial[2])*ppolar_vector[2];
 
-            // Check for lower energy state and accept unconditionally. Tested on the raw
-            // (unscaled) energy change rather than delta_energy21, since delta_energy21 is
-            // itself +/-infinity (or NaN, if the two terms have opposite sign) at T=0, where
-            // rescaled_material_kBTBohr diverges because sim::temperature=0 - mirrors the
-            // DE<0 shortcut used for the same reason in mc.cpp/mc_mpi.cpp/lsf_mc.cpp.
-            const bool lower_energy_state = (delta_energy1 + delta_energy2)<0.0;
-            probability = lower_energy_state ? 1.0 : exp(-delta_energy21)*((Mz_new/Mz_old)*(Mz_new/Mz_old))*std::fabs(spin2_init_mvd[2]/spin2_fin_mvd[2]);
+            // The acceptance probability of a CMC pair move is
+            // P = min[1, (Mz'/Mz)^2 |s2z/s2z'| exp(-dE/kT)], and the Jacobian factor must be applied to
+            // every move, including those that lower the energy: accepting all downhill moves breaks detailed
+            // balance and makes the constrained system far too ordered near T_C. Only at T = 0, where
+            // delta_energy21 diverges (rescaled_material_kBTBohr is infinite), is a move accepted on the sign
+            // of the raw energy change alone.
+            const bool zero_temperature = (sim::temperature <= 0.0);
+            const bool lower_energy_state = zero_temperature && (delta_energy1 + delta_energy2)<0.0;
+            probability = zero_temperature ? 0.0 : exp(-delta_energy21)*((Mz_new/Mz_old)*(Mz_new/Mz_old))*std::fabs(spin2_init_mvd[2]/spin2_fin_mvd[2]);
             if((lower_energy_state || (probability>=mtrandom::grnd())) && (Mz_new>0.0) ){
                M_other[0] = M_other[0] + mu1*spin1_final[0] + mu2*spin2_final[0] - mu1*spin1_initial[0] - mu2*spin2_initial[0];
                M_other[1] = M_other[1] + mu1*spin1_final[1] + mu2*spin2_final[1] - mu1*spin1_initial[1] - mu2*spin2_initial[1];
