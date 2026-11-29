@@ -153,6 +153,23 @@ namespace exchange{
          return true;
       }
       //------------------------------------------------------------------------
+      // Sign sigma_i of the coupling of this material's moment to the electrons
+      // that mediate the three-site DMI. Bonds between materials of opposite
+      // sign reverse. Set -1 for a sublattice coupled antiparallel to the
+      // others, e.g. Gd in GdFe. Default +1.
+      //------------------------------------------------------------------------
+      test = "dmi-sublattice-sign";
+      if( word == test ){
+         const int sgn = atoi(value.c_str());
+         if(sgn != 1 && sgn != -1){
+            std::cerr << "Error: material:" << word << " on line " << line << " of material file must be +1 or -1" << std::endl;
+            zlog << zTs() << "Error: material:" << word << " on line " << line << " of material file must be +1 or -1" << std::endl;
+            err::vexit();
+         }
+         internal::mp[super_index].dmi_sublattice_sign = double(sgn);
+         return true;
+      }
+      //------------------------------------------------------------------------
       test = "exchange-matrix";
       if( word == test ){
          read_exchange_values(super_index, sub_index, 0, word, prefix, value, unit, line, internal::bilinear_exchange_constants);

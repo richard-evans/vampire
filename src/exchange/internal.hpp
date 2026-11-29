@@ -144,6 +144,7 @@ namespace exchange{
 
             // variables
             std::vector<double> dmi; // Dzyaloshinskii-Moriya interaction constant
+            double dmi_sublattice_sign; // sign (+/-1) of the coupling of this moment to the DMI-mediating electrons
             std::vector<double> kitaev; // Dzyaloshinskii-Moriya interaction constant
             std::vector<double> fs; //Four-spin interaction constant
 
@@ -152,6 +153,7 @@ namespace exchange{
             {
                // resize arrays to correct size
                dmi.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
+               dmi_sublattice_sign = 1.0; // default: all sublattices couple with the same sign
                kitaev.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
                fs.resize(max_materials, 0.0); // initialise four-spin constants to zero
 

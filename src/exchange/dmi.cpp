@@ -17,6 +17,7 @@
 
 // Vampire headers
 #include "atoms.hpp"
+#include "errors.hpp"
 #include "exchange.hpp"
 #include "material.hpp"
 #include "vio.hpp"
@@ -40,8 +41,19 @@ namespace internal{
    //                                i       j
    //
    // For neighbours i and j, the DMI is a mediated interaction between i and j
-   // via k. The strength of the interaction is the sum of Dik and Djk where they
-   // may be different if i and j are of different material types.
+   // via k (Fert and Levy, PRL 44, 1538 (1980)). In the three-site model the
+   // strength scales as Gamma_i Gamma_j xi_k, the product of the couplings of
+   // the two moments to the mediating electrons and the spin-orbit term of the
+   // mediator. The material constant D_ik = dmi-constant[k] of material i gives
+   // |Gamma_i|^2 xi_k, so its sign sets the chirality of the mediator k, and
+   //
+   //    D_ij(k) = sigma_i sigma_j sgn(D_ik) sqrt( |D_ik D_jk| )
+   //
+   // with sigma = material:dmi-sublattice-sign (+/-1, default +1) the sign of
+   // Gamma. For i and j of the same material this is D_ik. Bonds between
+   // sublattices of opposite sigma (e.g. Fe and Gd in GdFe) reverse, so that
+   // antiparallel sublattices favour the same chirality of the Neel vector.
+   // D_ik and D_jk of one mediator must share a sign (the sign of xi_k).
    //
    // The DMI vector is defined as the cross prouct rik x rjk when both are
    // within their respective cutoff ranges for i-k and j-k interactions.
@@ -55,6 +67,13 @@ namespace internal{
 
       // Print informative message to log file
       zlog << zTs() << "Calculating Dzyaloshinskii-Moriya interactions" << std::endl;
+
+      // log materials with a negative sublattice sign
+      for(size_t m = 0; m < exchange::internal::mp.size() && m < mp::material.size(); m++){
+         if(exchange::internal::mp[m].dmi_sublattice_sign < 0.0){
+            zlog << zTs() << "   Material " << m+1 << " (" << mp::material[m].name << ") has dmi-sublattice-sign -1" << std::endl;
+         }
+      }
 
       // temporary tensor for calculating sum
       std::vector<double> tmp_tensor(9,0.0);
@@ -153,9 +172,20 @@ namespace internal{
                            ejk[idx] = ejk[idx] * inv_rjk;
                         }
 
-                        // Set pair dmi constant average between i=->k and j->k normalised to mu_s_i
-                        const double Dij = 0.5*( exchange::internal::mp[imat].dmi[kmat] +
-                                                 exchange::internal::mp[jmat].dmi[kmat]) * i_mu_s;
+                        // three-site pair constant (see header) normalised to mu_s_i
+                        const double Dik = exchange::internal::mp[imat].dmi[kmat];
+                        const double Djk = exchange::internal::mp[jmat].dmi[kmat];
+                        if(Dik * Djk < 0.0){
+                           std::cerr << "Error: dmi-constant of materials " << imat+1 << " and " << jmat+1 << " for mediator material " << kmat+1
+                                     << " have opposite signs. The sign sets the chirality of the mediator; use material:dmi-sublattice-sign"
+                                     << " for an antiparallel sublattice." << std::endl;
+                           zlog << zTs() << "Error: dmi-constant of materials " << imat+1 << " and " << jmat+1 << " for mediator material " << kmat+1
+                                << " have opposite signs. Use material:dmi-sublattice-sign for an antiparallel sublattice." << std::endl;
+                           err::vexit();
+                        }
+                        const double sigma_ij = exchange::internal::mp[imat].dmi_sublattice_sign *
+                                                exchange::internal::mp[jmat].dmi_sublattice_sign;
+                        const double Dij = sigma_ij * (Dik < 0.0 ? -1.0 : 1.0) * sqrt(fabs(Dik * Djk)) * i_mu_s;
 
                         // compute direction of Dij
                         const double Dx = eik[1]*ejk[2] - eik[2]*ejk[1];
