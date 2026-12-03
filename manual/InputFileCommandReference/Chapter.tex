@@ -1,6 +1,14 @@
 \chapter{Input File Command Reference}\label{chap:InputFileCommandReference}
 The \textit{input} file can accept a large number of commands, and this chapter gives a comprehensive list of all the options and what they do. Commands are in the form \textit{category}:\textit{keyword}=\textit{value}, where \textit{value} can be optional depending on the keyword.
 
+\section*{Material and unit cell files}
+\phantomsection\addcontentsline{toc}{section}{Material and unit cell files}
+These commands name the other files a simulation reads. File names are relative to the directory vampire is run in, and may be given in quotes.
+
+{\zicf material:file = filename}\phantomsection\addcontentsline{toc}{subsection}{material:file} Names the material file, which defines the number of materials and the properties of each (see the Material File Command Reference). Every simulation needs one, for example \textit{material:file = Co.mat}.
+
+{\zicf material:unit-cell-file = filename}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-file} Names a unit cell file, which defines the atomic positions and interactions of a crystal structure not built in to \vampire. When it is set, the unit cell file replaces \textit{create:crystal-structure}.
+
 \section*{System Generation}
 \phantomsection\addcontentsline{toc}{section}{System Generation}
 The following commands control generation of the simulated system, including dimensions, crystal structures etc.
@@ -165,7 +173,7 @@ will set the periodic boundary conditions along the $y$ and $z$ directions.
 
 {\zicf create:select-material-by-geometry}\phantomsection\addcontentsline{toc}{subsection}{create:select-material-by-geometry} Specifies that materials are preferentially assigned by their geometric specification (eg in core-shell systems).
 
-{\zicf create:fill-core-shell-particles}\phantomsection\addcontentsline{toc}{subsection}{create:fill-core-shell-particles}
+{\zicf create:fill-core-shell-particles = bool [default true]}\phantomsection\addcontentsline{toc}{subsection}{create:fill-core-shell-particles} Controls what happens to atoms that lie inside the core-shell radius of a material but outside its height range or unit-cell category. With the default \textit{true} they keep the material they already have; with \textit{false} they are removed, leaving the particle hollow there.
 
 {\zicf create:interfacial-roughness}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness} Specifies that a global roughness is applied to the material height specification (eg from a non-flat substrate).
 
@@ -177,15 +185,15 @@ will set the periodic boundary conditions along the $y$ and $z$ directions.
 
 {\zicf create:interfacial-roughness-type}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-type} Determines whether the roughness is applied as peaks or troughs in the material-specific material heights. Valid options are "peaks" or "troughs".
 
-{\zicf create:interfacial-roughness-seed-radius}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-seed-radius}
+{\zicf create:interfacial-roughness-seed-radius = float [0--1 $\mu$m]}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-seed-radius} Mean radius of the roughness seeds. Each seed changes the local height of the interface within its radius, so the radius sets the lateral size of the terraces. Default units of \AA.
 
-{\zicf create:interfacial-roughness-seed-radius-variance}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-seed-radius-variance}
+{\zicf create:interfacial-roughness-seed-radius-variance = float [0.0--1.0]}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-seed-radius-variance} Spread of the seed radii, as a fraction of \textit{create:interfacial-roughness-seed-radius}. Radii are drawn from a flat distribution about the mean.
 
-{\zicf create:interfacial-roughness-mean-height}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-mean-height}
+{\zicf create:interfacial-roughness-mean-height = float [0.1--100 \AA]}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-mean-height} Width of the distribution of height steps applied by the seeds. Steps are Gaussian distributed about zero with this width.
 
-{\zicf create:interfacial-roughness-maximum-height}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-maximum-height}
+{\zicf create:interfacial-roughness-maximum-height = float [0.1--100 \AA]}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-maximum-height} Largest height step a seed can apply; larger steps are truncated. Typical values are one to five monolayers.
 
-{\zicf create:interfacial-roughness-height-field-resolution}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-height-field-resolution}
+{\zicf create:interfacial-roughness-height-field-resolution = float [0.1--100 \AA]}\phantomsection\addcontentsline{toc}{subsection}{create:interfacial-roughness-height-field-resolution} Lateral grid spacing of the height map built from the seeds. Atoms are reassigned to materials according to the local height on this grid.
 
 {\zicf create:alloy-random-seed integer [default 683614233]}\phantomsection\addcontentsline{toc}{subsection}{create:alloy-random-seed} Sets the random seed for the psuedo random number generator for generating random alloys. Simulations use a predictable sequence of psuedo random numbers to give repeatable results for the same simulation. The seed determines the actual sequence of numbers and is used to generate a different alloy distribution. Note that different numbers of cores will change the structure that is generated, unless \textit{create:decomposition-independent-random} is set.
 
@@ -262,13 +270,6 @@ Translates the 2-D particle array the chosen distance along the x-direction.
 {\zicf dimensions:particle-array-offset-y}\phantomsection\addcontentsline{toc}{subsection}{dimensions:particle-array-offset-y}
 Translates the 2-D particle array the chosen distance along the y-direction.
 
-{\zicf dimensions:double macro-cell-size}\phantomsection\addcontentsline{toc}{subsection}{dimensions:macro-cell-size}
-Determines the macro cell size for calculation of the demagnetizing field and
-output of the magnetic configuration. Finer discretisation leads to more
-accurate results at the cost of significantly longer run times. The cell size
-should always be less than the system size, as highly asymmetric cells will lead
-to significant errors in the demagnetisation field calculation. Note: the preferred form for this parameter is \textit{cells:macro-cell-size} described below.
-
 \section*{Macro-cell size}
 \phantomsection\addcontentsline{toc}{section}{Macro-cell size}
 The following commands control the size of the macro-cells used for demagnetisation field calculations and configuration output. Smaller cells give higher spatial resolution at the cost of increased computation time. All cell sizes accept length units (e.g.\ \texttt{!nm}, \texttt{!A}).
@@ -320,13 +321,13 @@ Determines the value of $B$ to be used in $A\exp{-r/B}+C$ for
 Determines the value of $C$ to be used in $A\exp{-r/B}+C$ for
 \textit{exchange:function} = \textit{exponential}.
 
-{\zicf exchange:ucc-exchange-parameters[i][j]}\phantomsection\addcontentsline{toc}{subsection}{exchange:ucc-exchange-parameters[i][j] default [1.0, 0.4, 0.0]}
+{\zicf exchange:unit-cell-category-exchange-parameters[i][j] = float vector(3) [default 0.0, 0.4, 0.0]}\phantomsection\addcontentsline{toc}{subsection}{exchange:unit-cell-category-exchange-parameters}
 This is used in conjunction with \textit{exchange:function} =
 \textit{material-exchange}. i and j represent the unit cell category (material
 as per unit cell module) of the interacting atoms that the user wishes to set
 the exponential exchange function for. This variable is set to the three comma
-separated values: $A$, \textit{exchange:decay-multiplier}; $B$,
-\textit{exchange:decay-length}; $C$, \textit{exchange:decay-shift} in this order.
+separated values: $A$, \textit{exchange:decay-multiplier} (0--10000); $B$,
+\textit{exchange:decay-length} (0.001--100 \AA); $C$, \textit{exchange:decay-shift} (-10000--10000) in this order.
 
 {\zicf exchange:dmi-cutoff-range}\phantomsection\addcontentsline{toc}{subsection}{exchange:dmi-cutoff-range double default [1.0]}
 Determines the cutoff range for i-j-k interactions for the built-in DMI in \vampire.
@@ -608,9 +609,11 @@ m(T) = \langle{\sqrt{\sum_i \sms}}\rangle = \left(1 - \frac{T}{T_{\mathrm{C}}} \
 
 \noindent where $T$ is the temperature, $T_{\mathrm{C}}$ is the Curie temperature, and $\beta \sim 0.34$ is the critical exponent.
 
-{\zicf sim:program = field-cooling}\phantomsection\addcontentsline{toc}{subsubsection}{field-cooling}
+{\zicf sim:program = field-cool}\phantomsection\addcontentsline{toc}{subsubsection}{field-cool} Cools the system in a constant applied field. The system is first equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps}, then the temperature falls from \textit{sim:maximum-temperature} to \textit{sim:minimum-temperature} over \textit{sim:total-time-steps}, following \textit{sim:cooling-function} with the time constant \textit{sim:cooling-time}. Repeated \textit{sim:simulation-cycles} times.
 
-{\zicf sim:program = temperature-pulse}\phantomsection\addcontentsline{toc}{subsubsection}{temperature-pulse}
+{\zicf sim:program = laser-pulse}\phantomsection\addcontentsline{toc}{subsubsection}{laser-pulse} Simulates ultrafast heating by a laser pulse. The system is equilibrated at \textit{sim:equilibration-temperature}, then the temperature follows \textit{sim:laser-pulse-temporal-profile} for \textit{sim:total-time-steps}: a square pulse, or the electron temperature of the two-temperature model driven by \textit{sim:laser-pulse-power} and \textit{sim:laser-pulse-time}. Materials with \textit{material:use-phonon-temperature} follow the phonon temperature instead. Repeated \textit{sim:simulation-cycles} times.
+
+{\zicf sim:program = partial-hysteresis-loop}\phantomsection\addcontentsline{toc}{subsubsection}{partial-hysteresis-loop} A hysteresis loop over part of the field range. The system is equilibrated in \textit{sim:equilibration-applied-field-strength}, then the field steps from \textit{sim:minimum-applied-field-strength} to \textit{sim:maximum-applied-field-strength} in steps of \textit{sim:applied-field-strength-increment}, holding each field for \textit{sim:loop-time-steps}. Both limits are positive, so the program traces one branch of a loop, for example a virgin magnetisation curve from zero field.
 
 {\zicf sim:program = electrical-pulse}\phantomsection\addcontentsline{toc}{subsubsection}{electrical-pulse}
 Simulates the effect of an electrical pulse through either spin-transfer (STT) or
@@ -634,7 +637,7 @@ parameter \textit{output:fractional-electric-field-strength}.
 {\zicf sim:program = laser-electrical-pulse}\phantomsection\addcontentsline{toc}{subsubsection}{laser-electrical-pulse}
 Simulates the combined effect of an ultrafast laser pulse and an independent electrical pulse.
 The laser pulse heats the electronic and phonon subsystems using the two-temperature model (TTM),
-driven by the same parameters as \textit{sim:program = temperature-pulse}
+driven by the same parameters as \textit{sim:program = laser-pulse}
 (\textit{sim:laser-pulse-temporal-profile}, \textit{sim:laser-pulse-time}, \textit{sim:laser-pulse-power},
 \textit{sim:two-temperature-electron-heat-capacity}, \textit{sim:two-temperature-phonon-heat-capacity},
 \textit{sim:two-temperature-electron-phonon-coupling}, \textit{sim:equilibration-temperature}).
@@ -704,25 +707,25 @@ set the shift between the centre of application of the external field and temper
 
 {\zicf sim:loop-time-steps}\phantomsection\addcontentsline{toc}{subsection}{sim:loop-time-steps} The number of time steps that statistics are taken over, including the \textit{mean-magnetisation} and \textit{material-standard-deviation}. This takes place after sim:equilibration time steps have passed in simulations such as \textit{program:curie-temperature}.
 
-{\zicf sim:time-steps-increment}\phantomsection\addcontentsline{toc}{subsection}{sim:time-steps-increment}
+{\zicf sim:time-steps-increment = integer [1+, default 1000]}\phantomsection\addcontentsline{toc}{subsection}{sim:time-steps-increment} Number of time steps between statistics updates. Statistics, data output and continuous configuration output all happen at multiples of this interval, so \textit{sim:total-time-steps} and \textit{sim:equilibration-time-steps} are best set to multiples of it.
 
 {\zicf sim:equilibration-time-steps}\phantomsection\addcontentsline{toc}{subsection}{sim:equilibration-time-steps} The number of simulation time steps that the system is allowed to equilibrate for at each temperature. Statistics are not taken over this range.
 
-{\zicf sim:simulation-cycles}\phantomsection\addcontentsline{toc}{subsection}{sim:simulation-cycles}
+{\zicf sim:simulation-cycles = integer [default 1]}\phantomsection\addcontentsline{toc}{subsection}{sim:simulation-cycles} Number of times the main part of a program is repeated, for example to average several laser pulses in \textit{sim:program = laser-pulse} or several cooling runs in \textit{sim:program = field-cool}.
 
 {\zicf sim:maximum-temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:maximum-temperature} The maximum temperature in a simulation over a temperature series, such as \textit{sim:program = curie-temperature}.
 
 {\zicf sim:minimum-temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:minimum-temperature} The minimum temperature in a simulation over a temperature series, such as \textit{sim:program = curie-temperature}.
 
-{\zicf sim:equilibration-temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:equilibration-temperature} The temperature at which a simulation equilibrates, for example, prior to the temperature pulse in \textit{sim:program = temperature-pulse}.
+{\zicf sim:equilibration-temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:equilibration-temperature} The temperature at which a simulation equilibrates, for example, prior to the temperature pulse in \textit{sim:program = laser-pulse}.
 
 {\zicf sim:temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:temperature} The temperature of the simulation.
 
 {\zicf sim:temperature-increment}\phantomsection\addcontentsline{toc}{subsection}{sim:temperature-increment} The temperature step size in a simulation over a temperature series, such as \textit{sim:program = curie-temperature}.
 
-{\zicf sim:cooling-time}\phantomsection\addcontentsline{toc}{subsection}{sim:cooling-time}
+{\zicf sim:cooling-time = float [1 as--1 s]}\phantomsection\addcontentsline{toc}{subsection}{sim:cooling-time} Time constant of the cooling curve in \textit{sim:program = field-cool}, with default units of seconds: the decay time of the exponential and Gaussian functions, and the time to reach \textit{sim:minimum-temperature} for the linear function.
 
-{\zicf sim:laser-pulse-temporal-profile}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-temporal-profile} The shape of the laser temperature pulse in time, used in \textit{sim:program = temperature-pulse}.
+{\zicf sim:laser-pulse-temporal-profile}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-temporal-profile} The shape of the laser temperature pulse in time, used in \textit{sim:program = laser-pulse}.
 
 \begin{itemize}
    \item[] square
@@ -741,26 +744,26 @@ follow the electron temperature. From the cutoff the substrate parameters
 the spins follow the phonon temperature, and if \textit{sim:two-temperature-damping} is set the Gilbert
 damping of every material changes to it.
 
-{\zicf sim:laser-pulse-time}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-time} The length of the laser temperature pulse in time, used in \textit{sim:program = temperature-pulse}.
+{\zicf sim:laser-pulse-time}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-time} The length of the laser temperature pulse in time, used in \textit{sim:program = laser-pulse}.
 
-{\zicf sim:laser-pulse-power}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-power} The absorbed fluence of the laser temperature pulse in mJ/cm\textsuperscript{2}, used in \textit{sim:program = temperature-pulse}. All the energy is assumed to be absorbed uniformly within a nominal penetration depth of 10~nm. The default is 0.2~mJ/cm\textsuperscript{2}. Before v8 the value was read in units of 0.01~mJ/cm\textsuperscript{2}, so inputs written for earlier versions must be divided by 100 to give the same heating.
+{\zicf sim:laser-pulse-power}\phantomsection\addcontentsline{toc}{subsection}{sim:laser-pulse-power} The absorbed fluence of the laser temperature pulse in mJ/cm\textsuperscript{2}, used in \textit{sim:program = laser-pulse}. All the energy is assumed to be absorbed uniformly within a nominal penetration depth of 10~nm. The default is 0.2~mJ/cm\textsuperscript{2}. Before v8 the value was read in units of 0.01~mJ/cm\textsuperscript{2}, so inputs written for earlier versions must be divided by 100 to give the same heating.
 
-{\zicf sim:second-laser-pulse-time}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-time}
+{\zicf sim:second-laser-pulse-time = float [1 as--1 s]}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-time} Length of the second pulse with the double-pulse temporal profiles, with default units of seconds.
 
-{\zicf sim:second-laser-pulse-power}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-power}
+{\zicf sim:second-laser-pulse-power = float}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-power} Absorbed fluence of the second pulse with \textit{sim:laser-pulse-temporal-profile = double-pulse-two-temperature}, in the same units as \textit{sim:laser-pulse-power}.
 
-{\zicf sim:second-laser-pulse-maximum-temperature}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-maximum-temperature}
+{\zicf sim:second-laser-pulse-maximum-temperature = float [0--1,000,000 K]}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-maximum-temperature} Temperature during the second pulse with \textit{sim:laser-pulse-temporal-profile = double-pulse-square}. The first pulse is at \textit{sim:maximum-temperature}, and between the pulses the system returns to \textit{sim:equilibration-temperature}.
 
-{\zicf sim:second-laser-pulse-delay-time}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-delay-time}
+{\zicf sim:second-laser-pulse-delay-time = float [0--1 s]}\phantomsection\addcontentsline{toc}{subsection}{sim:second-laser-pulse-delay-time} Time between the end of the first pulse and the start of the second with the double-pulse temporal profiles, with default units of seconds.
 
-{\zicf sim:two-temperature-heat-sink-coupling}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-heat-sink-coupling}
+{\zicf sim:two-temperature-heat-sink-coupling = float [default 0]}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-heat-sink-coupling} Rate (in s$^{-1}$) at which the phonon temperature relaxes back to \textit{sim:equilibration-temperature}, modelling heat flow into a substrate. Zero means no heat sink.
 
-{\zicf sim:two-temperature-electron-heat-capacity}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-electron-heat-capacity} The heat capacity of the electrons in the system, used in \textit{sim:program = temperature-pulse}.
+{\zicf sim:two-temperature-electron-heat-capacity}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-electron-heat-capacity} The heat capacity of the electrons in the system, used in \textit{sim:program = laser-pulse}.
 
-{\zicf sim:two-temperature-phonon-heat-capacity}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-phonon-heat-capacity} The heat capacity of the phonons in the system, used in \textit{sim:program = temperature-pulse}.
+{\zicf sim:two-temperature-phonon-heat-capacity}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-phonon-heat-capacity} The heat capacity of the phonons in the system, used in \textit{sim:program = laser-pulse}.
 
 {\zicf sim:two-temperature-electron-phonon-coupling}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-electron-phonon-coupling}
-Dictates the heat exchange coupling between the electrons and the phonons in the system, used in \newline\textit{sim:program = temperature-pulse}.
+Dictates the heat exchange coupling between the electrons and the phonons in the system, used in \newline\textit{sim:program = laser-pulse}.
 
 {\zicf sim:two-temperature-cutoff-time = float [default $500$ fs]}\phantomsection\addcontentsline{toc}{subsection}{sim:two-temperature-cutoff-time}
 Time from the start of the pulse at which \textit{sim:laser-pulse-temporal-profile = multilayer-two-temperature}
@@ -789,7 +792,9 @@ the film parameters.
 
 {\zicf sim:applied-field-strength}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-strength} The strength of the applied external field acting on the system.
 
-%{\zicf   minimum-applied-field-strength x
+{\zicf sim:minimum-applied-field-strength = float [0--1000 T]}\phantomsection\addcontentsline{toc}{subsection}{sim:minimum-applied-field-strength}
+The field at which \textit{sim:program = partial-hysteresis-loop} starts. Set it explicitly: the built-in default of $-1$~T is outside the accepted input range.
+
 {\zicf  sim:maximum-applied-field-strength}\phantomsection\addcontentsline{toc}{subsection}{sim:maximum-applied-field-strength}
 The maximum strength of the applied external field acting on the system, in a magnetisation field series simulation such as \textit{sim:program = hysteresis-loop}. In this simulation, this maximum is the maximum magnitude, and dictates both the maximum and minimum ($\pm$) magnetisation in the target direction.
 
@@ -799,11 +804,11 @@ The maximum strength of the applied external field acting on the system, in a ma
 {\zicf sim:applied-field-strength-increment}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-strength-increment}
    The increment in the strength of the applied external field acting on the system, in a magnetisation field series simulation such as \textit{sim:program = hysteresis-loop}.
 
-{\zicf sim:applied-field-angle-theta}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-angle-theta}
+{\zicf sim:applied-field-angle-theta = float [0--360 degrees]}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-angle-theta} Sets the direction of the applied field by angle, with \textit{sim:applied-field-angle-phi}: theta is the azimuthal angle in the $xy$-plane, measured from the $x$-axis. Overrides \textit{sim:applied-field-unit-vector}.
 
-{\zicf sim:applied-field-angle-phi}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-angle-phi}
+{\zicf sim:applied-field-angle-phi = float [0--360 degrees]}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-angle-phi} Polar angle of the applied field, measured from the $z$-axis. Used with \textit{sim:applied-field-angle-theta}.
 
-{\zicf sim:applied-field-unit-vector}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-unit-vector}
+{\zicf sim:applied-field-unit-vector = float vector(3) [default 0,0,1]}\phantomsection\addcontentsline{toc}{subsection}{sim:applied-field-unit-vector} Direction of the applied field as three comma-separated components, normalised to a unit vector, for example \textit{sim:applied-field-unit-vector = 0,0,1}. A small tilt away from an easy axis (e.g. 0.01,0,1) avoids the symmetric, ill-defined switching of a field exactly along it.
 %  Hx x
 %  Hy x
 %  Hz x
@@ -830,7 +835,7 @@ $ is the demagnetisation factor of the macroscopic sample. The components of the
 
 {\zicf sim:integrator-random-seed = integer [default 12345]}\phantomsection\addcontentsline{toc}{subsection}{sim:integrator-random-seed} Sets a seed for the psuedo random number generator. Simulations use a predictable sequence of psuedo random numbers to give repeatable results for the same simulation. The seed determines the actual sequence of numbers and is used to give a different realisation of the same simulation which is useful for determining statistical properties of the system.
 
-{\zicf sim:constraint-rotation-update}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-rotation-update}
+{\zicf sim:constraint-rotation-update flag}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-rotation-update} In constrained Monte Carlo programs, rotates the existing spin configuration to each new constraint direction instead of resetting every spin to point along it. Keeping the thermal state shortens the equilibration needed at each angle.
 
 {\zicf sim:constraint-angle-theta = float (default 0)}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-theta} When a constrained integrator is used in a normal program, this variable controls the angle of the magnetisation of the whole system from the x-axis [degrees]. In constrained simulations (such as cmc anisotropy) this has no effect.
 
@@ -877,19 +882,21 @@ demagnetised state (with zero torque). With this parameter defined it is
 possible to determine grain-level properties and distributions of the Curie
 temperature and anisotropy.
 
-{\zicf sim:checkpoint flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{sim:checkpoint} Enables checkpointing of spin configuration at end of the simulation. The options are:
+{\zicf sim:save-checkpoint = end / continuous}\phantomsection\addcontentsline{toc}{subsection}{sim:save-checkpoint} Saves the spin configuration and simulation state to a checkpoint. With \textit{end} one checkpoint is written when the simulation finishes; with \textit{continuous} checkpoints are also written during the simulation, every \textit{sim:save-checkpoint-rate} statistics updates.
 
-\begin{itemize}
-  \item[] sim:save-checkpoint=end
-  \item[] sim:save-checkpoint=continuous
-  \item[] sim:save-checkpoint-rate=1
-  \item[] sim:load-checkpoint=restart
-  \item[] sim:load-checkpoint=continue
-\end{itemize}
+{\zicf sim:save-checkpoint-rate = integer [1+, default 1]}\phantomsection\addcontentsline{toc}{subsection}{sim:save-checkpoint-rate} With \textit{sim:save-checkpoint = continuous}, the number of statistics updates (multiples of \textit{sim:time-steps-increment}) between checkpoints.
+
+{\zicf sim:load-checkpoint = restart / continue}\phantomsection\addcontentsline{toc}{subsection}{sim:load-checkpoint} Loads a checkpoint at the start of the simulation. With \textit{restart} only the spin configuration is loaded and the program starts from the beginning; with \textit{continue} the simulation carries on from the saved time step, with its statistics.
+
+{\zicf sim:load-checkpoint-if-exists = restart / continue}\phantomsection\addcontentsline{toc}{subsection}{sim:load-checkpoint-if-exists} As \textit{sim:load-checkpoint}, but only if a checkpoint file is present; otherwise the simulation starts normally. Useful for jobs that may be resubmitted after a queue time limit.
 
 A checkpoint consists of one file per process (\texttt{vampire}\textit{rank}\texttt{.chk}). It can be loaded by a simulation with a different number of processes, which identifies the atoms by their position in the crystal; this requires the same structure, so random alloys, dilution and intermixing need \textit{create:decomposition-independent-random}, and the simulation stops with an error if any atom is missing, duplicated or of a different material. Spin-lattice simulations, and checkpoints written by versions without this feature, can only be loaded with the same number of processes. On a different number of processes \textit{sim:load-checkpoint=continue} restarts the random number generator from the random seed and the time step, so the thermal noise differs from that of an uninterrupted simulation (it is statistically equivalent); the multi-GPU version draws the thermal noise of each atom from its position and the time step and, with \textit{gpu:decomposition-independent-order}, reproduces the uninterrupted simulation exactly. Checkpoints written by earlier versions of vampire load in this version, and checkpoints written by this version load in earlier versions with the same number of processes: the information added by this version is stored after the data earlier versions read.
 
 {\zicf sim:preconditioning-steps = integer [default 0]}\phantomsection\addcontentsline{toc}{subsection}{sim:preconditioning-steps} Defines a number of preconditioning steps to thermalise the spins at sim:equilibration-temperature prior to the main simulation starting. The preconditioner uses a Monte Carlo algorithm to develop a Boltzmann spin distribution prior to the main program starting. The method works in serial and parallel mode and is especially efficient for materials with low Gilbert damping. The preconditioning steps are applied after loading a checkpoint, allowing you to take a low temperature starting state and thermally equilibrate it.
+
+{\zicf sim:spin-transfer-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{sim:spin-transfer-torque-polarization-unit-vector} Spin polarisation direction of the current for spin-transfer torque, the same for every material, as three comma-separated components normalised to a unit vector. There is no default direction: the torque is zero until this or a per-material polariser (\textit{material:spin-transfer-torque-polarization-unit-vector} or \textit{material:spin-transfer-torque-polarization-material}) is set. The torque strengths are material parameters (see the Material File Command Reference).
+
+{\zicf sim:spin-orbit-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{sim:spin-orbit-torque-polarization-unit-vector} As \textit{sim:spin-transfer-torque-polarization-unit-vector}, for spin-orbit torque.
 
 {\zicf sim:electrical-pulse-time = float [default $1.0$ ns]}\phantomsection\addcontentsline{toc}{subsection}{sim:electrical-pulse-time}
 Defines the pulse time in the program \textit{electrical-pulse} with default
@@ -949,6 +956,8 @@ about $6\tau_\mathrm{elec}$ for a Gaussian), otherwise each pulse is cut short.
 
 \section*{Data output}
 \phantomsection\addcontentsline{toc}{section}{Data output}
+Every quantity below can also be printed to the terminal while the simulation runs, by writing \textit{screen} in place of \textit{output}, for example \textit{screen:temperature} or \textit{screen:mean-magnetisation-length}. Screen and file output are chosen independently.
+
 The following commands control what data is output to the \textit{output} file. The order in which they appear is the order in which they appear in the \textit{output} file. Most options output a single column of data, but some output multiple columns, particularly vector data or parameters related to materials, where one column per material is output. Note that this means that for vector data, one set of columns per material is output.
 
 {\zicf output:time-steps}\phantomsection\addcontentsline{toc}{subsection}{output:time-steps} Outputs the number of time steps (or Monte Carlo steps) completed during the simulation so far.
@@ -1069,25 +1078,25 @@ The statistic is taken over the range of values gathered during the \textit{loop
 
 %{\zicf output:material-fmr-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:material-fmr-field-strength}\\
 
-{\zicf output:total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:total-energy}
+{\zicf output:total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:total-energy} Outputs the total energy of the system in Joules: the sum of the exchange, anisotropy, applied field and magnetostatic energies over all atoms, at the current time step.
 
-{\zicf output:mean-total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-total-energy}
+{\zicf output:mean-total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-total-energy} Outputs the total energy of the system in Joules, averaged over the statistics updates since the statistics were last reset (for example over \textit{sim:loop-time-steps} at each temperature or field).
 
-{\zicf output:anisotropy-energy}\phantomsection\addcontentsline{toc}{subsection}{output:anisotropy-energy}
+{\zicf output:anisotropy-energy}\phantomsection\addcontentsline{toc}{subsection}{output:anisotropy-energy} Outputs the magnetic anisotropy energy of the system in Joules.
 
-{\zicf output:mean-anisotropy-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-anisotropy-energy}
+{\zicf output:mean-anisotropy-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-anisotropy-energy} Outputs the mean magnetic anisotropy energy of the system in Joules, averaged as for \textit{output:mean-total-energy}.
 
-{\zicf output:exchange-energy}\phantomsection\addcontentsline{toc}{subsection}{output:exchange-energy}
+{\zicf output:exchange-energy}\phantomsection\addcontentsline{toc}{subsection}{output:exchange-energy} Outputs the exchange energy of the system in Joules, including the DMI and other antisymmetric parts of tensorial exchange.
 
-{\zicf output:mean-exchange-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-exchange-energy}
+{\zicf output:mean-exchange-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-exchange-energy} Outputs the mean exchange energy of the system in Joules, averaged as for \textit{output:mean-total-energy}.
 
-{\zicf output:applied-field-energy}\phantomsection\addcontentsline{toc}{subsection}{output:applied-field-energy}
+{\zicf output:applied-field-energy}\phantomsection\addcontentsline{toc}{subsection}{output:applied-field-energy} Outputs the Zeeman energy of the system in the applied field, in Joules.
 
-{\zicf output:mean-applied-field-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-applied-field-energy}
+{\zicf output:mean-applied-field-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-applied-field-energy} Outputs the mean Zeeman energy of the system in Joules, averaged as for \textit{output:mean-total-energy}.
 
-{\zicf output:magnetostatic-energy}\phantomsection\addcontentsline{toc}{subsection}{output:magnetostatic-energy}
+{\zicf output:magnetostatic-energy}\phantomsection\addcontentsline{toc}{subsection}{output:magnetostatic-energy} Outputs the magnetostatic (dipolar) energy of the system in Joules. Requires a dipole solver to be enabled.
 
-{\zicf output:mean-magnetostatic-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-magnetostatic-energy}
+{\zicf output:mean-magnetostatic-energy}\phantomsection\addcontentsline{toc}{subsection}{output:mean-magnetostatic-energy} Outputs the mean magnetostatic energy of the system in Joules, averaged as for \textit{output:mean-total-energy}.
 
 {\zicf output:dmi-energy}\phantomsection\addcontentsline{toc}{subsection}{output:dmi-energy} Outputs the Dzyaloshinskii-Moriya energy of the system in Joules, defined as the antisymmetric part of the tensorial exchange
 \begin{equation*}
@@ -1116,7 +1125,7 @@ E_{\mathrm{DMI}} = \frac{1}{2}\sum_{i,j} \mathbf{D}_{ij} \cdot \left(\mathbf{S}_
 {\zicf output:material-mean-specific-heat}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-specific-heat} Outputs the mean specific heat for each defined material in the system in units of $k_{\mathrm{B}}$ per spin. The data is formatted as one column per material.
 
 {\zicf output:fractional-electric-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:fractional-electric-field-strength}
-Outputs the fractional electric field strngth (or voltage) during an \textit{electrical-pulse} simulation.
+Outputs the fractional electric field strength (or voltage) during an \textit{electrical-pulse} simulation.
 
 
 {\zicf output:spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:spin-temperature} outputs the spin-temperature. Also possible to output the time-averaged values: mean-spin-temperature and material specific values: material-spin-temperature, material-mean-spin-temperature
@@ -1125,11 +1134,11 @@ Outputs the fractional electric field strngth (or voltage) during an \textit{ele
 
 
 
-Outputs the fractional electric field strngth (or voltage) during an \textit{electrical-pulse} simulation.
+Outputs the fractional electric field strength (or voltage) during an \textit{electrical-pulse} simulation.
 
-{\zicf output:mpi-timings}\phantomsection\addcontentsline{toc}{subsection}{output:mpi-timings}
+{\zicf output:mpi-timings}\phantomsection\addcontentsline{toc}{subsection}{output:mpi-timings} In parallel simulations, outputs five columns of timing data in seconds: the average total time, the average compute time and the average time spent waiting for communication per process, then the maximum compute and maximum wait time. Enables detailed MPI timing, which adds a small overhead.
 
-{\zicf output:gnuplot-array-format}\phantomsection\addcontentsline{toc}{subsection}{output:gnuplot-array-format}
+{\zicf output:gnuplot-array-format flag}\phantomsection\addcontentsline{toc}{subsection}{output:gnuplot-array-format} In the constrained Monte Carlo angle sweeps, writes a blank line after each sweep of one angle, so that gnuplot reads the output as a grid for \texttt{splot}.
 
 {\zicf output:output-rate = integer [default 1]}\phantomsection\addcontentsline{toc}{subsection}{output:output-rate} Controls the number of data points written to the output file or printed to screen. By default \vampire calculates statistics once every sim:time-steps-increment number of time steps. Usually you want to output the updated statistic (e.g. magnetization) every time, which is the default behaviour. However, sometimes you may want to plot the time evolution of an average, where you want to collect statistics much more frequently than you output to the output file, which is controlled by this keyword. For example, if output:output-rate = 10 and sim:time-steps-increment = 10 then statistics (and average values) will be updated once every 10 time steps, and the new statistics will be written to the output file every 100 time steps.
 

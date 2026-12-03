@@ -343,7 +343,36 @@ The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, trun
 
 {\zicf material:fill-space = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:fill-space} Defines materials which obey granular CSG operations, such as particles, voronoi media and particle arrays, but in-fill the void created. This is useful for embedded nanoparticles and recording media with dilute interlayer coupling.
 
-{\zicf material:couple-to-phononic-temperature = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:couple-to-phononic-temperature} Couples the spin system of the material to the phonon temperature instead of the electron temperature in pulsed heating simulations utilising the two temperature model. Typically used for rare-earth elements.
+%--------------------------------
+% Spin-transfer and spin-orbit torques
+%--------------------------------
+\noindent The following parameters add spin-transfer torque (STT) and spin-orbit torque (SOT) to the equation of motion of each material. Both act as an extra effective field
+\begin{equation*}
+\mathbf{H}_{\mathrm{torque}} = \frac{f(t)}{1 + \lambda\, \sms \cdot \mathbf{p}} \left[ (a_j - \alpha b_j)\, \sms \times \mathbf{p} + (b_j + \alpha a_j)\, \mathbf{p} \right],
+\end{equation*}
+\noindent where $\mathbf{p}$ is the polarisation direction, $a_j$ the relaxation (damping-like, Slonczewski) torque, $b_j$ the precession (field-like) torque, $\lambda$ the asymmetry, $\alpha$ the Gilbert damping and $f(t)$ the fractional current, which is 1 except during \textit{sim:program = electrical-pulse} and \textit{laser-electrical-pulse}. The torque strengths are fields in Tesla. The polarisation is set for all materials with \textit{sim:spin-transfer-torque-polarization-unit-vector}, or per material with the keywords below.
+
+{\zicf material:spin-transfer-relaxation-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-relaxation-torque} Strength $a_j$ of the damping-like (Slonczewski) spin-transfer torque. Also accepted as \textit{spin-transfer-torque}, \textit{slonczewski-adiabatic-spin-torque} and \textit{antidamping-torque}.
+
+{\zicf material:spin-transfer-precession-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-precession-torque} Strength $b_j$ of the field-like spin-transfer torque. Also accepted as \textit{field-like-torque} and \textit{slonczewski-non-adiabatic-spin-torque}.
+
+{\zicf material:spin-transfer-torque-asymmetry = float [0--100, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-asymmetry} Asymmetry $\lambda$ of the spin-transfer torque, which makes switching towards and away from the polariser different.
+
+{\zicf material:spin-transfer-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-polarization-unit-vector} Spin-transfer polarisation direction $\mathbf{p}$ for this material, overriding \textit{sim:spin-transfer-torque-polarization-unit-vector}.
+
+{\zicf material:spin-transfer-torque-polarization-material = int [1--100]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-polarization-material} Uses the magnetisation of another material (a fixed or free reference layer) as the spin-transfer polariser for this material, updated as that magnetisation changes. Its length is the reduced magnetisation of the polarising material, so the torque falls with temperature.
+
+{\zicf material:spin-orbit-relaxation-torque = float [-100--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-relaxation-torque} Strength of the damping-like spin-orbit torque. Also accepted as \textit{spin-orbit-anti-damping-torque}.
+
+{\zicf material:spin-orbit-precession-torque = float [-100--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-precession-torque} Strength of the field-like spin-orbit torque. Also accepted as \textit{spin-orbit-torque} and \textit{spin-orbit-field-like-torque}.
+
+{\zicf material:spin-orbit-torque-asymmetry = float [0--100, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-asymmetry} Asymmetry $\lambda$ of the spin-orbit torque.
+
+{\zicf material:spin-orbit-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-polarization-unit-vector} Spin-orbit polarisation direction for this material, overriding \textit{sim:spin-orbit-torque-polarization-unit-vector}.
+
+{\zicf material:spin-orbit-torque-polarization-material = int [1--100]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-polarization-material} Uses the magnetisation of another material as the spin-orbit polariser for this material.
+
+{\zicf material:use-phonon-temperature = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:use-phonon-temperature} Couples the spin system of the material to the phonon temperature instead of the electron temperature in pulsed heating simulations utilising the two temperature model. Typically used for rare-earth elements.
 
 {\zicf material:temperature-rescaling-exponent = float [ 0-10 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:temperature-rescaling-exponent} Defines the exponent when rescaled temperature calculations are used. The higher the exponent the flatter the magnetisation is at low temperature. This parameter must be used with temperature-rescaling-curie-temperature to have any effect.
 
@@ -378,7 +407,7 @@ The following commands are specific for the spin-lattice module and needed to in
 
 {\zicf material:mass = float [ 0-1 : default 5.7915e-3 ]}\phantomsection\addcontentsline{toc}{subsection}{material:mass} mass of the atom, for spin-lattice dynamics module; default values for bcc Fe;
 
-{\zicf material:damping-constant-lattice= float [ 0-1 : default 0.6]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant-lattice}
+{\zicf material:damping-constant-lattice= float [ 0-1 : default 0.6]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant-lattice} damping of the lattice motion in the spin-lattice dynamics module, the lattice counterpart of \textit{material:damping-constant};
 
 {\zicf material:exchange-J0=float [ 0-1 : default 0.904 !eV]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-J0}  prefactor for the exchange function for SLD module;
 
