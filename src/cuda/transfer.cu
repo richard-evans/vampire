@@ -47,6 +47,9 @@ void transfer_spin_positions_from_gpu_to_cpu(){
 
    internal::stats::host_spins_current = true;
 
+   // the dipole fields calculated on the GPU, for the energies and the field output on the host
+   if(internal::atomistic_dipole_fields) internal::copy_dipole_fields_to_host();
+
    /*
    thrust::copy(internal::atoms::x_spin_array.begin(),internal::atoms::x_spin_array.end(),::atoms::x_spin_array.begin());
    thrust::copy(internal::atoms::y_spin_array.begin(),internal::atoms::y_spin_array.end(),::atoms::y_spin_array.begin());

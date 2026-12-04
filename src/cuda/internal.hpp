@@ -256,6 +256,27 @@ namespace vcuda{
          int n_atoms, int first_atom
          );
 
+      //-----------------------------------------------------------------------
+      // Atomistic dipole solvers on the GPU: the dipole fields of the atoms are
+      // calculated on the GPU, and copied to the host with the spins (dipole.cu)
+      //-----------------------------------------------------------------------
+      extern bool atomistic_dipole_fields; // true if an atomistic solver calculates the fields on the GPU
+      void copy_dipole_fields_to_host();    // dipole fields of the atoms to the host arrays
+
+      // atomistic FFT solver (dipole_atomistic_fft.cu)
+      namespace atomistic_fft{
+         bool initialize(); // copy the CPU solver's grid and tensors to the GPU
+         void update();     // calculate the dipole field of every atom
+         void finalize();   // report the update time and free the GPU memory
+      }
+
+      // atomistic (direct sum) solver (dipole_atomistic.cu)
+      namespace atomistic_dipole{
+         bool initialize(); // copy the coordinates and moments of the atoms to the GPU
+         void update();     // calculate the dipole field of every atom
+         void finalize();   // report the update time and free the GPU memory
+      }
+
       namespace stats{
          extern bool use_cpu;
          extern bool device_owns_spins;

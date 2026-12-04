@@ -521,6 +521,9 @@ namespace stats{
          cu::stats::device_owns_spins = false;
          cu::stats::host_spins_current = true;
 
+         // the dipole fields calculated on the GPU, for the magnetostatic energy
+         if(cu::atomistic_dipole_fields) cu::copy_dipole_fields_to_host();
+
          //---------------------------------------------------------------
          // call cpu statistics functions
          //---------------------------------------------------------------

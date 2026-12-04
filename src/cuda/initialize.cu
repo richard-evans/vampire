@@ -165,8 +165,13 @@ namespace vcuda{
 
       bool success = true;
 
-      // Initialise dipole
-      if( cu::__initialize_dipole() != true)
+      // Initialise dipole: the atomistic FFT or atomistic solver, or the macro-cell tensor solver
+      bool dipole_ok = false;
+      if(::dipole::atomistic_fft_solver())  dipole_ok = cu::atomistic_fft::initialize();
+      else if(::dipole::atomistic_solver()) dipole_ok = cu::atomistic_dipole::initialize();
+      else                                  dipole_ok = cu::__initialize_dipole();
+      if(dipole_ok && (::dipole::atomistic_fft_solver() || ::dipole::atomistic_solver())) cu::atomistic_dipole_fields = true;
+      if(!dipole_ok)
       {
          std::cerr << "Failed to initialise dipole" << std::endl;
          success = false;

@@ -530,6 +530,35 @@ namespace dipole{
 
          }
 
+         //------------------------------------------------------------------------------
+         // Free the moment, field and tensor arrays and the plans of the transforms (once
+         // only: the GPU version frees them after copying the tensors to the device)
+         //------------------------------------------------------------------------------
+         void free_transform_arrays(){
+
+            if(M_r == nullptr) return;
+
+            fftw_destroy_plan(plan_M);
+            fftw_destroy_plan(plan_H);
+
+            fftw_free(M_r);
+            fftw_free(M_k);
+            fftw_free(H_r);
+            fftw_free(H_k);
+            fftw_free(K_k);
+            if(S_k != nullptr) fftw_free(S_k);
+
+            M_r = nullptr;
+            M_k = nullptr;
+            H_r = nullptr;
+            H_k = nullptr;
+            K_k = nullptr;
+            S_k = nullptr;
+
+            return;
+
+         }
+
          #endif
 
          //-----------------------------------------------------------------------------
@@ -632,8 +661,8 @@ namespace dipole{
 
             #ifdef FFT
 
-            if(!initialised){
-               err::fatal("Programmer error - FFT dipole has been called but not initialised.");
+            if(!initialised || M_r == nullptr){
+               err::fatal("Programmer error - FFT dipole has been called but not initialised (or its arrays are on the GPU).");
             }
 
             // time the field update
@@ -786,16 +815,7 @@ namespace dipole{
 
             zlog << zTs() << "Deallocating memory for atomistic FFT dipole calculation" << std::endl;
 
-            // Free memory from FFT complex variables
-            fftw_free(M_r);
-            fftw_free(M_k);
-            fftw_free(H_r);
-            fftw_free(H_k);
-            fftw_free(K_k);
-            if(S_k != nullptr) fftw_free(S_k);
-
-            fftw_destroy_plan(plan_M);
-            fftw_destroy_plan(plan_H);
+            free_transform_arrays();
 
             finalize_fftw();
 
@@ -810,5 +830,78 @@ namespace dipole{
       } // end of namespace atomistic_fft
 
    } // end of namespace internal
+
+   //------------------------------------------------------------------------------
+   // True for dipole:solver = atomistic-fft
+   //------------------------------------------------------------------------------
+   bool atomistic_fft_solver(){
+      return dipole::activated && dipole::internal::solver == dipole::internal::atomisticfft;
+   }
+
+   //------------------------------------------------------------------------------
+   // Data of the atomistic FFT solver for the GPU version: the grid, the place of each
+   // atom on it and the k-space tensors (serial only, as the GPU version runs on one
+   // process). Returns false if the solver is not set up.
+   //------------------------------------------------------------------------------
+   bool get_atomistic_fft_data(atomistic_fft_data_t& data){
+
+      #ifdef FFT
+
+      namespace fa = dipole::internal::atomistic_fft;
+      if(!fa::initialised || fa::K_k == nullptr) return false;
+
+      data.Nx = fa::Nx;
+      data.Ny = fa::Ny;
+      data.Nz = fa::Nz;
+      data.Nz_padded = fa::Nz_padded;
+      data.num_sites = fa::num_sites;
+      data.num_sensor_sites = fa::num_sensor_sites;
+      data.num_pairs = fa::num_pairs;
+      data.num_k = fa::num_local_k;
+      data.pair_index = fa::pair_index.data();
+      data.K_k = &fa::K_k[0][0];
+      data.S_k = (fa::S_k != nullptr) ? &fa::S_k[0][0] : nullptr;
+
+      // offsets of each atom's moment and field in the real space grids (in serial the atoms
+      // received are the atoms sent, in the same order)
+      const int num_atoms = vmpi::num_local_atoms;
+      data.atom_m_offset.assign(num_atoms, -1);
+      data.atom_h_offset.assign(num_atoms, -1);
+      data.atom_moment.assign(num_atoms, 0.0);
+      for(int atom = 0; atom < num_atoms; atom++){
+         data.atom_moment[atom] = fa::atom_moment[atom];
+         const int i = fa::atom_send_index[atom];
+         if(i < 0) continue;
+         data.atom_m_offset[atom] = fa::recv_m_offset[i];
+         data.atom_h_offset[atom] = fa::recv_h_offset[i];
+      }
+
+      const double prefactor = constants::dipole_prefactor; // mu_0 muB / (4 pi Ang^3)
+      data.self_factor  = prefactor * 8.0 * M_PI / (3.0 * cells::atomic_volume);
+      data.demag_factor = prefactor * 4.0 * M_PI / cells::atomic_volume;
+
+      return true;
+
+      #else
+
+      return false;
+
+      #endif
+
+   }
+
+   //------------------------------------------------------------------------------
+   // Free the CPU transform arrays of the atomistic FFT solver once the GPU version
+   // holds the tensors (the CPU solver can then no longer update the field)
+   //------------------------------------------------------------------------------
+   void release_atomistic_fft_host_arrays(){
+
+      #ifdef FFT
+         dipole::internal::atomistic_fft::free_transform_arrays();
+      #endif
+
+      return;
+
+   }
 
 } // end of namespace dipole

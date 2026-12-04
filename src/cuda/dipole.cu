@@ -9,8 +9,10 @@
 //------------------------------------------------------------------------------
 
 // C++ standard library headers
+#include <vector>
 
 // Vampire headers
+#include "atoms.hpp"
 #include "cuda.hpp"
 #include "sim.hpp"
 
@@ -289,10 +291,43 @@ __global__ void update_atomistic_dipolar_fields (
    }
 }
 
+//------------------------------------------------------------------------------
+// Atomistic dipole solvers: true if the dipole fields of the atoms are calculated
+// on the GPU (atomistic and atomistic-fft)
+//------------------------------------------------------------------------------
+bool atomistic_dipole_fields = false;
+
+//------------------------------------------------------------------------------
+// Function to copy the dipole fields of the atoms to the host (for energies and
+// the field output)
+//------------------------------------------------------------------------------
+void copy_dipole_fields_to_host(){
+
+   const int num_atoms = ::atoms::num_atoms;
+   std::vector<cu_real_t> buffer(num_atoms);
+
+   cu_real_t* device[6] = { cu::d_x_dip_field, cu::d_y_dip_field, cu::d_z_dip_field,
+                            cu::d_x_mu0H_dip_field, cu::d_y_mu0H_dip_field, cu::d_z_mu0H_dip_field };
+   std::vector<double>* host[6] = { &::dipole::atom_dipolar_field_array_x, &::dipole::atom_dipolar_field_array_y,
+                                    &::dipole::atom_dipolar_field_array_z, &::dipole::atom_mu0demag_field_array_x,
+                                    &::dipole::atom_mu0demag_field_array_y, &::dipole::atom_mu0demag_field_array_z };
+
+   for(int i = 0; i < 6; i++){
+      cudaMemcpy(buffer.data(), device[i], num_atoms*sizeof(cu_real_t), cudaMemcpyDeviceToHost);
+      for(int atom = 0; atom < num_atoms; atom++) (*host[i])[atom] = double(buffer[atom]);
+   }
+
+   return;
+
+}
+
 } // end of internal namespace
 
 void update_dipolar_fields (){
-    cu::update_dipolar_fields();
+   // the atomistic FFT and atomistic solvers, called by the dipole module at each update, or the macro-cell tensor solver
+   if(::dipole::atomistic_fft_solver())  cu::atomistic_fft::update();
+   else if(::dipole::atomistic_solver()) cu::atomistic_dipole::update();
+   else cu::update_dipolar_fields();
 }
 
 } // end of vcuda namespace

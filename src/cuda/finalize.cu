@@ -40,6 +40,8 @@ namespace vcuda{
       // Only compile code if CUDA enabled
 #ifdef CUDA
 
+      vcuda::internal::atomistic_fft::finalize();
+      vcuda::internal::atomistic_dipole::finalize();
       vcuda::internal::__finalize ();
 
       vcuda::internal::mc::finalise();

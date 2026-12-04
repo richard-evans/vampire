@@ -81,7 +81,15 @@ namespace gpu{
       if(::micromagnetic::discretisation_type > 0) unsupported.push_back("micromagnetic and multiscale simulations");
       if(::micromagnetic::bias_magnets_enabled()) unsupported.push_back("micromagnetic bias magnets");
       if(program::program == program::program_t::localised_temperature_pulse) unsupported.push_back("the localised-temperature-pulse program");
-      if(::dipole::activated)             unsupported.push_back("dipole fields");
+      // dipole fields: the atomistic and atomistic FFT solvers run on a single GPU with the llg-heun integrator
+      if(::dipole::activated){
+         const bool atomistic = ::dipole::atomistic_solver() || ::dipole::atomistic_fft_solver();
+         if(!atomistic) unsupported.push_back("dipole solvers other than atomistic and atomistic-fft");
+         else if(integrate::integrator != integrate::integrator_t::llg_heun) unsupported.push_back("dipole fields with the monte-carlo integrator");
+         #ifdef CUDA_MULTIGPU
+            if(atomistic) unsupported.push_back("dipole fields in the multi-GPU version");
+         #endif
+      }
       if(sim::spin_torque_fields_enabled()) unsupported.push_back("spin transfer and spin orbit torque fields");
       if(::st::is_enabled())              unsupported.push_back("the spin torque module");
       if(::spin_transport::is_enabled())  unsupported.push_back("spin transport");
@@ -193,7 +201,7 @@ namespace gpu{
       if( !gpu::initialized ) return;
 
       #ifdef CUDA
-         vcuda::initialize_dipole();
+         if(!vcuda::initialize_dipole()) err::fatal("the dipole field calculation could not be set up on the GPU");
       #endif
 
       return;

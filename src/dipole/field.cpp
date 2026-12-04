@@ -91,15 +91,13 @@ namespace dipole{
                   break;
 
                case dipole::internal::tensor:
-                  #ifdef CUDA
-                     gpu::update_dipolar_fields();
-                  #else
-                     dipole::internal::calculate_macrocell_dipole_field();
-                  #endif
+                  dipole::internal::calculate_macrocell_dipole_field();
                   break;
 
                case dipole::internal::atomistic:
-                  dipole::internal::calculate_atomistic_dipole_field(x_spin_array, y_spin_array, z_spin_array);
+                  // with GPU acceleration the GPU holds the spins and calculates the field there
+                  if(gpu::acceleration) gpu::update_dipolar_fields();
+                  else dipole::internal::calculate_atomistic_dipole_field(x_spin_array, y_spin_array, z_spin_array);
                   break;
 
                case dipole::internal::hierarchical:
@@ -111,7 +109,9 @@ namespace dipole{
                   break;
 
                case dipole::internal::atomisticfft:
-                  dipole::internal::atomistic_fft::update_field_atomistic_fft(x_spin_array, y_spin_array, z_spin_array);
+                  // with GPU acceleration the GPU holds the spins and calculates the field there
+                  if(gpu::acceleration) gpu::update_dipolar_fields();
+                  else dipole::internal::atomistic_fft::update_field_atomistic_fft(x_spin_array, y_spin_array, z_spin_array);
                   break;
 
 
@@ -138,8 +138,10 @@ namespace dipole{
                }
             }
 
-            // If enabled, output atomistic dipole fields
+            // If enabled, output atomistic dipole fields (with GPU acceleration copied back to the host
+            // with the spins first)
             if(dipole::internal::output_atomistic_dipole_field){
+               if(gpu::acceleration) gpu::transfer_spin_positions_from_gpu_to_cpu();
                dipole::internal::output_atomistic_dipole_fields();
             }
 

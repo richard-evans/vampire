@@ -156,6 +156,46 @@ namespace dipole{
    std::vector<double> unroll_tensor(const int element, double dummy);
    std::vector<float>  unroll_tensor(const int element, float dummy);
 
+   //---------------------------------------------------------------------------
+   // Atomistic FFT solver (dipole:solver = atomistic-fft) data for the GPU
+   // version, which takes the grid, the atoms' places on it and the k-space
+   // tensors from the CPU solver and does the transforms and products on the GPU
+   //---------------------------------------------------------------------------
+   struct atomistic_fft_data_t{
+      int Nx, Ny, Nz;       // grid size in unit cells
+      int Nz_padded;        // real space size of the last dimension, 2 (Nz/2+1)
+      int num_sites;        // number of source sites (holding magnetic atoms)
+      int num_sensor_sites; // number of sensor sites (holding only non-magnetic sensor atoms)
+      int num_pairs;        // number of source site pairs s <= t
+      int64_t num_k;        // number of wave vectors, Nx Ny (Nz/2+1)
+      const int* pair_index; // index of the stored tensor of sites s, t, [s*num_sites + t]
+      const double* K_k;     // k-space source tensors, [k][pair][6 components][re, im]
+      const double* S_k;     // k-space sensor tensors, [k][sensor site][source site][6 components][re, im] (or nullptr)
+      std::vector<int64_t> atom_m_offset; // offset of each atom's moment in the real space moment grid (-1 if none)
+      std::vector<int64_t> atom_h_offset; // offset of each atom's field in the real space field grid (-1 if none)
+      std::vector<double> atom_moment;    // moment of each atom (bohr magnetons), zero for non-magnetic atoms
+      double self_factor;   // self term (2/3) mu_0 mu / V_atom per bohr magneton of moment (T)
+      double demag_factor;  // mu_0 mu / V_atom per bohr magneton of moment (T), for mu_0 H = B - mu_0 M
+   };
+   bool atomistic_fft_solver(); // true for dipole:solver = atomistic-fft
+   bool get_atomistic_fft_data(atomistic_fft_data_t& data); // false if the solver is not set up
+   void release_atomistic_fft_host_arrays(); // free the CPU transform arrays once the GPU holds the solver
+
+   //---------------------------------------------------------------------------
+   // Atomistic (direct sum) solver (dipole:solver = atomistic) data for the GPU
+   // version, which sums the field of every atom at every other atom on the GPU
+   //---------------------------------------------------------------------------
+   struct atomistic_data_t{
+      std::vector<double> x, y, z;   // atomic coordinates (Angstroms)
+      std::vector<double> moment;    // moment of each atom (bohr magnetons), zero for non-magnetic atoms
+      std::vector<int> has_field;    // 1 for atoms with a field (magnetic atoms, and non-magnetic sensors)
+      double prefactor;     // mu_0 muB / (4 pi Ang^3) (T)
+      double self_factor;   // self term (2/3) mu_0 mu / V_atom per bohr magneton of moment (T)
+      double demag_factor;  // mu_0 mu / V_atom per bohr magneton of moment (T), for mu_0 H = B - mu_0 M
+   };
+   bool atomistic_solver(); // true for dipole:solver = atomistic
+   bool get_atomistic_data(atomistic_data_t& data); // false if the solver is not set up
+
 } // end of dipole namespace
 
 #endif //DIPOLE_H_

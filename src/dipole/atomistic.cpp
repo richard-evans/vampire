@@ -315,4 +315,42 @@ namespace dipole{
    }
 
 } // end of namespace internal
+
+   //------------------------------------------------------------------------
+   // True for dipole:solver = atomistic
+   //------------------------------------------------------------------------
+   bool atomistic_solver(){
+      return dipole::activated && dp::solver == dp::atomistic;
+   }
+
+   //------------------------------------------------------------------------
+   // Data of the atomistic solver for the GPU version: the coordinates and
+   // moments of all atoms and which of them have a field (serial only, as the
+   // GPU version runs on one process). Returns false if the solver is not set up.
+   //------------------------------------------------------------------------
+   bool get_atomistic_data(atomistic_data_t& data){
+
+      if(dp::total_num_atoms == 0 || int(dp::cx.size()) != dp::total_num_atoms) return false;
+
+      const int num_atoms = dp::total_num_atoms;
+
+      data.x.assign(dp::cx.begin(), dp::cx.end());
+      data.y.assign(dp::cy.begin(), dp::cy.end());
+      data.z.assign(dp::cz.begin(), dp::cz.end());
+      data.moment.assign(dp::sm.begin(), dp::sm.end()); // zero for non-magnetic atoms
+
+      // non-magnetic atoms have a field only as sensors (dipole:non-magnetic-sensors)
+      data.has_field.assign(num_atoms, 1);
+      for(int atom = 0; atom < num_atoms; atom++){
+         if(!dp::non_magnetic_sensors && mp::material[dp::atom_type_array[atom]].non_magnetic != 0) data.has_field[atom] = 0;
+      }
+
+      data.prefactor    = constants::dipole_prefactor; // mu_0 muB / (4 pi Ang^3)
+      data.self_factor  = data.prefactor * 8.0 * M_PI / (3.0 * cells::atomic_volume);
+      data.demag_factor = data.prefactor * 4.0 * M_PI / cells::atomic_volume;
+
+      return true;
+
+   }
+
 } // end of namespace dipole

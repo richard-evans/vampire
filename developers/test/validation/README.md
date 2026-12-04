@@ -151,6 +151,16 @@ hierarchical must equal tensor within 1e-6. With a parallel binary and a rank co
 makefile) the same checks test the parallel solver. Measured 2026-12-03 (laptop, serial and np 1, 2, 3, 4, 10): every
 atomistic-fft difference at most 3e-15.
 
+`developers/test/validation/dipole_gpu_check.sh <vampire-cuda binary> [dp|sp]` (one GPU, about 2 minutes per
+precision; needs a CUDA build with FFTW: `make cuda FFTW="-DFFT -I..." LIBS="-lm -lfftw3 -L..."`) checks the GPU
+versions of `atomistic` and `atomistic-fft` against the CPU versions in the same binary (`gpu:acceleration = off`):
+static fields with random spins (bcc sphere, Heusler cube, spinel cube with and without sensors, fcc bilayer with
+periodic boundaries) within `TOL`, and 200 LLG-Heun steps of a disc (magnetisation and magnetostatic energy) within
+`TOL_RUN` (defaults 1e-10 and 1e-8 for dp, 1e-5 and 1e-3 for sp), and reports update times (atomistic-fft: 551 250
+atom film; atomistic: 50 562 atom film). Measured 2026-12-04 (Viking A40, CPU one core): dp fields at most 3.5e-16,
+dynamics 7e-15; sp fields at most 9e-7, dynamics 3.4e-5. Update times: atomistic-fft CPU 0.199 s, GPU 14.1 ms (dp)
+and 7.6 ms (sp); atomistic CPU 18.2 s, GPU 0.374 s (dp) and 8.0 ms (sp).
+
 ## HAMR active window
 
 `developers/test/validation/hamr_window_check.sh [vampire binary]` checks `hamr:active-window` on small granular HAMR
