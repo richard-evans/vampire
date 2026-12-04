@@ -186,6 +186,17 @@ namespace dipole{
           int atom_i_in_total_list_j = atom_i;
          #endif
 
+         // non-magnetic atoms have a field only as sensors (dipole:non-magnetic-sensors)
+         if(!dp::non_magnetic_sensors && mp::material[dp::atom_type_array[atom_i]].non_magnetic != 0){
+            dipole::atom_dipolar_field_array_x[atom_i] = 0.0;
+            dipole::atom_dipolar_field_array_y[atom_i] = 0.0;
+            dipole::atom_dipolar_field_array_z[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_x[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_y[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_z[atom_i] = 0.0;
+            continue;
+         }
+
          // self term for atom  i (+2/3 mu_s * V_atom) * mu_0 / 4 pi
          const double bx_self = eight_pi_o_three * dp::sx[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume;
          const double by_self = eight_pi_o_three * dp::sy[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume;

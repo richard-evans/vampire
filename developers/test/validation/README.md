@@ -136,6 +136,21 @@ magnetised Co film (40 x 12 x 3 nm, 1 nm cells) with the tensor solver (with and
 tensor field to `TOL` tesla (default 1e-3; the film is longer than the range the hierarchical solver sums cell by cell,
 so its far-field approximation is tested).
 
+`developers/test/validation/dipole_fft_check.sh [vampire binary] [MPI ranks]` (CPU, about 20 s; needs a build with
+FFTW 3) checks that `dipole:solver = atomistic-fft` gives the field of the direct atomistic sum to round-off. With
+random spins: bcc and fcc spheres, an hcp film, Heusler and spinel cubes (the spinel with kept non-magnetic oxygen), a
+random fcc alloy and an fcc bilayer with different moments; field and energy within `TOL` (default 1e-10) of the
+atomistic solver. With `dipole:non-magnetic-sensors`, the field at every atom including the kept non-magnetic ones
+(an sc cylinder in a non-magnetic fill, the spinel oxygen sites, an fcc alloy with a non-magnetic dopant) must agree
+with the atomistic solver to `TOL`. LLG dynamics and Monte Carlo with the field updated every step must follow the atomistic solver to
+`TOL_RUN` (default 1e-9). Periodic boundaries are checked against a direct nearest-image sum, and a unit cell file
+with two atoms at one position must be refused. For the macro-cell solvers with sensors (`sensor-cells`, a uniformly
+magnetised cylinder in a sensor fill), every sensor must get a field, sensors one or more cells from the magnet must be
+within `TOL_CELL` (default 0.2; measured 0.136) relative rms of the cell averages of the atomistic field, and
+hierarchical must equal tensor within 1e-6. With a parallel binary and a rank count (FFTW-MPI build, `FFTW_MPI` in the
+makefile) the same checks test the parallel solver. Measured 2026-12-03 (laptop, serial and np 1, 2, 3, 4, 10): every
+atomistic-fft difference at most 3e-15.
+
 ## HAMR active window
 
 `developers/test/validation/hamr_window_check.sh [vampire binary]` checks `hamr:active-window` on small granular HAMR

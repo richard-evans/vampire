@@ -133,6 +133,13 @@ namespace dipole{
    );
 
    //---------------------------------------------------------------------------
+   // Function to finalise the dipole module at the end of the simulation: reports
+   // timings and releases the memory of the atomistic FFT solver (called on every
+   // process)
+   //---------------------------------------------------------------------------
+   void finalize();
+
+   //---------------------------------------------------------------------------
    // Function to process input file parameters for dipole module
    //---------------------------------------------------------------------------
    bool match_input_parameter(std::string const key, std::string const word, std::string const value, std::string const unit, int const line);

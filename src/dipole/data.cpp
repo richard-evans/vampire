@@ -76,6 +76,8 @@ namespace dipole{
       bool output_timings = false; // log the build and update times and memory use (DIPOLE_SCALING, MEMORY_CHECKPOINT)
 
       int update_time=-1; /// last update time
+      bool update_rate_set = false; // dipole:field-update-rate given in the input file
+      bool non_magnetic_sensors = false; // calculate the field at kept non-magnetic atoms (dipole:non-magnetic-sensors)
 
       // solver to be used for dipole method
       dipole::internal::solver_t solver = dipole::internal::tensor; // default is tensor method
@@ -188,6 +190,51 @@ namespace dipole{
          unsigned int eight_num_cells;
       #endif
       void update_field_fft();
+
+      //------------------------------------------------------------------------
+      // Atomistic FFT solver
+      //------------------------------------------------------------------------
+      namespace atomistic_fft{
+
+         #ifdef FFT
+
+            bool initialised = false;
+
+            int num_sites = 0;          // number of source sites (holding magnetic atoms)
+            int num_sensor_sites = 0;   // number of sensor sites (holding only non-magnetic sensor atoms)
+            int num_pairs = 0;          // number of source site pairs s <= t
+            int Nx = 0, Ny = 0, Nz = 0; // grid size in unit cells (padded along open directions)
+            int Nz_padded = 0;          // real space size of the last dimension, 2 (Nz/2+1)
+            int64_t num_local_real = 0; // number of real space grid points (padded) on this process
+            int64_t num_local_k = 0;    // number of wave vectors on this process
+
+            double*       M_r = nullptr; // real space moments
+            double*       H_r = nullptr; // real space field
+            fftw_complex* M_k = nullptr; // k-space moments
+            fftw_complex* H_k = nullptr; // k-space field
+            fftw_complex* K_k = nullptr; // k-space source tensors
+            fftw_complex* S_k = nullptr; // k-space sensor tensors
+
+            fftw_plan plan_M; // forward transform of the moments
+            fftw_plan plan_H; // inverse transform of the fields
+
+            std::vector<int>    pair_index;  // index of the stored pair for sites s, t
+            std::vector<double> atom_moment; // atomic moment (bohr magnetons)
+
+            std::vector<int>     send_atoms;      // local atoms sent, ordered by the process holding them
+            std::vector<int>     atom_send_index; // position of each local atom in send_atoms
+            std::vector<int64_t> recv_m_offset;   // offset in M_r of each atom received
+            std::vector<int64_t> recv_h_offset;   // offset in H_r of each atom received
+            std::vector<double>  send_buffer;     // 3 values per atom sent
+            std::vector<double>  recv_buffer;     // 3 values per atom received
+
+            int count = 0;           // number of field updates
+            double total_time = 0.0; // total time of the field updates (s)
+
+         #endif
+
+      } // end of atomistic_fft namespace
+
    } // end of internal namespace
 
 } // end of dipole namespace

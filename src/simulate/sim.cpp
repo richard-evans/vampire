@@ -337,6 +337,9 @@ int run(){
       gpu::finalize();
    }
 
+   // Finalise the dipole solver (timings and memory)
+   dipole::finalize();
+
    // optionally save checkpoint file
    if(sim::save_checkpoint_flag && !sim::save_checkpoint_continuous_flag) save_checkpoint();
 

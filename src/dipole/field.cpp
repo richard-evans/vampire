@@ -111,7 +111,7 @@ namespace dipole{
                   break;
 
                case dipole::internal::atomisticfft:
-                  dipole::internal::atomistic_fft::update_field_atomistic_fft();
+                  dipole::internal::atomistic_fft::update_field_atomistic_fft(x_spin_array, y_spin_array, z_spin_array);
                   break;
 
 
@@ -138,8 +138,8 @@ namespace dipole{
                }
             }
 
-            // If enabled, output atomistic dipole fields (the atomistic fft solver has its own output)
-            if(dipole::internal::output_atomistic_dipole_field && dipole::internal::solver != dipole::internal::atomisticfft){
+            // If enabled, output atomistic dipole fields
+            if(dipole::internal::output_atomistic_dipole_field){
                dipole::internal::output_atomistic_dipole_fields();
             }
 
@@ -222,10 +222,21 @@ namespace dipole{
 
             int type = dipole::internal::atom_type_array[atom];
 
-            // with cells:probe-non-magnetic-cells non-magnetic atoms sample the field of their cell too
-            if(cells::probe_non_magnetic_cells || (dipole::internal::cells_num_atoms_in_cell[cell]>0 && mp::material[type].non_magnetic==false)){
+            // non-magnetic sensor atoms (dipole:non-magnetic-sensors) sample the field of their cell. They lie
+            // outside the magnetic material, so they take mu_0 H = B - mu_0 M of the cell (equal to B in cells
+            // without magnetic atoms), not B, which includes the magnetisation of the cell's magnetic atoms
+            if(mp::material[type].non_magnetic != 0){
+               if(cells::probe_non_magnetic_cells){
+                  dipole::atom_dipolar_field_array_x[atom] = dipole::cells_mu0Hd_field_array_x[cell];
+                  dipole::atom_dipolar_field_array_y[atom] = dipole::cells_mu0Hd_field_array_y[cell];
+                  dipole::atom_dipolar_field_array_z[atom] = dipole::cells_mu0Hd_field_array_z[cell];
+                  dipole::atom_mu0demag_field_array_x[atom] = dipole::cells_mu0Hd_field_array_x[cell];
+                  dipole::atom_mu0demag_field_array_y[atom] = dipole::cells_mu0Hd_field_array_y[cell];
+                  dipole::atom_mu0demag_field_array_z[atom] = dipole::cells_mu0Hd_field_array_z[cell];
+               }
+            }
+            else if(dipole::internal::cells_num_atoms_in_cell[cell]>0){
 
-               // Copy B-field from macrocell to atomistic spin
                // Copy B-field from macrocell to atomistic spin
                dipole::atom_dipolar_field_array_x[atom] = dipole::cells_field_array_x[cell];
                dipole::atom_dipolar_field_array_y[atom] = dipole::cells_field_array_y[cell];

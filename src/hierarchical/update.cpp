@@ -128,7 +128,8 @@ void update(std::vector <double>& x_spin_array, // atomic spin directions
 
    // Copy B-field from macrocell to atomistic spins, and the demagnetising field
    // mu_0 H = B - mu_0 M (self term -1/3 mu_0 M, as in the tensor solver) for the magnetostatic energy.
-   // With cells:probe-non-magnetic-cells non-magnetic atoms get the field of their cell too (mu_0 H = B)
+   // Non-magnetic sensor atoms (dipole:non-magnetic-sensors) lie outside the magnetic material, so they get
+   // mu_0 H of their cell (equal to B in cells without magnetic atoms), not B
    for(int atom = 0; atom < vmpi::num_local_atoms; ++atom){
       const int cell = cells::atom_cell_id_array[atom];
       const int lc = ha::atom_local_cell[atom];
@@ -138,20 +139,18 @@ void update(std::vector <double>& x_spin_array, // atomic spin directions
       const double bx = lc >= 0 ? ha::cell_field_x[lc] : dipole::cells_field_array_x[cell];
       const double by = lc >= 0 ? ha::cell_field_y[lc] : dipole::cells_field_array_y[cell];
       const double bz = lc >= 0 ? ha::cell_field_z[lc] : dipole::cells_field_array_z[cell];
-      dipole::atom_dipolar_field_array_x[atom] = bx;
-      dipole::atom_dipolar_field_array_y[atom] = by;
-      dipole::atom_dipolar_field_array_z[atom] = bz;
-      if( !magnetic[atom] ){
-         dipole::atom_mu0demag_field_array_x[atom] = bx;
-         dipole::atom_mu0demag_field_array_y[atom] = by;
-         dipole::atom_mu0demag_field_array_z[atom] = bz;
-      }
-      else{
-         const double mu0_m = 4.0 * M_PI * constants::dipole_prefactor / cells::shared_volume[cell];
-         dipole::atom_mu0demag_field_array_x[atom] = bx - mu0_m * ha::mag_array_x[cell];
-         dipole::atom_mu0demag_field_array_y[atom] = by - mu0_m * ha::mag_array_y[cell];
-         dipole::atom_mu0demag_field_array_z[atom] = bz - mu0_m * ha::mag_array_z[cell];
-      }
+      // mu_0 H = B - mu_0 M of the cell (cells without magnetic atoms have no volume and no moment)
+      const double volume = cells::shared_volume[cell];
+      const double mu0_m = volume > 0.0 ? 4.0 * M_PI * constants::dipole_prefactor / volume : 0.0;
+      const double hx = bx - mu0_m * ha::mag_array_x[cell];
+      const double hy = by - mu0_m * ha::mag_array_y[cell];
+      const double hz = bz - mu0_m * ha::mag_array_z[cell];
+      dipole::atom_dipolar_field_array_x[atom] = magnetic[atom] ? bx : hx;
+      dipole::atom_dipolar_field_array_y[atom] = magnetic[atom] ? by : hy;
+      dipole::atom_dipolar_field_array_z[atom] = magnetic[atom] ? bz : hz;
+      dipole::atom_mu0demag_field_array_x[atom] = hx;
+      dipole::atom_mu0demag_field_array_y[atom] = hy;
+      dipole::atom_mu0demag_field_array_z[atom] = hz;
    }
 
    timer.stop();

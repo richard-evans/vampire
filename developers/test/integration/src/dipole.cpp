@@ -28,16 +28,16 @@ struct dipole_fields_t{
    double energy = 0.0;                          // magnetostatic energy (J) at time 0
 };
 
-// read the atomistic and cell dipole fields written by a run. The atoms are sorted by position,
-// as the order of atoms in the output depends on the number of processes. Non-magnetic atoms
-// (zero moment) are skipped.
-bool read_dipole_fields(dipole_fields_t& fields){
+// read the atomistic and (if cells) cell dipole fields written by a run. The atoms are sorted by
+// position, as the order of atoms in the output depends on the number of processes. Non-magnetic
+// atoms (zero moment) are skipped.
+bool read_dipole_fields(dipole_fields_t& fields, const bool cells = true){
 
    std::ifstream positions("atomistic_dipole_positions.txt");
    std::ifstream atom_fields("atomistic_dipole_field.txt");
    std::ifstream cell_fields("dipole-field.txt");
    std::ifstream output("output");
-   if(!positions.is_open() || !atom_fields.is_open() || !cell_fields.is_open() || !output.is_open()) return false;
+   if(!positions.is_open() || !atom_fields.is_open() || (cells && !cell_fields.is_open()) || !output.is_open()) return false;
 
    // atomic positions rounded to 0.001 A as the sort key
    std::map<std::tuple<int64_t,int64_t,int64_t>, std::array<double,3>> sorted;
@@ -51,7 +51,7 @@ bool read_dipole_fields(dipole_fields_t& fields){
 
    // cell id, number of atoms, position, moment and field
    int id, num_atoms;
-   while(cell_fields >> id >> num_atoms >> x >> y >> z >> m >> b[0] >> b[1] >> b[2]){
+   while(cells && cell_fields >> id >> num_atoms >> x >> y >> z >> m >> b[0] >> b[1] >> b[2]){
       if(num_atoms > 0) fields.cell_field.push_back(b);
    }
 
@@ -62,8 +62,16 @@ bool read_dipole_fields(dipole_fields_t& fields){
    int64_t step;
    if(!(data >> step >> x >> y >> z >> m >> fields.energy)) return false;
 
-   return !fields.atom_field.empty() && !fields.cell_field.empty();
+   return !fields.atom_field.empty() && (!cells || !fields.cell_field.empty());
 
+}
+
+// true if the log file of the last run contains text
+bool log_contains(const std::string& text){
+   std::ifstream log("log");
+   std::string line;
+   while(std::getline(log, line)) if(line.find(text) != std::string::npos) return true;
+   return false;
 }
 
 // relative rms difference sqrt( sum |b - b_ref|^2 / sum |b_ref|^2 ) between two field lists
@@ -176,6 +184,78 @@ bool dipole_solver_test(const std::string dir, double atom_tol, double cell_tol,
                 << "; cells " << tensor_cell << ", " << hierarchical_cell << "; hierarchical-tensor cells " << hierarchical_tensor
                 << "; Nxx + Nyy + Nzz = " << trace << "; relative energy error (atomistic, tensor, hierarchical) "
                 << energy_error[0] << ", " << energy_error[1] << ", " << energy_error[2] << std::endl;
+      return false;
+   }
+
+}
+
+//------------------------------------------------------------------------------
+// Test that the atomistic FFT dipole solver gives the field of the atomistic
+// solver to round-off: an open hcp bilayer (four sites per unit cell, at 1/3
+// and 5/6 of the cell) of two materials with different moments and random
+// spins, so that every site pair and every tensor component contributes.
+//
+//    input-atomistic, input-atomistic-fft
+//
+// The relative rms difference of the fields of the magnetic atoms and the
+// relative difference of the magnetostatic energies must be below tol. In a
+// build without FFTW the atomistic-fft run must instead stop with the FFTW
+// error message.
+//------------------------------------------------------------------------------
+bool dipole_fft_test(const std::string dir, double tol, const std::string executable){
+
+   // get root directory
+   std::string path = std::filesystem::current_path();
+
+   // fixed-width output for prettiness
+   std::stringstream test_name;
+   test_name << "Testing atomistic FFT dipole solver for " << dir;
+   std::cout << std::setw(60) << std::left << test_name.str() << " : " << std::flush;
+
+   // change directory
+   if( !vt::chdir(path+"/data/"+dir) ) return false;
+   cleanup();
+
+   dipole_fields_t atomistic, fft;
+   std::string error;
+   bool without_fftw = false;
+   if(vt::system(executable + " --input-file input-atomistic") != 0) error = "error running vampire (atomistic)";
+   else if(!read_dipole_fields(atomistic, false)) error = "missing dipole field output (atomistic)";
+   cleanup();
+   if(error.empty()){
+      // (error messages go to the log file, so the terminal output is discarded)
+      if(vt::system(executable + " --input-file input-atomistic-fft 2>/dev/null") != 0){
+         // a build without FFTW must refuse the solver with a message
+         if(log_contains("requires a build with FFTW")) without_fftw = true;
+         else error = "error running vampire (atomistic-fft)";
+      }
+      else if(!read_dipole_fields(fft, false)) error = "missing dipole field output (atomistic-fft)";
+   }
+   cleanup();
+
+   // return to parent directory
+   if( !vt::chdir(path) ) return false;
+
+   if(error.empty() && without_fftw){
+      std::cout << "OK (build without FFTW: solver refused)" << std::endl;
+      return true;
+   }
+   if(error.empty() && fft.atom_field.size() != atomistic.atom_field.size()) error = "different number of atoms";
+   if(!error.empty()){
+      std::cout << "FAIL | " << error << std::endl;
+      return false;
+   }
+
+   const double field_error = relative_rms_difference(fft.atom_field, atomistic.atom_field);
+   const double energy_error = std::abs(fft.energy/atomistic.energy - 1.0);
+
+   if(field_error < tol && energy_error < tol){
+      std::cout << "OK" << std::endl;
+      return true;
+   }
+   else{
+      std::cout << "FAIL | relative rms field difference from atomistic " << field_error
+                << "; relative energy difference " << energy_error << std::endl;
       return false;
    }
 

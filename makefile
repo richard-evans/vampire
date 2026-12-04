@@ -10,10 +10,14 @@
 # Defaults are no extras (for easy compilation)
 LIBS=
 FFTW=
+FFTW_MPI=
 
-# Uncomment these to add FFTW for spin waves and FFT dipole
+# Uncomment these to add FFTW for spin waves and FFT dipole. Parallel builds with FFTW also need FFTW_MPI (FFTW built
+# with MPI, e.g. MacPorts fftw-3 +openmpi), as the parallel atomistic FFT dipole solver uses FFTW-MPI: without it the
+# parallel link fails with undefined fftw_mpi_* symbols. Serial builds ignore FFTW_MPI.
 #LIBS= -lm -lfftw3 -L/opt/local/lib/
 #FFTW= -DFFT -I/opt/local/include/
+#FFTW_MPI= -lfftw3_mpi
 
 # Add the CUDA libraries
 CUDALIBS=-L/usr/local/cuda/lib64/ -lcuda -lcudart
@@ -84,9 +88,11 @@ IBM_LDFLAGS= -lstdc++ -I./hdr -O5 -qarch=450 -qtune=450
 # rounds a*b+c once instead of twice, which changes the last bit of results and grows into different trajectories in
 # thermal and chaotic cases, so it is turned off. No architecture-specific flags, no fast-math. The regression goldens
 # and validation references are made with these builds; optimised production builds may differ from them.
+# FFTW_ESTIMATE_PLANS makes the atomistic FFT dipole solver plan its transforms with FFTW_ESTIMATE, which always
+# picks the same algorithm (FFTW_MEASURE picks the fastest by timing, so results vary in the last bits run to run).
 TEST_CXX=c++
 TEST=$(TEST_CXX) $(CXXSTD) -DCOMP='"C++ compiler (test build)"'
-TEST_CFLAGS= -O3 -ffp-contract=off -I./hdr $(FFTW)
+TEST_CFLAGS= -O3 -ffp-contract=off -DFFTW_ESTIMATE_PLANS -I./hdr $(FFTW)
 TEST_LDFLAGS= -I./hdr $(FFTW)
 
 CRAY_CFLAGS= -O3 -hfp3 -I./hdr
@@ -252,45 +258,45 @@ $(PCCDB_OBJECTS): obj/%_pdb.o: src/%.cpp
 
 # parallel - use for linux systems (default)
 parallel: $(MPI_OBJECTS)
-	$(MPICC) $(GCC_LDFLAGS) $(MPI_OBJECTS) $(LIBS) -o $(PEXECUTABLE)
+	$(MPICC) $(GCC_LDFLAGS) $(MPI_OBJECTS) $(FFTW_MPI) $(LIBS) -o $(PEXECUTABLE)
 
 $(MPI_OBJECTS): obj/%_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
 
 parallel-intel: $(MPI_ICC_OBJECTS)
-	$(MPIICC) $(ICC_LDFLAGS) $(LIBS) $(MPI_ICC_OBJECTS) -o $(PEXECUTABLE)-intel
+	$(MPIICC) $(ICC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ICC_OBJECTS) -o $(PEXECUTABLE)-intel
 
 $(MPI_ICC_OBJECTS): obj/%_i_par.o: src/%.cpp
 	$(MPIICC) -c -o $@ $(ICC_CFLAGS) $(OPTIONS) $<
 
 parallel-cray: $(MPI_CRAY_OBJECTS)
-	$(MPICC) $(CRAY_LDFLAGS) $(LIBS) $(MPI_CRAY_OBJECTS) -o $(PEXECUTABLE)
+	$(MPICC) $(CRAY_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_CRAY_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_CRAY_OBJECTS): obj/%_cray_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(CRAY_CFLAGS) $<
 
 parallel-archer: $(MPI_ARCHER_OBJECTS)
-	CC -DMPICF $(GCC_LDFLAGS) $(LIBS) $(MPI_ARCHER_OBJECTS) -o $(PEXECUTABLE)
+	CC -DMPICF $(GCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ARCHER_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_ARCHER_OBJECTS): obj/%_archer_par.o: src/%.cpp
 	CC -DMPICF -c -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
 
 # parallel - reproducible build for the test suites (developers/tests.sh)
 parallel-test: $(MPI_TEST_OBJECTS)
-	$(MPICC) $(TEST_LDFLAGS) $(MPI_TEST_OBJECTS) $(LIBS) -o $(PEXECUTABLE)-test
+	$(MPICC) $(TEST_LDFLAGS) $(MPI_TEST_OBJECTS) $(FFTW_MPI) $(LIBS) -o $(PEXECUTABLE)-test
 
 $(MPI_TEST_OBJECTS): obj/%_test_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(TEST_CFLAGS) $(OPTIONS) $<
 
 # parallel - use for macOS systems
 parallel-llvm: $(MPI_LLVM_OBJECTS)
-	$(MPICC) $(LLVM_LDFLAGS) $(LIBS) $(MPI_LLVM_OBJECTS) -o $(PEXECUTABLE)
+	$(MPICC) $(LLVM_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_LLVM_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_LLVM_OBJECTS): obj/%_llvm_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(LLVM_CFLAGS) $(OPTIONS) $<
 
 parallel-pathscale: $(MPI_PCC_OBJECTS)
-	$(MPICC) $(PCC_LDFLAGS) $(LIBS) $(MPI_PCC_OBJECTS) -o $(PEXECUTABLE)
+	$(MPICC) $(PCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_PCC_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_PCC_OBJECTS): obj/%_p_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(PCC_CFLAGS) $(OPTIONS) $<
@@ -302,25 +308,25 @@ $(MPI_IBM_OBJECTS): obj/%_ibm_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(IBM_CFLAGS) $(OPTIONS) $<
 
 parallel-debug: $(MPI_GCCDB_OBJECTS)
-	$(MPICC) $(GCC_DBLFLAGS) $(LIBS) $(MPI_GCCDB_OBJECTS) -o $(PEXECUTABLE)-debug
+	$(MPICC) $(GCC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_GCCDB_OBJECTS) -o $(PEXECUTABLE)-debug
 
 $(MPI_GCCDB_OBJECTS): obj/%_gdb_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(GCC_DBCFLAGS) $(OPTIONS) $<
 
 parallel-intel-debug: $(MPI_ICCDB_OBJECTS)
-	$(MPIICC) $(ICC_DBLFLAGS) $(LIBS) $(MPI_ICCDB_OBJECTS) -o $(PEXECUTABLE)-intel-debug
+	$(MPIICC) $(ICC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ICCDB_OBJECTS) -o $(PEXECUTABLE)-intel-debug
 
 $(MPI_ICCDB_OBJECTS): obj/%_idb_par.o: src/%.cpp
 	$(MPIICC) -c -o $@ $(ICC_DBCFLAGS) $(OPTIONS) $<
 
 parallel-cray-debug: $(MPI_CRAY_OBJECTS)
-	$(MPICC) $(CCC_LDFLAGS) $(LIBS) $(MPI_CRAYDB_OBJECTS) -o $(PEXECUTABLE)
+	$(MPICC) $(CCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_CRAYDB_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_CRAYDB_OBJECTS): obj/%_craydb_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(CCC_CFLAGS) $(OPTIONS) $<
 
 parallel-pathscale-debug: $(MPI_PCCDB_OBJECTS)
-	$(MPICC) $(PCC_DBLFLAGS) $(LIBS) $(MPI_PCCDB_OBJECTS) -o $(PEXECUTABLE)
+	$(MPICC) $(PCC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_PCCDB_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_PCCDB_OBJECTS): obj/%_pdb_par.o: src/%.cpp
 	$(MPICC) -c -o $@ $(PCC_DBCFLAGS) $(OPTIONS) $<

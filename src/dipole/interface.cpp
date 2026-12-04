@@ -65,6 +65,9 @@ namespace dipole{
          }
          test="fft";
          if(value == test){
+            #ifndef FFT
+               err::fatal("Error - dipole:solver = fft requires a build with FFTW 3 (add -DFFT and -lfftw3 with the FFTW and LIBS variables in the makefile)");
+            #endif
             dipole::internal::solver = dipole::internal::fft;
             // enable dipole calculation
             dipole::activated=true;
@@ -73,6 +76,9 @@ namespace dipole{
 
          test="atomistic-fft";
          if(value == test){
+            #ifndef FFT
+               err::fatal("Error - dipole:solver = atomistic-fft requires a build with FFTW 3 (add -DFFT and -lfftw3 with the FFTW and LIBS variables in the makefile)");
+            #endif
             dipole::internal::solver = dipole::internal::atomisticfft;
             // enable dipole calculation
             dipole::activated=true;
@@ -83,6 +89,10 @@ namespace dipole{
             std::cerr << "Error: Value for \'" << prefix << ":" << word << "\' must be one of:" << std::endl;
             std::cerr << "\t\"macrocell\"" << std::endl;
             std::cerr << "\t\"tensor\"" << std::endl;
+            std::cerr << "\t\"atomistic\"" << std::endl;
+            std::cerr << "\t\"hierarchical\"" << std::endl;
+            std::cerr << "\t\"fft\"" << std::endl;
+            std::cerr << "\t\"atomistic-fft\"" << std::endl;
             terminaltextcolor(WHITE);
             err::vexit();
          }
@@ -93,6 +103,7 @@ namespace dipole{
          int dpur=atoi(value.c_str());
          vin::check_for_valid_int(dpur, word, line, prefix, 0, 1000000,"input","0 - 1,000,000");
          dipole::update_rate=dpur;
+         dipole::internal::update_rate_set = true;
          return true;
       }
       //-------------------------------------------------------------------
@@ -107,6 +118,15 @@ namespace dipole{
       if(word==test){
          // tensor solver: compute each cell's tensors when the field is updated instead of storing them all
          dipole::internal::on_the_fly_tensors = vin::check_for_valid_bool(value, word, line, prefix, "input");
+         return true;
+      }
+      //-------------------------------------------------------------------
+      test="non-magnetic-sensors";
+      if(word==test){
+         // calculate the field at kept non-magnetic atoms (which never contribute to it); the macro-cell solvers
+         // need the cells without magnetic atoms kept as field points (cells:probe-non-magnetic-cells)
+         dipole::internal::non_magnetic_sensors = vin::check_for_valid_bool(value, word, line, prefix, "input");
+         if(dipole::internal::non_magnetic_sensors) cells::probe_non_magnetic_cells = true;
          return true;
       }
       //-------------------------------------------------------------------

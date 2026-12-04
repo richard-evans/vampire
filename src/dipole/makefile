@@ -24,7 +24,9 @@ output_dipole_fields.o \
 tensor.o \
 update.o \
 fft_macrocell.o \
-fft_atomistic.o
+fft_atomistic.o \
+fft_atomistic_parallel.o \
+fft_atomistic_serial.o
 
 # Append module objects to global tree
 OBJECTS+=$(addprefix obj/dipole/,$(dipole_objects))

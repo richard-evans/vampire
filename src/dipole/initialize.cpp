@@ -105,6 +105,17 @@ namespace dipole{
       vutil::vtimer_t dipole_scaling_build_timer;
       dipole_scaling_build_timer.start();
 
+      // The atomistic solvers resolve the field of each atom, which changes on the time scale of atomic
+      // precession, so by default they update the field every step (the cell solvers every 100 steps)
+      if(!dipole::internal::update_rate_set && (dipole::internal::solver == dipole::internal::atomistic ||
+                                                dipole::internal::solver == dipole::internal::atomisticfft)){
+         dipole::update_rate = 1;
+         zlog << zTs() << "Dipole field update rate set to 1 (every step), the default for the atomistic dipole solvers" << std::endl;
+      }
+
+      // cells:probe-non-magnetic-cells (the older name) also makes the non-magnetic atoms sensors
+      if(cells::probe_non_magnetic_cells) dipole::internal::non_magnetic_sensors = true;
+
       if(dipole::internal::on_the_fly_tensors && dipole::internal::solver != dipole::internal::tensor){
          err::fatal("Error - dipole:on-the-fly-tensors is only available with dipole:solver = tensor.");
       }
@@ -198,9 +209,8 @@ namespace dipole{
          }
       }
 
-      // If enabled, output atomic coordinates and moments for the atomistic dipole field output (any solver
-      // except atomistic fft, which has its own output)
-      if(dipole::internal::output_atomistic_dipole_field && dipole::internal::solver != dipole::internal::atomisticfft){
+      // If enabled, output atomic coordinates and moments for the atomistic dipole field output
+      if(dipole::internal::output_atomistic_dipole_field){
          // Zero all moments for non-magnetic materials by using copy of moments array
          std::vector<double> moments_array_copy = atom_moments;
          const int num_local_atoms = vmpi::num_core_atoms + vmpi::num_bdry_atoms;
@@ -451,4 +461,15 @@ namespace dipole{
 
       return;
    }
+   //-----------------------------------------------------------------------------
+   // Function to finalise the dipole module at the end of the simulation
+   //-----------------------------------------------------------------------------
+   void finalize(){
+      if(!dipole::activated) return;
+      if(dipole::internal::solver == dipole::internal::atomisticfft){
+         dipole::internal::atomistic_fft::finalize_atomistic_fft_solver();
+      }
+      return;
+   }
+
 } // end of dipole namespace
