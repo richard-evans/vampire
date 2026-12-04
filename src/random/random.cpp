@@ -22,7 +22,7 @@ namespace mtrandom
 {
 
    int voronoi_seed=1951218893;
-   int integration_seed=2137082040;
+   uint32_t integration_seed=2137082040u;
 
    double x1,x2,w;
    double number1;

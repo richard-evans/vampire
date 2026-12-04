@@ -478,7 +478,7 @@ void load_checkpoint(){
       // the random number states of the processes that wrote the checkpoint do not map onto
       // these processes: continue with new states, derived from the seed and the time step
       if(sim::load_checkpoint_continue_flag){
-         mtrandom::grnd.seed(vmpi::parallel_rng_seed(int(uint32_t(mtrandom::integration_seed) + 1000003u * uint32_t(sim::time))));
+         mtrandom::grnd.seed(vmpi::parallel_rng_seed(mtrandom::integration_seed + 1000003u * uint32_t(sim::time)));
          zlog << zTs() << "CPU random number generator reseeded at time step " << sim::time << ": its random numbers differ from those of an uninterrupted simulation." << std::endl;
       }
 

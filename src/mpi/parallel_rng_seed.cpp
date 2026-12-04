@@ -26,7 +26,7 @@ namespace vmpi{
    //
    // Implementation uses language defined wraparound behaviour of unsigned int.
    //------------------------------------------------------------------------------
-   uint32_t parallel_rng_seed(int seed){
+   uint32_t parallel_rng_seed(uint32_t seed){
 
       // instatiate random number generator class
       MTRand_int32 grnd(seed);

@@ -162,7 +162,7 @@ namespace vcuda{
        * Shared kernel definitions
        */
 
-      __global__ void init_rng (curandState * state, int seed);
+      __global__ void init_rng (curandState * state, unsigned int seed);
 
       __global__ void update_non_exchange_spin_fields_kernel (
             int * material, material_parameters_t * material_params,

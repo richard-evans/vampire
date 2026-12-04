@@ -274,7 +274,7 @@ namespace vmpi{
    extern void finalise_shared_memory();
 
    // function to seed random numbers in parallel
-   uint32_t parallel_rng_seed(int seed);
+   uint32_t parallel_rng_seed(uint32_t seed);
 
    //---------------------------------------------------------------------------
    // Function to process input file parameters for mpi module

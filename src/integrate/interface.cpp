@@ -141,9 +141,7 @@ namespace integrate{
          //--------------------------------------------------------------------
          test="integrator-random-seed";
          if(word==test){
-            int is=atoi(value.c_str());
-            vin::check_for_valid_int(is, word, line, prefix, 0, 2000000000,"input","0 - 2,000,000,000");
-            mtrandom::integration_seed=is;
+            mtrandom::integration_seed = vin::str_to_uint32(value, word, line, prefix, "input");
             return true;
          }
          //--------------------------------------------------------------------

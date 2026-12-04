@@ -14,6 +14,7 @@
 #include <sstream>
 
 // Vampire headers
+#include "errors.hpp"
 #include "vio.hpp"
 
 // vio module headers
@@ -45,6 +46,36 @@ uint64_t str_to_uint64(std::string input_str){
    uint64_t value = uint64_t(value_dbl);
 
    // return unit64_t
+   return value;
+
+}
+
+//------------------------------------------------------------------------------
+// Function to convert string to uint32_t, stopping the program for values
+// outside 0 - 4,294,967,295 (including negative values) rather than wrapping
+//------------------------------------------------------------------------------
+uint32_t str_to_uint32(std::string input_str, std::string word, int line, std::string prefix, std::string input_file_type){
+
+   // intermediate double variable (holds every uint32_t value exactly)
+   double value_dbl = 0.0;
+
+   // load value into std::sstream for safe type conversion
+   std::stringstream value_ss(input_str);
+
+   // read value into double
+   value_ss >> value_dbl;
+
+   // check for valid range
+   if( (value_dbl < 0.0) || (value_dbl > 4294967295.0) ){
+      std::ostringstream message;
+      message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range 0 - 4,294,967,295.";
+      err::fatal(message.str());
+   }
+
+   // cast double to uint32_t
+   uint32_t value = uint32_t(value_dbl);
+
+   // return uint32_t
    return value;
 
 }

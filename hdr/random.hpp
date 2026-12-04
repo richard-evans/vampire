@@ -22,7 +22,7 @@ namespace mtrandom
    extern double gaussianc(MTRand&);
 
    extern int voronoi_seed;
-   extern int integration_seed;
+   extern uint32_t integration_seed; // sim:integrator-random-seed, 0 - 4,294,967,295
 }
 
 
