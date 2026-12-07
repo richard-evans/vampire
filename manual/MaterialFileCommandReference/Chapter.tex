@@ -40,6 +40,20 @@ E^{\mathrm{BQ}} = \sum_{i<j} \Jij^{\mathrm{BQ}} \left( \sms_i \cdot \sms_j \righ
 \end{equation*}
 
 \noindent where $\Jij^{\mathrm{BQ}}$ is the biquadratic exchange energy.
+
+{\zicf material:four-spin-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:four-spin-constant}
+Defines the four-spin exchange constant $D$ between atoms of type index and neighbour-index. Four-spin exchange acts on
+quartets $q$ of four atoms: a centre atom and three neighbours at distance $d_1$ from it that are at distance $d_2$ from
+each other (set with \textit{exchange:four-spin-cutoff-1} and \textit{-2} in the input file, which are required). The
+Hamiltonian is
+\begin{equation*}
+E^{\mathrm{4s}} = -\sum_{q} \frac{D_q}{3} \left[ (\sms_i \cdot \sms_j)(\sms_k \cdot \sms_l) + (\sms_i \cdot \sms_k)(\sms_j \cdot \sms_l)
++ (\sms_i \cdot \sms_l)(\sms_j \cdot \sms_k) \right]
+\end{equation*}
+\noindent with each quartet $\{i,j,k,l\}$ counted once, so that a fully aligned quartet has energy $-D_q$. $D_q$ is the
+mean of the (symmetrised) constants of the three centre-neighbour pairs of the quartet, or of all six pairs when
+$d_1 = d_2$ and every atom of the quartet is a centre; for one material it is simply $D$. Quartets with $D_q = 0$ are
+left out. The four-spin energy is included in the exchange energy output. Four-spin exchange is not supported on the GPU.
 %{\zicf material:total-exchange-matrix[j] = float [default 12x5.6 J/link]}
 
 {\zicf material:atomic-spin-moment = float [0.01+ \muB, default 1.72 \muB]}\phantomsection\addcontentsline{toc}{subsection}{material:atomic-spin-moment} Defines the local effective spin moment for each atomic site. Atomic moments can be found from ab-initio calculations or derived from low temperature measurements of the saturation magnetisation. The atomic spin moments are related to the macroscopic magnetisation by the expression:

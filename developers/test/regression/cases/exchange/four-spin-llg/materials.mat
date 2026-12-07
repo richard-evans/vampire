@@ -1,0 +1,27 @@
+#------------------------------------------
+# Two layers with different initial
+# directions, four-spin within and across
+# the layers (different D per pair), plus
+# bilinear exchange
+#------------------------------------------
+material:num-materials = 2
+material[1]:material-name = A
+material[1]:damping-constant = 0.1
+material[1]:atomic-spin-moment = 2.2 !muB
+material[1]:exchange-matrix[1] = 2.0e-21
+material[1]:exchange-matrix[2] = 1.0e-21
+material[1]:four-spin-constant[1] = 2.0e-22
+material[1]:four-spin-constant[2] = 1.0e-22
+material[1]:minimum-height = 0.0
+material[1]:maximum-height = 0.5
+material[1]:initial-spin-direction = 0.3,-0.5,0.8
+material[2]:material-name = B
+material[2]:damping-constant = 0.1
+material[2]:atomic-spin-moment = 1.5 !muB
+material[2]:exchange-matrix[1] = 1.0e-21
+material[2]:exchange-matrix[2] = 1.5e-21
+material[2]:four-spin-constant[1] = 1.0e-22
+material[2]:four-spin-constant[2] = 3.0e-22
+material[2]:minimum-height = 0.5
+material[2]:maximum-height = 1.0
+material[2]:initial-spin-direction = 0.5,0.4,0.7

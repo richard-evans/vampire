@@ -181,6 +181,16 @@ int main(int argc, char* argv[]){
       // the same chain with extra A-A and B-B bonds at 6 A (J = 0) beyond the 3.5 A Kitaev cutoff: they must add no Kitaev
       // term, so the energy is unchanged (these bonds used to get the previous neighbour's Kitaev tensor, -7.4156e-19 J)
       if( !final_values_test("exchange/kitaev-cutoff", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // four-spin exchange, E_q = -(D/3)[(Si.Sj)(Sk.Sl) + (Si.Sk)(Sj.Sl) + (Si.Sl)(Sj.Sk)] per quartet
+      // simple cubic, centre and three nearest neighbours at 90 degrees: 8 quartets per atom, uniform state
+      // E = -8 N D, D = 2e-22 J, for N = 343 spins
+      if( !final_values_test("exchange/four-spin", { {"exchange energy", 0, -5.488e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // rocksalt, sublattices A and B along general directions, every centre-leaf pair A-B:
+      // E = -8 N D_AB (S_A.S_B), D_AB = 1e-22 J, for N = 512 spins (D_AA and D_BB must not enter)
+      if( !final_values_test("exchange/four-spin-two-sublattice", { {"exchange energy", 0, -2.224312648703791e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // fcc with d1 = d2: regular nearest neighbour tetrahedra, 2 per atom, each counted once:
+      // uniform state E = -2 N D, D = 2e-22 J, for N = 500 spins
+      if( !final_values_test("exchange/four-spin-tetrahedral", { {"exchange energy", 0, -2.0e-19, 1.0e-10} }, exe ) ) fail += 1;
 
       // Integrator tests
       if( serial_only("dynamics/heun") && !integrator_test("dynamics/heun",    9.74e-11, -0.103927, -0.338608, 0.935171, exe ) ) fail += 1;

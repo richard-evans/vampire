@@ -336,6 +336,19 @@ Determines the cutoff range for i-j-k interactions for the built-in DMI in \vamp
 Interprets exchange constants in the ab-initio sense and applies a factor 2 increase
 in the strength of the exchange constants.\\
 
+{\zicf exchange:four-spin-cutoff-1 = float [\AA, required for four-spin exchange]}\phantomsection\addcontentsline{toc}{subsection}{exchange:four-spin-cutoff-1}
+The centre-leaf distance $d_1$ of the four-spin quartets (see \textit{material:four-spin-constant}): a quartet is an
+atom with three neighbours at distance $d_1$ from it that are at distance $d_2$ from each other. Despite its name this
+is a shell distance, not a cutoff: distances match to within 0.1\,\%. For example, on a simple cubic lattice with
+lattice constant $a$, $d_1 = a$ and $d_2 = \sqrt{2}a$ select an atom and three nearest neighbours at right angles
+(8 quartets per atom); on an fcc lattice $d_1 = d_2 = a/\sqrt{2}$ selects the nearest-neighbour tetrahedra (2 per atom).
+The neighbour list must reach the larger of $d_1$ and $d_2$: for a built-in crystal set \textit{exchange:interaction-range}
+(e.g.\ 1.5 for simple cubic), and in a unit cell file include all pairs out to that distance (with zero exchange if
+needed). \vampire stops with an error if the neighbour list is too short or no quartets are found.
+
+{\zicf exchange:four-spin-cutoff-2 = float [\AA, required for four-spin exchange]}\phantomsection\addcontentsline{toc}{subsection}{exchange:four-spin-cutoff-2}
+The leaf-leaf distance $d_2$ of the four-spin quartets (see \textit{exchange:four-spin-cutoff-1}).
+
 \section*{Anisotropy calculation}
 \phantomsection\addcontentsline{toc}{section}{Anisotropy calculation}
 The following commands control the calculation of the magnetic anisotropy energy

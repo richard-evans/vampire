@@ -32,7 +32,7 @@ namespace exchange{
    // bilinear neighbour list
    //------------------------------------------------------------------------------
    bool neighbour_vectors_needed(){
-      return internal::enable_dmi || internal::enable_kitaev || internal::enable_fourspin;
+      return internal::enable_dmi || internal::enable_kitaev || exchange::four_spin;
    }
 
 } // end of exchange namespace

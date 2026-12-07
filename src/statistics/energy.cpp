@@ -179,6 +179,15 @@ void energy_statistic_t::calculate(const std::vector<double>& sx,  // spin unit 
       exchange_energy[mask_id] = 0.5 * exchange_energy[mask_id];
    }
 
+   // Optionally add four-spin exchange energy: each quartet is in the lists of
+   // its four atoms, so the total is 1/4 of the sum of single spin energies
+   if(exchange::four_spin){
+      for( int atom = 0; atom < num_atoms; ++atom ){
+         const int mask_id = mask[atom]; // get mask id
+         exchange_energy[mask_id] += 0.25 * exchange::single_spin_four_spin_energy(atom, sx[atom], sy[atom], sz[atom]) * mm[atom];
+      }
+   }
+
    //---------------------------------------------------------------------------
    // Optionally calculate DMI energy (in Tesla). This is a component of the
    // exchange energy and so is not added to the total energy.

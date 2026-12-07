@@ -173,15 +173,13 @@ namespace exchange{
       extern bool enable_dmi; // flag to enable dmi calculation
       extern bool output_dmi_vectors; // flag to write net dmi vectors for each pair to file
       extern bool enable_kitaev; // flag to enable kitaev calculation
-      extern bool enable_fourspin;
 
       extern double dmi_cutoff_range;    // cutoff range for DMI calculation (Ångstroms)
       extern double kitaev_cutoff_range; // cutoff range for Kitaev calculation (Ångstroms)
       extern double exchange_factor;     // scaling factor for exchange constants (usually to correct for ab-initio)
 
-      extern double fs; //fourspin interaction
-      extern double fs_cutoff_1; //First four-spin interaction range
-      extern double fs_cutoff_2;
+      extern double fs_cutoff_1; // four-spin centre-leaf distance (Angstroms)
+      extern double fs_cutoff_2; // four-spin leaf-leaf distance (Angstroms)
 
       extern exchange_t exchange_type; // exchange type to use in simulation
       extern exchange_t biquadratic_exchange_type; // biquadratic exchange type to use in simulation
@@ -242,13 +240,12 @@ namespace exchange{
       extern std::vector <int> biquadratic_neighbour_list_start_index; // list of first biquadratic neighbour for atom i
       extern std::vector <int> biquadratic_neighbour_list_end_index;   // list of last biquadratic neighbour for atom i
 
-      extern std::vector <int> four_spin_neighbour_list_array_j; // 1D list of j neighbours
-      extern std::vector <int> four_spin_neighbour_list_array_k; // 1D list of k neighnours
-      extern std::vector <int> four_spin_neighbour_list_array_l; // 1D list of l neighbours
-      extern std::vector <int> four_spin_neighbour_list_array_i; // 1D list of l neighbours
-      extern std::vector <int> four_spin_neighbour_list_start_index; // list of first four spin neighbour for atom i
-      extern std::vector <int> four_spin_neighbour_list_end_index;   // list of last four spin neighbours for atom i
-      extern std::vector <double> four_spin_exchange_list;   // value of fourspin
+      // four-spin quartets of each atom i (CSR): entries start_index[i] to start_index[i+1]-1
+      extern std::vector <int> four_spin_start_index; // first entry of atom i (size num_atoms+1)
+      extern std::vector <int> four_spin_j; // other three atoms of the quartet
+      extern std::vector <int> four_spin_k;
+      extern std::vector <int> four_spin_l;
+      extern std::vector <double> four_spin_constant; // D_q / mu_s(i) (Tesla)
 
       extern std::vector <exchange::internal::value_t > bq_i_exchange_list; // list of isotropic biquadratic exchange constants
       extern std::vector <exchange::internal::vector_t> bq_v_exchange_list; // list of vectorial biquadratic exchange constants
