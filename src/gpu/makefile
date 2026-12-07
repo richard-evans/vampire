@@ -11,6 +11,7 @@ initialize.o \
 interface.o \
 llg_heun.o \
 monte_carlo.o \
+rotate_spins.o \
 statistics.o \
 transfer.o \
 update.o

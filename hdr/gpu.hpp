@@ -9,6 +9,7 @@
 //
 //------------------------------------------------------------------------------
 #include <string>
+#include <vector>
 
 namespace gpu{
 
@@ -37,6 +38,7 @@ namespace gpu{
    extern void transfer_spin_positions_from_gpu_to_cpu();
    extern void invalidate_host_spins();
    extern void update_host_spins();
+   extern void rotate_spins_around_axis(const std::vector<double>& axis, const double angle); // rotate device spins (degrees)
    extern void transfer_dipole_fields_from_cpu_to_gpu();
    extern void transfer_dipole_cells_fields_from_gpu_to_cpu();
    extern void update_dipolar_fields();

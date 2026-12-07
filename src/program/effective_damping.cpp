@@ -14,6 +14,7 @@
 // Vampire Header files
 #include "atoms.hpp"
 #include "errors.hpp"
+#include "gpu.hpp"
 #include "material.hpp"
 #include "program.hpp"
 #include "random.hpp"
@@ -105,7 +106,10 @@ void effective_damping(){
    }
 
    // Rotate all spins around the user defined axis by the user defined angle (default 30 degrees about the x-axis)
-   rotate_spins_around_axis(program::internal::effective_damping_rotation_axis, program::internal::effective_damping_rotation_angle);
+   // (on the device with GPU acceleration, where the spins were equilibrated; the host
+   // copy is then updated after the next integration)
+   if(gpu::acceleration) gpu::rotate_spins_around_axis(program::internal::effective_damping_rotation_axis, program::internal::effective_damping_rotation_angle);
+   else rotate_spins_around_axis(program::internal::effective_damping_rotation_axis, program::internal::effective_damping_rotation_angle);
 
    // reset system temperature
    sim::temperature=temp;
