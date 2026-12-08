@@ -100,7 +100,8 @@ namespace program{
          double maxP  = 0.0;
          for(int b=0;b<181;b++){
             const double theta = double(b)*M_PI/180.0;
-            PK[b] = sin(theta)*exp(energyK*sin(theta)*sin(theta));
+            // uniaxial anisotropy energy K sin^2(theta) relative to the easy axis, Boltzmann weight exp(-E/kT)
+            PK[b] = sin(theta)*exp(-energyK*sin(theta)*sin(theta));
             PH[b] = sin(theta)*exp(energyH*cos(theta));
             if(bin[b]>maxP) maxP=bin[b];
             if(PK[b]>maxPK) maxPK=PK[b];
