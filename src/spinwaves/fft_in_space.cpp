@@ -69,8 +69,10 @@ namespace spinwaves {
                   skx_i[index] += sx*internal::sin_k[k*(internal::atom_mask.size())+j];
                }
                else if (internal::prefactor == false){
-                  skx_r[index] += sx*cos(rx[atom]*internal::kx[k] + ry[atom]*internal::kx[k] + rz[atom]*internal::kx[k]);
-                  skx_i[index] += sx*sin(rx[atom]*internal::kx[k] + ry[atom]*internal::ky[k] + rz[atom]*internal::ky[k]);
+                  // same phase -k.r as the precalculated prefactor (calculate_fourier_prefactor)
+                  const double arg = -internal::kx[k]*rx[atom] - internal::ky[k]*ry[atom] - internal::kz[k]*rz[atom];
+                  skx_r[index] += sx*cos(arg);
+                  skx_i[index] += sx*sin(arg);
                }
             }
 
@@ -99,8 +101,10 @@ namespace spinwaves {
                   spinwaves::skx_i_node[index] += sx*internal::sin_k[k*(internal::atom_mask.size())+j];
                }
                else if (internal::prefactor == false){
-                  skx_r_node[index] += sx*cos(rx[atom]*internal::kx[k] + ry[atom]*internal::kx[k] + rz[atom]*internal::kx[k]);
-                  skx_i_node[index] += sx*sin(rx[atom]*internal::kx[k] + ry[atom]*internal::ky[k] + rz[atom]*internal::ky[k]);
+                  // same phase -k.r as the precalculated prefactor (calculate_fourier_prefactor)
+                  const double arg = -internal::kx[k]*rx[atom] - internal::ky[k]*ry[atom] - internal::kz[k]*rz[atom];
+                  skx_r_node[index] += sx*cos(arg);
+                  skx_i_node[index] += sx*sin(arg);
                }
             }
 
