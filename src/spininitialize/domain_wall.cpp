@@ -169,4 +169,46 @@ namespace spininitialize{
 
    } // end of internal namespace
 
+   //-----------------------------------------------------------------------------
+   // Function returning true if the material's initial spin direction is a
+   // domain-wall-x/y/z texture
+   //-----------------------------------------------------------------------------
+   bool domain_wall_texture(const int material){
+      if(material < 0 || material >= int(internal::mp.size())) return false;
+      return internal::mp[material].texture == internal::domain_wall;
+   }
+
+   //-----------------------------------------------------------------------------
+   // Function to get the spin direction in a tanh profile domain wall along axis
+   // from m0 to m1 at reduced distance t from the wall centre. The rotation is
+   // resolved as for the domain-wall-x/y/z texture, with the wall type of the
+   // material (default neel, +1 for materials without spin initialisation keywords).
+   //-----------------------------------------------------------------------------
+   void domain_wall_spin(const int material, const int axis, const double m0[3], const double m1[3], const double t,
+                         double& sx, double& sy, double& sz){
+
+      // copy of the material's spin initialisation properties for the wall type
+      internal::mp_t wall;
+      if(material >= 0 && material < int(internal::mp.size())) wall = internal::mp[material];
+
+      wall.axis = axis;
+      for(int i = 0; i < 3; i++){
+         wall.dw_start[i] = m0[i];
+         wall.dw_end[i]   = m1[i];
+      }
+      wall.dw_magnetisation_set = true;
+      internal::set_domain_wall_rotation(wall);
+
+      // polar angle of the tanh profile, scaled to the total rotation angle
+      const double theta = 2.0 * atan(exp(t));
+      const double phi = theta * (wall.dw_angle / internal::pi);
+
+      sx = cos(phi) * wall.dw_m0[0] + sin(phi) * wall.dw_m1[0];
+      sy = cos(phi) * wall.dw_m0[1] + sin(phi) * wall.dw_m1[1];
+      sz = cos(phi) * wall.dw_m0[2] + sin(phi) * wall.dw_m1[2];
+
+      return;
+
+   }
+
 } // end of spininitialize namespace

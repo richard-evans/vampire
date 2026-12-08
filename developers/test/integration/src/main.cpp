@@ -214,6 +214,11 @@ int main(int argc, char* argv[]){
       if( !material_atoms_test("structure/core-shell", 3474, 485, 0, 0, exe ) ) fail += 1;
       if( !material_atoms_test("structure/multilayer", 1000, 1000, 0, 0, exe ) ) fail += 1;
 
+      // Domain wall program: a wall relaxed at T = 0 in a chain (a = 10 A, J = 1e-21 J, ku = 1e-23 J) has the
+      // tanh profile with delta = a sqrt(J/(2 ku)) = 70.71 A (measured 2026-12-08: 70.7 A) and, by default, a
+      // Neel rotation through +x. The program used to build a collinear step that never relaxed.
+      if( !domain_wall_test("program/domain-wall", "dw-200000.txt", 10.0, 70.71, 0.01, 1.0, exe ) ) fail += 1;
+
       // Dipole solver test: tensor and hierarchical fields against the atomistic solver for a 10 nm
       // diameter, two atom thick cylinder. Measured rms differences (2026-10-21): atoms 0.0864 (each
       // atom takes its cell field), cells 0.0077, hierarchical-tensor 3e-16 (the cylinder lies within

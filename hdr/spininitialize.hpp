@@ -58,6 +58,23 @@ namespace spininitialize{
                          double& sx, double& sy, double& sz, MTRand& prng);
 
    //---------------------------------------------------------------------------
+   // Function returning true if the material's initial spin direction is a
+   // domain-wall-x/y/z texture (material[n]:initial-spin-direction)
+   //---------------------------------------------------------------------------
+   bool domain_wall_texture(const int material);
+
+   //---------------------------------------------------------------------------
+   // Function to get the spin direction in a tanh profile domain wall varying
+   // along axis (0=x, 1=y, 2=z) from m0 (t -> -infinity) to m1 (t -> +infinity),
+   // at reduced distance t = (r - r_centre)/width from the wall centre, where
+   // the polar angle is 2 atan(exp(t)). A 180 degree wall rotates as set by
+   // the material's domain-wall-type (default neel, +1). Used by the
+   // domain-wall program.
+   //---------------------------------------------------------------------------
+   void domain_wall_spin(const int material, const int axis, const double m0[3], const double m1[3], const double t,
+                         double& sx, double& sy, double& sz);
+
+   //---------------------------------------------------------------------------
    // Function to set the grain-level magnetisation mode, called by the create
    // module when it parses the create:grain-magnetisation-direction keyword.
    // mode = 0 ("material"): no grain-level post-processing (default).

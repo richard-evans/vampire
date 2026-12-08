@@ -18,6 +18,7 @@
 #include "program.hpp"
 #include "random.hpp"
 #include "sim.hpp"
+#include "spininitialize.hpp"
 #include "stats.hpp"
 #include "vio.hpp"
 #include "vmath.hpp"
@@ -51,89 +52,44 @@ namespace program{
 
       std::vector < int > num_atoms_in_cell(mp::num_materials*num_dw_cells,0.0);
 
-      for (int mat = 0; mat < mp::num_materials; mat ++){
-         std::cout <<mat << "\t" <<  program::domain_wall_second_vector_x[mat] << "\t" <<program::domain_wall_second_vector_y[mat] << "\t" <<program::domain_wall_second_vector_z[mat] << "\t" << std::endl;
-         // program::domain_wall_second_vector_x[0] = -program::domain_wall_second_vector_x[1];
-         // program::domain_wall_second_vector_y[0] = -program::domain_wall_second_vector_y[1];
-         //    program::domain_wall_second_vector_z[0] = -program::domain_wall_second_vector_z[1];
-      }
-
-      //  std::cout << program::domain_wall_width << "\t" << program::domain_wall_position*cs::system_dimensions[0] << "\t" << num_dw_cells << "\t" << program::domain_wall_axis << std::endl;
-
-
-
-      //reverses the magentisation of atoms further away than the domain wall distance.
+      //------------------------------------------------------------------------------------------------------
+      // Initial domain wall (not when loading a checkpoint): tanh profile along sim:domain-wall-axis, centred
+      // at sim:domain-wall-position (fraction of the system size) with width parameter sim:domain-wall-width
+      // (polar angle 2 atan(exp(x/width))). Each atom rotates from its initial spin direction to the second
+      // domain, material[n]:domain-wall-second-magnetisation-vector, or the reverse of its initial direction
+      // if that is not given. The rotation of a 180 degree wall is set by material[n]:domain-wall-type
+      // (default neel). Materials whose initial-spin-direction is already a domain-wall-x/y/z texture keep it.
+      //------------------------------------------------------------------------------------------------------
       if (!sim::load_checkpoint_flag){
-         if (program::domain_wall_axis == 0){
-            for(int atom=0;atom<num_local_atoms;atom++){
-               //    std::cout <<atom << '\t' <<  atoms::x_coord_array[atom] << "\t" << cs::system_dimensions[0]*program::domain_wall_position -program::domain_wall_width/2.0 << std::endl;
-               if (atoms::x_coord_array[atom] > cs::system_dimensions[0]*program::domain_wall_position -program::domain_wall_width/2.0){
-                  int mat = atoms::type_array[atom];
-                  double pos = (atoms::x_coord_array[atom] - cs::system_dimensions[0]*program::domain_wall_position + program::domain_wall_width/2.0)/program::domain_wall_width;
-                  if (pos > 1) pos = 1;
-                  if (pos < 0) pos = 0;
-                  double dx = -atoms::x_spin_array[atom] + program::domain_wall_second_vector_x[mat];
-                  double dy = -atoms::y_spin_array[atom] + program::domain_wall_second_vector_y[mat];
-                  double dz = -atoms::z_spin_array[atom] + program::domain_wall_second_vector_z[mat];
-                  double mx = atoms::x_spin_array[atom] + dx*pos;
-                  double my = atoms::y_spin_array[atom] + dy*pos;
-                  double mz = atoms::z_spin_array[atom] + dz*pos;
-                  atoms::x_spin_array[atom] = mx;
-                  atoms::y_spin_array[atom] = my;
-                  atoms::z_spin_array[atom] = mz;
-                  std::cout << atom << '\t' << atoms::x_coord_array[atom] << '\t' << atoms::x_spin_array[atom] << '\t' << atoms::y_spin_array[atom] << '\t' << atoms::z_spin_array[atom] << '\t' << program::domain_wall_second_vector_x[mat] << '\t' << program::domain_wall_second_vector_y[mat] << '\t' << program::domain_wall_second_vector_z[mat] << '\t' <<std::endl;
-               }
-            }
-         }
-         if (program::domain_wall_axis == 2){
-            for(int atom=0;atom<num_local_atoms;atom++){
-               //       std::cout <<" here" << "\t" << atom << '\t' <<  atoms::z_coord_array[atom] << "\t" << cs::system_dimensions[2] << "\t" << program::domain_wall_position  << '\t'<< program::domain_wall_width/2.0 << "\t" << cs::system_dimensions[2]*program::domain_wall_position -program::domain_wall_width/2.0 << std::endl;
-               if (atoms::z_coord_array[atom] > cs::system_dimensions[2]*program::domain_wall_position -program::domain_wall_width/2.0){
-                  //  std::cout << "entered" << std::endl;
-                  int mat = atoms::type_array[atom];
-                  double pos = (atoms::z_coord_array[atom] - cs::system_dimensions[2]*program::domain_wall_position + program::domain_wall_width/2.0)/program::domain_wall_width;
-                  if (pos > 1) pos = 1;
-                  if (pos < 0) pos = 0;
-                  //          std::cout << atoms::z_coord_array[atom] << '\t' << pos << std::endl;
-                  double dx = -atoms::x_spin_array[atom] + program::domain_wall_second_vector_x[mat];
-                  double dy = -atoms::y_spin_array[atom] + program::domain_wall_second_vector_y[mat];
-                  double dz = -atoms::z_spin_array[atom] + program::domain_wall_second_vector_z[mat];
-                  // std::cout << dx << '\t' << dy << "\t" << dz << std::endl;
-                  double mx = atoms::x_spin_array[atom] + dx*pos;
-                  double my = atoms::y_spin_array[atom] + dy*pos;
-                  double mz = atoms::z_spin_array[atom] + dz*pos;
-                  // std::cout << dx << '\t' << dy << "\t" << dz << std::endl;
 
-                  atoms::x_spin_array[atom] = mx;
-                  atoms::y_spin_array[atom] = my;
-                  atoms::z_spin_array[atom] = mz;
-                  //    if (mat ==0) std::cout << atom << '\t' << mat << "\t" << atoms::z_coord_array[atom] << '\t' << atoms::x_spin_array[atom] << '\t' << atoms::y_spin_array[atom] << '\t' << atoms::z_spin_array[atom] << '\t' << program::domain_wall_second_vector_x[mat] << '\t' << program::domain_wall_second_vector_y[mat] << '\t' << program::domain_wall_second_vector_z[mat] << '\t' <<std::endl;
-               }
+         const int axis = program::domain_wall_axis;
+         const double centre = cs::system_dimensions[axis]*program::domain_wall_position;
+         const double width = program::domain_wall_width;
+
+         for(int atom=0;atom<num_local_atoms;atom++){
+
+            const int mat = atoms::type_array[atom];
+            if(spininitialize::domain_wall_texture(mat)) continue;
+
+            const double r[3] = {atoms::x_coord_array[atom], atoms::y_coord_array[atom], atoms::z_coord_array[atom]};
+
+            // reduced distance from the wall centre (a sharp wall for zero width)
+            double t = 0.0;
+            if(width > 0.0) t = (r[axis] - centre)/width;
+            else t = (r[axis] > centre) ? 1.0e3 : -1.0e3;
+
+            const double m0[3] = {atoms::x_spin_array[atom], atoms::y_spin_array[atom], atoms::z_spin_array[atom]};
+            double m1[3] = {-m0[0], -m0[1], -m0[2]};
+            if(program::domain_wall_second_vector_set[mat]){
+               m1[0] = program::domain_wall_second_vector_x[mat];
+               m1[1] = program::domain_wall_second_vector_y[mat];
+               m1[2] = program::domain_wall_second_vector_z[mat];
             }
+
+            spininitialize::domain_wall_spin(mat, axis, m0, m1, t, atoms::x_spin_array[atom], atoms::y_spin_array[atom], atoms::z_spin_array[atom]);
+
          }
 
-
-         // if (program::domain_wall_axis == 1){
-         //    for(int atom=0;atom<num_local_atoms;atom++){
-         //       if (atoms::y_coord_array[atom] > cs::system_dimensions[1]*program::domain_wall_position){
-         //          int mat = atoms::type_array[atom];
-         //          atoms::x_spin_array[atom] = program::domain_wall_second_vector_x[mat];
-         //          atoms::y_spin_array[atom] = program::domain_wall_second_vector_y[mat];
-         //        atoms::z_spin_array[atom] = program::domain_wall_second_vector_z[mat];
-         //        }
-         //    }
-         // }
-         //
-         // if (program::domain_wall_axis == 2){
-         //    for(int atom=0;atom<num_local_atoms;atom++){
-         //       if (atoms::z_coord_array[atom] > cs::system_dimensions[2]*program::domain_wall_position){
-         //          int mat = atoms::type_array[atom];
-         //          atoms::x_spin_array[atom] = program::domain_wall_second_vector_x[mat];
-         //          atoms::y_spin_array[atom] = program::domain_wall_second_vector_y[mat];
-         //         atoms::z_spin_array[atom] = program::domain_wall_second_vector_z[mat];
-         //        }
-         //    }
-         // }
       }
 
 

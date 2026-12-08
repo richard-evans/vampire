@@ -36,6 +36,7 @@ namespace program{
    std::vector < double > domain_wall_second_vector_x(100,0);
    std::vector < double > domain_wall_second_vector_y(100,0);
    std::vector < double > domain_wall_second_vector_z(100,1.0);
+   std::vector < bool > domain_wall_second_vector_set(100,false);
 
    // LaGrange multiplier program
    double lagrange_lambda_x=0.0;

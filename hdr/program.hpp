@@ -83,6 +83,7 @@ namespace program
    extern std::vector < double > domain_wall_second_vector_x;
    extern std::vector < double > domain_wall_second_vector_y;
    extern std::vector < double > domain_wall_second_vector_z;
+   extern std::vector < bool > domain_wall_second_vector_set; // set by material[n]:domain-wall-second-magnetisation-vector
 
    // LaGrange multiplier program
    extern double lagrange_lambda_x;

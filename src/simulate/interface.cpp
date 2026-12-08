@@ -145,7 +145,7 @@ namespace sim{
       test="domain-wall-discretisation";
       if(word==test){
          double tt = atof(value.c_str()); // convert string to uint64_t
-         vin::check_for_valid_value(tt, word, line, prefix, unit, "length", 10, 1000,"input","10 - 1 A");
+         vin::check_for_valid_value(tt, word, line, prefix, unit, "length", 10, 1000,"input","10 - 1000 A");
          program::domain_wall_discretisation = tt;
          return true;
       }
@@ -182,7 +182,7 @@ namespace sim{
       test="domain-wall-width";
       if(word==test){
          double tt = atof(value.c_str()); // convert string to uint64_t
-         vin::check_for_valid_value(tt, word, line, prefix, unit, "length", 0, 1000,"input","0 - 1 A");
+         vin::check_for_valid_value(tt, word, line, prefix, unit, "length", 0, 1000,"input","0 - 1000 A");
          program::domain_wall_width = tt;
          return true;
       }
@@ -746,10 +746,10 @@ namespace sim{
          std::vector<double> u(3);
          u=vin::doubles_from_string(value);
          vin::check_for_valid_unit_vector(u, word, line, prefix, "input");
-         std::cout << program::domain_wall_second_vector_x.size() << "\t" << super_index << "\t" << u[0] << '\t' << u[1] << '\t' << u[2] <<std::endl;
          program::domain_wall_second_vector_x[super_index] = u[0];
          program::domain_wall_second_vector_y[super_index] = u[1];
          program::domain_wall_second_vector_z[super_index] = u[2];
+         program::domain_wall_second_vector_set[super_index] = true;
          return true;
       }
       //------------------------------------------------------------

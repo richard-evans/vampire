@@ -41,6 +41,8 @@ bool dipole_fft_test(const std::string dir, double tol, const std::string execut
 bool energy_test(std::string dir, double result, std::string executable, std::string energy_type);
 bool integrator_test(const std::string dir, double time, double rx, double ry, double rz, const std::string executable);
 bool material_atoms_test(const std::string dir, int n1, int n2, int n3, int n4, const std::string executable);
+bool domain_wall_test(const std::string dir, const std::string dw_file, double dx, double expected_delta, double tol,
+                      double centre_x, const std::string executable);
 bool final_value_test(const std::string dir, double expected, double tol, const std::string executable);
 
 // expected value of a single output column for final_values_test

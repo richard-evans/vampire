@@ -22,6 +22,7 @@ obj/dipole.o \
 obj/energy.o \
 obj/integrator.o \
 obj/montecarlo.o \
+obj/program.o \
 obj/structure.o \
 obj/utilities.o
 
