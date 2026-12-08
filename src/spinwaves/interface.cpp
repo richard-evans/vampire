@@ -174,17 +174,25 @@ namespace spinwaves{
 
             if (key==prefix){
 
+               // the settings of each spectrum are stored in arrays sized by spinwaves:num-spectrums
+               if (i >= static_cast<int>(internal::oss.size())){
+                  std::ostringstream message;
+                  message << "Error: " << prefix << ":" << word << " on line " << line << " of input file is for spectrum " << len
+                          << ", but spinwaves:num-spectrums is " << internal::oss.size() << " (it must be set before the settings of each spectrum).";
+                  err::fatal(message.str());
+               }
+
                // array to verify number of spectrums
                internal::super_index_values.push_back(i);
 
                std::string test="one-sided";
                if(word==test){
                   if (value == "false"){
-                     internal::oss[i] = "false";
+                     internal::oss[i] = false;
                      return true;
                   }
                   else if (value == "true"){
-                     internal::oss[i] = "false";
+                     internal::oss[i] = true;
                      return true;
                   }
                   else {
