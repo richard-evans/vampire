@@ -25,6 +25,15 @@
 
 namespace vin{
 
+   //-----------------------------------------------------------------------
+   // Function to return the name of a parameter for messages, eg sim:time-step
+   // (input file prefixes have no colon, material file prefixes end in one)
+   //-----------------------------------------------------------------------
+   std::string parameter_name(const std::string& prefix, const std::string& word){
+      if(prefix.empty() || prefix.back() == ':') return prefix + word;
+      return prefix + ":" + word;
+   }
+
     ///-----------------------------------------------------------------------
     /// Function to check for correct unit type and valid variable range
     ///-----------------------------------------------------------------------
@@ -60,14 +69,14 @@ namespace vin{
         // Test for change in unit type in case of wrong unit type
         if(unit_type!=test_unit_type){
             std::ostringstream message;
-            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " is invalid for parameter " << prefix << word << ".";
+            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " file is invalid for parameter " << parameter_name(prefix, word) << ".";
             err::fatal(message.str());
         }
 
         // Check for valid range
         if((fabs(value)<range_min) || (fabs(value)>range_max)){
             std::ostringstream message;
-            message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+            message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
             err::fatal(message.str());
         }
 
@@ -98,7 +107,7 @@ namespace vin{
       // check for positive value
       if(value < 0.0){
           std::ostringstream message;
-          message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be a positive constant " << range_text << ".";
+          message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be a positive constant " << range_text << ".";
           err::fatal(message.str());
       }
 
@@ -123,7 +132,7 @@ namespace vin{
         // Check for valid range
         if((value<range_min) || (value>range_max)){
         std::ostringstream message;
-        message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+        message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
         err::fatal(message.str());
         }
 
@@ -149,7 +158,7 @@ namespace vin{
         // Check for valid range
         if((value<range_min) || (value>range_max)){
         std::ostringstream message;
-        message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+        message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
         err::fatal(message.str());
         }
 
@@ -174,7 +183,7 @@ namespace vin{
         // Check for valid range
         if( (value < range_min) || (value > range_max) ){
            std::ostringstream message;
-           message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+           message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
            err::fatal(message.str());
         }
 
@@ -210,7 +219,7 @@ namespace vin{
 
         // Invalid input - print error and exit
         std::ostringstream message;
-        message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be true or false.";
+        message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be true or false.";
         err::fatal(message.str());
 
         return false;
@@ -230,7 +239,7 @@ namespace vin{
         // check size
         if(u.size()!=3){
         std::ostringstream message;
-        message << "Error: unit-vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must have three values.";
+        message << "Error: unit-vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must have three values.";
         err::fatal(message.str());
         }
 
@@ -240,7 +249,7 @@ namespace vin{
         // Check for correct length unit vector
         if(ULength < 1.0e-9){
         std::ostringstream message;
-        message << "Error: unit-vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be normalisable (possibly all zero).";
+        message << "Error: unit-vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be normalisable (possibly all zero).";
         err::fatal(message.str());
         }
         u.at(0)/=ULength;
@@ -266,23 +275,23 @@ namespace vin{
        // check size
        if(u.size()!=3){
         std::ostringstream message;
-        message << "Error: vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must have three values.";
+        message << "Error: vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must have three values.";
         err::fatal(message.str());
        }
        // Check for valid range
        if(fabs(u.at(0)) >1.e10){
         std::ostringstream message;
-        message << "Error: first element of vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
+        message << "Error: first element of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
         err::fatal(message.str());
        }
        if(fabs(u.at(1)) >1.e10){
         std::ostringstream message;
-        message << "Error: second element of vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
+        message << "Error: second element of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
         err::fatal(message.str());
        }
        if(fabs(u.at(2)) >1.e10){
         std::ostringstream message;
-        message << "Error: third element of vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
+        message << "Error: third element of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be between +/- 1e10.";
         err::fatal(message.str());
        }
 
@@ -334,14 +343,14 @@ namespace vin{
          // Test for change in unit type in case of wrong unit type
          if(unit_type!=test_unit_type){
             std::ostringstream message;
-            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " is invalid for parameter " << prefix << word << ".";
+            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " file is invalid for parameter " << parameter_name(prefix, word) << ".";
             err::fatal(message.str());
          }
 
           // Check for valid range
           if((fabs(value)<range_min) || (fabs(value)>range_max)){
              std::ostringstream message;
-             message << "Error: element " << idx+1 << " of vector variable " << prefix << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+             message << "Error: element " << idx+1 << " of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
              err::fatal(message.str());
           }
 
@@ -396,14 +405,14 @@ namespace vin{
          // Test for change in unit type in case of wrong unit type
          if(unit_type!=test_unit_type){
             std::ostringstream message;
-            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " is invalid for parameter " << prefix << word << ".";
+            message << "Error: Unit \'" << unit << "\' of type \'" << test_unit_type << "\' specified on line " << line << " of " << input_file_type << " file is invalid for parameter " << parameter_name(prefix, word) << ".";
             err::fatal(message.str());
          }
 
           // Check for valid range
           if((value<minvalue) || (value>maxvalue)){
              std::ostringstream message;
-             message << "Error: element " << idx+1 << " of vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+             message << "Error: element " << idx+1 << " of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
              err::fatal(message.str());
           }
 
@@ -442,7 +451,7 @@ namespace vin{
          // Check for valid range
          if((value<minvalue) || (value>maxvalue)){
             std::ostringstream message;
-            message << "Error: element " << idx+1 << " of vector variable " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
+            message << "Error: element " << idx+1 << " of vector variable " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range " << range_text << ".";
             err::fatal(message.str());
          }
          // save value back to array

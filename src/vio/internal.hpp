@@ -45,6 +45,11 @@ namespace vin{
    //----------------------------------------------------------------------------------
    int read(std::string const filename);
 
+   //----------------------------------------------------------------------------------
+   // Function prototypes for functions inside: check.cpp
+   //----------------------------------------------------------------------------------
+   std::string parameter_name(const std::string& prefix, const std::string& word);
+
 }
 
 namespace vout{

@@ -97,6 +97,7 @@ namespace vin{
    extern std::uint32_t str_to_uint32(std::string input_str, std::string word, int line, std::string prefix, std::string input_file_type);
    extern int str_to_int(std::string input_str);
    extern double str_to_double(std::string input_str);
+   extern double str_to_double(std::string input_str, std::string word, int line, std::string prefix, std::string input_file_type);
 
 }
 

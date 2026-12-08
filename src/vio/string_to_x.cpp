@@ -11,6 +11,8 @@
 //
 
 // C++ standard library headers
+#include <cctype>
+#include <cstdlib>
 #include <sstream>
 
 // Vampire headers
@@ -68,7 +70,7 @@ uint32_t str_to_uint32(std::string input_str, std::string word, int line, std::s
    // check for valid range
    if( (value_dbl < 0.0) || (value_dbl > 4294967295.0) ){
       std::ostringstream message;
-      message << "Error: " << prefix << ":" << word << " on line " << line << " of " << input_file_type << " file must be in the range 0 - 4,294,967,295.";
+      message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be in the range 0 - 4,294,967,295.";
       err::fatal(message.str());
    }
 
@@ -114,6 +116,31 @@ double str_to_double(std::string input_str){
    value_ss >> value;
 
    // return double value
+   return value;
+
+}
+
+//------------------------------------------------------------------------------
+// Function to convert string to double, stopping the program if the string is
+// not a number (atof and str_to_double above return 0 for text)
+//------------------------------------------------------------------------------
+double str_to_double(std::string input_str, std::string word, int line, std::string prefix, std::string input_file_type){
+
+   // read the number and check that nothing but white space follows it
+   const char* start = input_str.c_str();
+   char* end = nullptr;
+   const double value = std::strtod(start, &end);
+   bool valid = (end != start);
+   for(const char* c = end; valid && *c != '\0'; c++){
+      if(!std::isspace(static_cast<unsigned char>(*c))) valid = false;
+   }
+
+   if(!valid){
+      std::ostringstream message;
+      message << "Error: " << parameter_name(prefix, word) << " on line " << line << " of " << input_file_type << " file must be a number, not \"" << input_str << "\".";
+      err::fatal(message.str());
+   }
+
    return value;
 
 }

@@ -205,32 +205,32 @@ namespace sim{
       //--------------------------------------------------------------------
       test="maximum-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "input");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
          sim::Tmax=T;
          return true;
       }
       //--------------------------------------------------------------------
       test="minimum-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "input");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
          sim::Tmin=T;
          return true;
       }
       //--------------------------------------------------------------------
       test="equilibration-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "input");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
          sim::Teq=T;
          return true;
       }
       //--------------------------------------------------------------------
       test="temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "input");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
          sim::temperature=T;
          return true;
       }
@@ -359,8 +359,8 @@ namespace sim{
       //--------------------------------------------------------------------
       test="second-laser-pulse-maximum-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "input");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
          program::double_pump_Tmax=T;
          return true;
       }
@@ -890,7 +890,7 @@ namespace sim{
       //--------------------------------------------------------------------
       test="temperature";
       if(word==test){
-         double T=atof(value.c_str());
+         double T=vin::str_to_double(value, word, line, prefix, "material");
          // Test for valid range
          if((T>=0.0) && (T<1.0E5)){
             mp::read_material[super_index].temperature=T;
@@ -907,8 +907,8 @@ namespace sim{
       //--------------------------------------------------------------------
       test="minimum-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "material");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"material","0.0 - 1,000,000 K");
          mp::read_material[super_index].minimum_temperature = T;
          sim::local_temperature=true; // set local temperature flag
          return true;
@@ -916,8 +916,8 @@ namespace sim{
       //--------------------------------------------------------------------
       test="maximum-temperature";
       if(word==test){
-         double T=atof(value.c_str());
-         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         double T=vin::str_to_double(value, word, line, prefix, "material");
+         vin::check_for_valid_positive_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"material","0.0 - 1,000,000 K");
          mp::read_material[super_index].maximum_temperature = T;
          sim::local_temperature=true; // set local temperature flag
          return true;

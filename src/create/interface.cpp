@@ -36,8 +36,8 @@ namespace create{
          //--------------------------------------------------------------------
          test="system-size";
          if(word==test){
-            double d=atof(value.c_str());
-            vin::check_for_valid_value(d, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double d=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(d, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::system_dimensions[0]=d;
             cs::system_dimensions[1]=d;
             cs::system_dimensions[2]=d;
@@ -46,64 +46,64 @@ namespace create{
          //--------------------------------------------------------------------
          test="system-size-x";
          if(word==test){
-            double dx=atof(value.c_str());
-            vin::check_for_valid_value(dx, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double dx=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(dx, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::system_dimensions[0]=dx;
             return true;
          }
          //--------------------------------------------------------------------
          test="system-size-y";
          if(word==test){
-            double dy=atof(value.c_str());
-            vin::check_for_valid_value(dy, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double dy=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(dy, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::system_dimensions[1]=dy;
             return true;
          }
          //--------------------------------------------------------------------
          test="system-size-z";
          if(word==test){
-            double dz=atof(value.c_str());
-            vin::check_for_valid_value(dz, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double dz=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(dz, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::system_dimensions[2]=dz;
             return true;
          }
          //--------------------------------------------------------------------
          test="particle-size";
          if(word==test){
-            double psize=atof(value.c_str());
-            vin::check_for_valid_value(psize, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double psize=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(psize, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::particle_scale=psize;
             return true;
          }
          //--------------------------------------------------------------------
          test="particle-spacing";
          if(word==test){
-            double pspacing=atof(value.c_str());
-            vin::check_for_valid_value(pspacing, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
+            double pspacing=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(pspacing, word, line, prefix, unit, "length", 0.1, 1.0e7,"input","0.1 Angstroms - 1 millimetre");
             cs::particle_spacing=pspacing;
             return true;
          }
          //--------------------------------------------------------------------
          test="particle-shape-factor-x";
          if(word==test){
-            double sfx=atof(value.c_str());
-            vin::check_for_valid_value(sfx, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
+            double sfx=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(sfx, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
             cs::particle_shape_factor_x=sfx;
             return true;
          }
          //--------------------------------------------------------------------
          test="particle-shape-factor-y";
          if(word==test){
-            double sfy=atof(value.c_str());
-            vin::check_for_valid_value(sfy, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
+            double sfy=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(sfy, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
             cs::particle_shape_factor_y=sfy;
             return true;
          }
          //--------------------------------------------------------------------
          test="particle-shape-factor-z";
          if(word==test){
-            double sfz=atof(value.c_str());
-            vin::check_for_valid_value(sfz, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
+            double sfz=vin::str_to_double(value, word, line, prefix, "input");
+            vin::check_for_valid_positive_value(sfz, word, line, prefix, unit, "none", 0.001, 2.0,"input","0.001 - 2.0");
             cs::particle_shape_factor_z=sfz;
             return true;
          }

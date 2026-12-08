@@ -53,6 +53,8 @@ namespace internal{
         zlog << zTs() << "Parsing material file for parameters." << std::endl;
 
         int line_counter=0;
+        int max_super_index = 0;      // largest material index used in the file
+        int max_super_index_line = 0; // line on which it is first used
         // Loop over all lines and pass keyword to matching function
         while (! inputfile.eof() ){
             line_counter++;
@@ -124,6 +126,10 @@ namespace internal{
                     // check for valid index
                     super_index = atoi(index.c_str());
                     if((super_index>=1) && (super_index<mp::max_materials+1)){
+                        if(super_index > max_super_index){
+                           max_super_index = super_index;
+                           max_super_index_line = line_counter;
+                        }
                         break;
                     }
                     else{
@@ -226,6 +232,14 @@ namespace internal{
                     err::vexit();
                 }
             }
+        }
+
+        // every material index used must be one of the declared materials
+        if(max_super_index > mp::num_materials){
+           std::ostringstream message;
+           message << "Error: material[" << max_super_index << "] on line " << max_super_index_line << " of material file " << matfile
+                   << " is beyond the number of materials, material:num-materials = " << mp::num_materials << ".";
+           err::fatal(message.str());
         }
 
         // resize global material array
