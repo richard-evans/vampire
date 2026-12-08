@@ -12,6 +12,7 @@
 
 // C++ standard library headers
 #include "constants.hpp"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -28,6 +29,7 @@
 #include "sim.hpp"
 #include "vio.hpp"
 #include "atoms.hpp"
+#include "material.hpp"
 #include "program.hpp"
 
 // sw module headers
@@ -103,6 +105,17 @@ namespace spinwaves {
 
         // Determine the mask for calculations of SW spectrum for specific materials
         void calculate_material_mask(){
+
+            // spectra with no spinwaves[n]:material line include all materials
+            for (int spec = 0; spec < internal::nspec; spec++){
+                if (std::find(internal::mat_in_spec.begin(), internal::mat_in_spec.end(), spec) == internal::mat_in_spec.end()){
+                    zlog << zTs() << "Spinwaves: no materials given for spectrum " << spec+1 << ", using all materials" << std::endl;
+                    for (int m = 0; m < mp::num_materials; m++){
+                        internal::mat.push_back(m);
+                        internal::mat_in_spec.push_back(spec);
+                    }
+                }
+            }
 
             #ifdef MPICF
 

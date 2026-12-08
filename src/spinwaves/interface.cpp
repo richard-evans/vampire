@@ -207,7 +207,6 @@ namespace spinwaves{
                   while (std::getline(iss, token, ',')){
                      //uint64_t tt = std::stoi(token);
 
-                     std::cout << i << " " << std::stoi(token)-1 << std::endl;
                      internal::mat.push_back(std::stoi(token)-1);
                      internal::mat_in_spec.push_back(i);
                   }

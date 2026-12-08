@@ -81,10 +81,12 @@ namespace spinwaves {
                     //index = j1;
                 }
                 }
-                // normlise each value
-                for (int j1 = 0; j1 < internal::nt; j1++){
-                os[j1][real] /= largest;
-            }
+                // normlise each value (an all-zero spectrum is left as zero)
+                if (largest > 0.0){
+                    for (int j1 = 0; j1 < internal::nt; j1++){
+                        os[j1][real] /= largest;
+                    }
+                }
 
             largest = std::abs(os[0][imag]);
 
@@ -95,10 +97,12 @@ namespace spinwaves {
                     //index = j1;
                 }
                 }
-                // normlise each value
-                for (int j1 = 0; j1 < internal::nt; j1++){
-                os[j1][imag] /= largest;
-            }
+                // normlise each value (an all-zero spectrum is left as zero)
+                if (largest > 0.0){
+                    for (int j1 = 0; j1 < internal::nt; j1++){
+                        os[j1][imag] /= largest;
+                    }
+                }
 
 
         }
