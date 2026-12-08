@@ -47,19 +47,6 @@ namespace internal{
       ){
 
          #ifdef MPICF
-         // print informative message to user
-         std::cout << "Transferring atomistic data for parallel dipole initialisation " << std::flush;
-         zlog << zTs() << "Transferring atomistic data for parallel dipole initialisation" << std::endl;
-
-         // wait for all processes to reach here
-         vmpi::barrier();
-         //std::cerr << "Rank " << vmpi::my_rank << " is here" << std::endl;
-
-         // instantiate timer
-         vutil::vtimer_t timer;
-
-         // start timer
-         timer.start();
 
          //---------------------------------------------------
          // Determine cells I require on local processor
@@ -113,6 +100,61 @@ namespace internal{
          for(int cell = 0; cell < num_cells; cell++){
             if( i_need_this_cell[cell] ) list_of_cells_i_need.push_back( cell );
          }
+
+         #else
+
+            // all atoms are local, so every cell with atoms is needed
+            std::vector<int> list_of_cells_i_need(0);
+            for(int cell=0; cell<num_cells; cell++){
+               if(global_atoms_in_cell_count[cell] > 0) list_of_cells_i_need.push_back(cell);
+            }
+
+         #endif
+
+         // collect the atoms of these cells from all processes
+         gather_atomistic_cell_data(num_cells, num_local_cells, num_atoms_in_cell, list_of_local_cells, global_atoms_in_cell_count,
+                                    index_atoms_array, atoms_coords_x, atoms_coords_y, atoms_coords_z, atoms_moments,
+                                    list_of_cells_i_need, list_of_cells_with_atoms, atoms_in_cells_array);
+
+         return;
+
+      }
+
+      //-------------------------------------------------------------------------
+      // Function to collect the positions and moments of the atoms in a list of
+      // cells, from all processors, onto this one
+      //-------------------------------------------------------------------------
+      void gather_atomistic_cell_data(
+         const int num_cells,
+         const int num_local_cells,
+         const std::vector<int>& num_atoms_in_cell,                   // number of atoms in each cell (local CPU)
+         const std::vector<int>& list_of_local_cells,                 // numerical list of cells containing atoms on local processor
+         const std::vector<int>& global_atoms_in_cell_count,          // number of atoms in each cell (all CPUs)
+         const std::vector < std::vector <int> >& index_atoms_array,  // 2D array of [cells][atomID]
+         const std::vector<double>& atoms_coords_x,                   // input arrays of atom coordinates
+         const std::vector<double>& atoms_coords_y,                   //
+         const std::vector<double>& atoms_coords_z,                   //
+         const std::vector<double>& atoms_moments,                    // input array of atom moments (Bohr magnetons)
+         const std::vector<int>& list_of_cells_i_need,                // cells (with atoms) whose atoms this process needs, in increasing order
+         std::vector<int>& list_of_cells_with_atoms,                  // list of cells to access atoms
+         std::vector< std::vector<double> >& atoms_in_cells_array     // output array of positions and moments of atoms in cells
+      ){
+
+         #ifdef MPICF
+         // print informative message to user
+         std::cout << "Transferring atomistic data for parallel dipole initialisation " << std::flush;
+         zlog << zTs() << "Transferring atomistic data for parallel dipole initialisation" << std::endl;
+
+         // wait for all processes to reach here
+         vmpi::barrier();
+         //std::cerr << "Rank " << vmpi::my_rank << " is here" << std::endl;
+
+         // instantiate timer
+         vutil::vtimer_t timer;
+
+         // start timer
+         timer.start();
+
 
          //vmpi::barrier();
          //std::cerr << "Rank " << vmpi::my_rank << " is starting to accumulate" << std::endl;
@@ -872,22 +914,20 @@ namespace internal{
 
          #else
 
-            // loop over all cell identifying all cells with atoms
-            for(int cell=0; cell<num_cells; cell++){
-               if(global_atoms_in_cell_count[cell] > 0){
-                  // add cell with > 0 atoms to list
-                  list_of_cells_with_atoms.push_back(cell);
-                  atoms_in_cells_array.push_back(std::vector<double>());
-                  const int last_cell_index = atoms_in_cells_array.size()-1;
-                  atoms_in_cells_array[last_cell_index].reserve(4*global_atoms_in_cell_count[cell]);
-                  // loop over all atoms in cell and add to condensed list
-                  for(int atom_index = 0; atom_index < global_atoms_in_cell_count[cell]; atom_index++){
-                     const int atom = index_atoms_array[cell][atom_index];
-                     atoms_in_cells_array[last_cell_index].push_back(atoms_coords_x[atom]);
-                     atoms_in_cells_array[last_cell_index].push_back(atoms_coords_y[atom]);
-                     atoms_in_cells_array[last_cell_index].push_back(atoms_coords_z[atom]);
-                     atoms_in_cells_array[last_cell_index].push_back(atoms_moments [atom]);
-                  }
+            // all atoms are local: copy the needed cells
+            for(size_t i = 0; i < list_of_cells_i_need.size(); i++){
+               const int cell = list_of_cells_i_need[i];
+               list_of_cells_with_atoms.push_back(cell);
+               atoms_in_cells_array.push_back(std::vector<double>());
+               const int last_cell_index = atoms_in_cells_array.size()-1;
+               atoms_in_cells_array[last_cell_index].reserve(4*global_atoms_in_cell_count[cell]);
+               // loop over all atoms in cell and add to condensed list
+               for(int atom_index = 0; atom_index < global_atoms_in_cell_count[cell]; atom_index++){
+                  const int atom = index_atoms_array[cell][atom_index];
+                  atoms_in_cells_array[last_cell_index].push_back(atoms_coords_x[atom]);
+                  atoms_in_cells_array[last_cell_index].push_back(atoms_coords_y[atom]);
+                  atoms_in_cells_array[last_cell_index].push_back(atoms_coords_z[atom]);
+                  atoms_in_cells_array[last_cell_index].push_back(atoms_moments [atom]);
                }
             }
 

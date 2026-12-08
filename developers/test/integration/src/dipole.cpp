@@ -260,3 +260,77 @@ bool dipole_fft_test(const std::string dir, const std::string reference, const s
    }
 
 }
+
+//------------------------------------------------------------------------------
+// Test the cell fields of the macrocell fft dipole solver against a reference
+// from an independent calculation of the same model, for a system with periodic
+// boundaries (dipole/fft-periodic):
+//
+//    input                      (writes dipole-field.txt)
+//    reference-dipole-field.txt (cell id, Bx, By, Bz of the cells with atoms)
+//
+// The relative rms difference of the cell fields must be below tol. A build
+// without FFTW must refuse the solver with a message.
+//------------------------------------------------------------------------------
+bool dipole_fft_reference_test(const std::string dir, double tol, const std::string executable){
+
+   // get root directory
+   std::string path = std::filesystem::current_path();
+
+   // fixed-width output for prettiness
+   std::stringstream test_name;
+   test_name << "Testing periodic fft dipole solver for " << dir;
+   std::cout << std::setw(60) << std::left << test_name.str() << " : " << std::flush;
+
+   // change directory
+   if( !vt::chdir(path+"/data/"+dir) ) return false;
+   cleanup();
+
+   dipole_fields_t fft;
+   std::string error;
+   bool without_fftw = false;
+   // (error messages go to the log file, so the terminal output is discarded)
+   if(vt::system(executable + " 2>/dev/null") != 0){
+      if(log_contains("requires a build with FFTW")) without_fftw = true;
+      else error = "error running vampire";
+   }
+   else if(!read_dipole_fields(fft)) error = "missing dipole field output";
+   cleanup();
+
+   // reference fields of the cells with atoms, in cell order
+   std::vector<std::array<double,3>> reference;
+   std::ifstream reference_file("reference-dipole-field.txt");
+   std::string line;
+   while(std::getline(reference_file, line)){
+      if(line.empty() || line[0] == '#') continue;
+      std::stringstream data(line);
+      int id;
+      std::array<double,3> b;
+      if(data >> id >> b[0] >> b[1] >> b[2]) reference.push_back(b);
+   }
+
+   // return to parent directory
+   if( !vt::chdir(path) ) return false;
+
+   if(error.empty() && without_fftw){
+      std::cout << "OK (build without FFTW: solver refused)" << std::endl;
+      return true;
+   }
+   if(error.empty() && reference.empty()) error = "missing reference-dipole-field.txt";
+   if(error.empty() && fft.cell_field.size() != reference.size()) error = "different number of cells";
+   if(!error.empty()){
+      std::cout << "FAIL | " << error << std::endl;
+      return false;
+   }
+
+   const double field_error = relative_rms_difference(fft.cell_field, reference);
+   if(field_error < tol){
+      std::cout << "OK" << std::endl;
+      return true;
+   }
+   else{
+      std::cout << "FAIL | relative rms cell field difference from reference " << field_error << std::endl;
+      return false;
+   }
+
+}

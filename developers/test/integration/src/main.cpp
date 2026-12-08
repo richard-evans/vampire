@@ -232,11 +232,16 @@ int main(int argc, char* argv[]){
       // round-off (measured 2026-12-03: 1.1e-15 for 2016 atoms, energies equal), or in a build without FFTW
       // refused with a message
       if( !dipole_fft_test("dipole/fft", "atomistic", "atomistic-fft", 1.0e-10, exe ) ) fail += 1;
-      // macrocell FFT solver against the macrocell solver (the same point dipole sum, done directly) for a cube of
-      // 4 x 4 x 4 cells, each of 4 x 4 x 4 atoms, so that the cell centres of mass lie on the regular cell grid,
-      // with a domain wall: equal to round-off (measured 2026-12-08: 4.4e-15, energies to 7e-16), or in a build
-      // without FFTW refused with a message
-      if( !dipole_fft_test("dipole/fft-macrocell", "macrocell", "fft", 1.0e-10, exe ) ) fail += 1;
+      // macrocell FFT solver against the tensor solver for a cube of 4 x 4 x 4 cells, each of 4 x 4 x 4 atoms, so
+      // that the cell centres of mass lie on the regular cell grid (where the two are the same model: exact tensors
+      // within the cutoff, point dipoles beyond), with a domain wall: equal to round-off (measured 2026-12-08:
+      // 1.2e-15, energies equal), or in a build without FFTW refused with a message
+      if( !dipole_fft_test("dipole/fft-macrocell", "tensor", "fft", 1.0e-10, exe ) ) fail += 1;
+      // macrocell FFT solver with periodic boundaries along x and y (even numbers of cells, so pairs at half the
+      // period take the mean of the two images) against an independent calculation of the same model from the spins
+      // written with 6 figures (measured 2026-12-08: 8.7e-8; an extra empty cell in the period gave 0.27, one-sided half
+      // period images 0.063)
+      if( !dipole_fft_reference_test("dipole/fft-periodic", 1.0e-5, exe ) ) fail += 1;
 
       // Monte Carlo equilibration test
       if( !final_value_test("montecarlo/equilibrium", 1.0, 1.0e-4, exe ) ) fail += 1;

@@ -167,7 +167,9 @@ namespace dipole{
          case dipole::internal::fft:
             std::cout     << "Initialising dipole field calculation using FFT solver" << std::endl;
             zlog << zTs() << "Initialising dipole field calculation using FFT solver" << std::endl;
-            dipole::internal::initialize_fft_solver();
+            dipole::internal::initialize_fft_solver(dipole::internal::cells_num_local_cells, dipole::internal::cells_local_cell_array,
+                                                    dipole::internal::cells_num_atoms_in_cell, cells_num_atoms_in_cell_global, cells_index_atoms_array,
+                                                    atom_coords_x, atom_coords_y, atom_coords_z);
             break;
 
         case dipole::internal::atomisticfft:

@@ -1,7 +1,7 @@
 #------------------------------------------
 # Dipole field of a cube of 4 x 4 x 4 cells,
 # each of 4 x 4 x 4 atoms, with a domain
-# wall, with the macrocell solver
+# wall, with the tensor solver
 #------------------------------------------
 create:crystal-structure = sc
 dimensions:unit-cell-size = 2.5 !A
@@ -10,7 +10,7 @@ dimensions:system-size-y = 3.9 !nm
 dimensions:system-size-z = 3.9 !nm
 material:file = Fe.mat
 cells:macro-cell-size = 1.0 !nm
-dipole:solver = macrocell
+dipole:solver = tensor
 dipole:output-atomistic-dipole-field
 #------------------------------------------
 # fields are calculated and written once

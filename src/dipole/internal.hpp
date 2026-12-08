@@ -177,7 +177,14 @@ namespace dipole{
 
       extern void update_field_fft();
       void copy_cell_fields_to_atoms();
-      void initialize_fft_solver();
+      void initialize_fft_solver(const int num_local_cells,
+                                 const std::vector<int>& local_cell_array,
+                                 const std::vector<int>& num_atoms_in_cell,
+                                 const std::vector<int>& num_atoms_in_cell_global,
+                                 const std::vector < std::vector <int> >& index_atoms_array,
+                                 const std::vector<double>& atom_coords_x,
+                                 const std::vector<double>& atom_coords_y,
+                                 const std::vector<double>& atom_coords_z);
       void finalize_fft_solver();
 
       //-------------------------------------------------------------------------
@@ -409,6 +416,20 @@ namespace dipole{
                                           std::vector<int>& list_of_cells_with_atoms,                  // list of cells to access atoms
                                           std::vector< std::vector<double> >& atoms_in_cells_array     // output array of positions and moments of atoms in cells
                                          );
+      void gather_atomistic_cell_data(const int num_cells,
+                                      const int num_local_cells,
+                                      const std::vector<int>& num_atoms_in_cell,                   // number of atoms in each cell (local CPU)
+                                      const std::vector<int>& list_of_local_cells,                 // numerical list of cells containing atoms on local processor
+                                      const std::vector<int>& global_atoms_in_cell_count,          // number of atoms in each cell (all CPUs)
+                                      const std::vector < std::vector <int> >& index_atoms_array,  // 2D array of [cells][atomID]
+                                      const std::vector<double>& atoms_coords_x,                   // input arrays of atom coordinates
+                                      const std::vector<double>& atoms_coords_y,                   //
+                                      const std::vector<double>& atoms_coords_z,                   //
+                                      const std::vector<double>& atoms_moments,                    // input array of atom moments (Bohr magnetons)
+                                      const std::vector<int>& list_of_cells_i_need,                // cells (with atoms) needed on this process, in increasing order
+                                      std::vector<int>& list_of_cells_with_atoms,                  // output list of the cells in atoms_in_cells_array
+                                      std::vector< std::vector<double> >& atoms_in_cells_array     // output array of positions and moments of atoms in cells
+                                     );
 
       /*--------------------------------------------------------*/
       /*Function to send cells field to be output in cfg file   */
