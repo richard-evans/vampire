@@ -8,7 +8,10 @@
 //------------------------------------------------------------------------------
 
 // C++ standard library headers
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <sstream>
 
 // Vampire headers
 #include "errors.hpp"
@@ -93,13 +96,31 @@ namespace hamr{
       hamr::internal::laser_sigma_x = hamr::internal::fwhm_x * one_over_sqrt;
       hamr::internal::laser_sigma_y = hamr::internal::fwhm_y * one_over_sqrt;
 
-      // Calculate max number of allowed tracks and bits-per-track in the system
+      // Calculate max number of allowed tracks and bits-per-track in the system. Bits and tracks must end at least
+      // 1 Angstrom before the system edge, so a system exactly n bits long holds n-1 bits.
       hamr::internal::num_tracks = int(floor((hamr::internal::system_dimensions_y - 1.0 - 2.0*hamr::internal::track_padding)/(hamr::internal::track_size)));
       hamr::internal::bits_per_track = int(floor((hamr::internal::system_dimensions_x - 1.0)/hamr::internal::bit_size));
 
+      // Stop if not even one bit or track fits in the system
+      if(hamr::internal::bits_per_track < 1){
+         std::ostringstream message;
+         message << "Error - no whole bit fits along x: hamr:bit-size = " << hamr::internal::bit_size*0.1 << " nm needs a system size in x "
+                 << "of at least " << (hamr::internal::bit_size + 1.0)*0.1 << " nm (bit size + 0.1 nm), but it is "
+                 << hamr::internal::system_dimensions_x*0.1 << " nm.";
+         err::fatal(message.str());
+      }
+      if(hamr::internal::num_tracks < 1){
+         std::ostringstream message;
+         message << "Error - no whole track fits along y: hamr:track-size = " << hamr::internal::track_size*0.1 << " nm with "
+                 << "hamr:track-padding = " << hamr::internal::track_padding*0.1 << " nm needs a system size in y of at least "
+                 << (hamr::internal::track_size + 2.0*hamr::internal::track_padding + 1.0)*0.1 << " nm (track size + 2 x padding + 0.1 nm), "
+                 << "but it is " << hamr::internal::system_dimensions_y*0.1 << " nm.";
+         err::fatal(message.str());
+      }
+
       // If number of tracks determined by the requested number of bits is less than the maximum number of tracks allowed,
-      // update the number of tracks to be written
-      const int num_tracks_try = int(round(1.0*hamr::internal::num_bits/(1.0*hamr::internal::bits_per_track)));
+      // update the number of tracks to be written (at least one)
+      const int num_tracks_try = std::max(1, int(round(1.0*hamr::internal::num_bits/(1.0*hamr::internal::bits_per_track))));
       if(num_tracks_try < hamr::internal::num_tracks){
          std::cout << "Warning: Reducing number of track(s) from " << hamr::internal::num_tracks << " to " << num_tracks_try << std::endl;
          zlog << zTs() << "Warning: Reducing number of track(s) from " << hamr::internal::num_tracks << " to " << num_tracks_try << std::endl;
