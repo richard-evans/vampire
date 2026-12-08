@@ -14,6 +14,7 @@
 #define MONTECARLO_H_
 
 // C++ standard library headers
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -91,6 +92,13 @@ namespace montecarlo{
    // Function to perform monte carlo preconditioning
    //---------------------------------------------------------------------------
    void monte_carlo_preconditioning();
+
+   //---------------------------------------------------------------------------
+   // Functions to save and load the adaptive state of the Monte Carlo moves
+   // (trial width of the adaptive move) in a checkpoint file
+   //---------------------------------------------------------------------------
+   void save_checkpoint(std::ostream& chkfile);
+   void load_checkpoint(std::istream& chkfile, const bool continue_simulation);
 
 
    enum algorithm_t { adaptive, spin_flip, uniform, angle, hinzke_nowak };

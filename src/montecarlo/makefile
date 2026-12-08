@@ -4,6 +4,7 @@
 
 # List module object filenames
 montecarlo_objects =\
+checkpoint.o \
 data.o \
 initialize.o \
 interface.o \

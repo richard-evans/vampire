@@ -263,6 +263,7 @@ int main(int argc, char* argv[]){
       // Checkpoint tests: a run saved part way and continued must match an uninterrupted run exactly
       if( !checkpoint_test("checkpoint/llg-heun", exe ) ) fail += 1;
       if( !checkpoint_test("checkpoint/monte-carlo", exe ) ) fail += 1;
+      if( !checkpoint_test("checkpoint/monte-carlo-adaptive", exe ) ) fail += 1; // trial width of the adaptive move saved
       if( !checkpoint_test("checkpoint/llg-heun-xoshiro", exe ) ) fail += 1;
       if( !checkpoint_test("checkpoint/monte-carlo-xoshiro", exe ) ) fail += 1;
       if( !checkpoint_test("checkpoint/llg-heun-philox", exe ) ) fail += 1;

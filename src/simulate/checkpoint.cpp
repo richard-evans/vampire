@@ -271,6 +271,9 @@ void save_checkpoint(){
    chkfile.write(reinterpret_cast<const char*>(&vmpi::min_dimensions[0]),sizeof(double)*3);
    chkfile.write(reinterpret_cast<const char*>(&vmpi::max_dimensions[0]),sizeof(double)*3);
 
+   // adaptive state of the Monte Carlo moves (marked, so that older files without it can be read)
+   montecarlo::save_checkpoint(chkfile);
+
    // HAMR simulation: state of the head
    if(program::program == program::program_t::hamr_simulation) hamr::save_checkpoint(chkfile);
 
@@ -426,6 +429,9 @@ void load_checkpoint(){
    #ifdef MPICF
       MPI_Allreduce(MPI_IN_PLACE, &same, 1, MPI_C_BOOL, MPI_LAND, MPI_COMM_WORLD);
    #endif
+
+   // adaptive state of the Monte Carlo moves (not in older files)
+   if(decomposition_stored) montecarlo::load_checkpoint(chkfile, sim::load_checkpoint_continue_flag);
 
    // HAMR simulation: state of the head (needed only to continue)
    if(program::program == program::program_t::hamr_simulation && sim::load_checkpoint_continue_flag) hamr::load_checkpoint(chkfile);
