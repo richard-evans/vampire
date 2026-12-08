@@ -17,7 +17,8 @@
 #    input, *.mat, [*.ucf, ...]   inputs, copied into a temporary directory
 #    expected-serial.dat          golden output (comment lines stripped)
 #    expected-mpi-np<N>.dat       golden output for vampire-parallel-test on N processes
-#    tolerance                    optional, "rel <r> abs <a>" (default rel 1e-12 abs 1e-14)
+#    tolerance                    optional, any of "rel <r> col <c> abs <a>" (default rel 1e-12 col 1e-14 abs 0):
+#                                 |obtained - expected| <= abs + rel*|expected| + col*max|column| (see compare.py)
 #    files                        optional, other output files to compare, one per line (glob patterns
 #                                 allowed); their golden files are expected-serial.<file> and
 #                                 expected-mpi-np<N>.<file>. Binary files are compared byte for byte.
@@ -231,7 +232,7 @@ for name in $pattern; do
          cmp -s "$expected" "$dir/$obtained.obtained" || result="$result $obtained: files differ;"
       else
          tolerance=""
-         [ -f "$name/tolerance" ] && tolerance="$(awk '{for(i=1;i<NF;i++){if($i=="rel")r=$(i+1);if($i=="abs")a=$(i+1)}} END{print r, a}' "$name/tolerance")"
+         [ -f "$name/tolerance" ] && tolerance="$(cat "$name/tolerance")"
          diffs="$(python3 -I "$here/compare.py" "$expected" "$dir/$obtained.obtained" $tolerance)" || result="$result $obtained: ${diffs:-compare failed};"
       fi
    done

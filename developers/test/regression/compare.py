@@ -12,11 +12,19 @@
 #
 # Numeric comparison of two vampire output files for the regression tests.
 #
-# Usage: compare.py <expected> <obtained> [rel] [abs]
+# Usage: compare.py <expected> <obtained> [rel <r>] [col <c>] [abs <a>]
 #
 # Files are compared line by line and field by field. Numeric fields pass if
-# |obtained - expected| <= abs + rel*|expected|, other fields must be equal.
-# Lines starting with # are ignored. Exit code 0 on pass, 1 on fail.
+#
+#    |obtained - expected| <= abs + rel*|expected| + col*max|column|
+#
+# where max|column| is the largest |value| of that column in the expected file.
+# The col term lets values that pass through zero differ by round-off on the
+# scale of their column, whatever the units: energies in joules (~1e-20) are
+# held to the same relative standard as magnetisations. abs is an absolute
+# floor, 0 by default. Defaults: rel 1e-12, col 1e-14, abs 0.
+# Other fields must be equal. Lines starting with # are ignored.
+# Exit code 0 on pass, 1 on fail, 2 on bad arguments.
 #
 import math
 import sys
@@ -31,20 +39,40 @@ def to_float(s):
    except ValueError:
       return None
 
+def usage():
+   print("Usage: compare.py <expected> <obtained> [rel <r>] [col <c>] [abs <a>]")
+   return 2
+
 def main():
 
-   if len(sys.argv) not in (3, 5):
-      print("Usage: compare.py <expected> <obtained> [rel] [abs]")
-      return 2
+   if len(sys.argv) < 3 or len(sys.argv) % 2 == 0:
+      return usage()
+
+   tolerance = {"rel": 1.0e-12, "col": 1.0e-14, "abs": 0.0}
+   for i in range(3, len(sys.argv), 2):
+      key = sys.argv[i]
+      value = to_float(sys.argv[i+1])
+      if key not in tolerance or value is None or not value >= 0.0:
+         return usage()
+      tolerance[key] = value
+   rel = tolerance["rel"]
+   col_scale = tolerance["col"]
+   tol = tolerance["abs"]
 
    expected = data_lines(sys.argv[1])
    obtained = data_lines(sys.argv[2])
-   rel = float(sys.argv[3]) if len(sys.argv) == 5 else 1.0e-12
-   tol = float(sys.argv[4]) if len(sys.argv) == 5 else 1.0e-14
 
    if len(expected) != len(obtained):
       print("different number of lines: expected {}, obtained {}".format(len(expected), len(obtained)))
       return 1
+
+   # largest finite |value| of each column in the expected file
+   col_max = {}
+   for e_fields in expected:
+      for col, e in enumerate(e_fields, start=1):
+         ev = to_float(e)
+         if ev is not None and math.isfinite(ev):
+            col_max[col] = max(col_max.get(col, 0.0), abs(ev))
 
    # report the worst field and the number of failing fields
    num_fail = 0
@@ -68,7 +96,7 @@ def main():
                if worst is None or worst[0] != float("inf"): worst = (float("inf"), line, col, e, o)
             continue
          diff = abs(ov - ev)
-         bound = tol + rel*abs(ev)
+         bound = tol + rel*abs(ev) + col_scale*col_max.get(col, 0.0)
          if diff > bound:
             excess = diff/bound if bound > 0.0 else float("inf")
             num_fail += 1

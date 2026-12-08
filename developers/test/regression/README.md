@@ -32,13 +32,16 @@ Each case is a directory `cases/<module>/<case>/` containing:
 | `input`, `*.mat`, ... | inputs, copied to a temporary directory for the run |
 | `expected-serial.dat` | golden `output` file from `vampire-serial-test` (comment lines removed) |
 | `expected-mpi-np<N>.dat` | golden `output` file from `vampire-parallel-test` on N processes |
-| `tolerance` | optional, `rel <r> abs <a>`; the default is `rel 1e-12 abs 1e-14` |
+| `tolerance` | optional, any of `rel <r> col <c> abs <a>`; the default is `rel 1e-12 col 1e-14 abs 0` |
 | `files` | optional, other output files to compare, one per line (glob patterns allowed, as serial and MPI runs can write different files), with goldens `expected-serial.<file>` and `expected-mpi-np<N>.<file>`; binary files are compared byte for byte |
 | `expected-error` | for input that must be rejected: vampire must fail and its terminal output must contain each line of this file; runs in every mode |
 
 Each run is stopped after `TIME_LIMIT` seconds (default 300), so a hang counts as a failure. A missing `output` file (some programs never write one) is compared as an empty file.
 A case runs only in the modes for which it has a golden file. Numeric fields pass if
-`|obtained - expected| <= abs + rel*|expected|`.
+`|obtained - expected| <= abs + rel*|expected| + col*max|column|`, where `max|column|` is the largest `|value|` of
+that column in the golden file. The column term scales the round-off allowed for values near zero to the size of
+the column, so columns in small units (energies in J, ~1e-20) are checked as tightly as magnetisations; a fixed
+absolute floor would pass any change to them.
 
 ## Adding a case
 
