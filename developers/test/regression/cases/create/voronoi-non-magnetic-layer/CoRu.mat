@@ -1,0 +1,14 @@
+material:num-materials=2
+material[1]:material-name=Co
+material[1]:damping-constant=0.1
+material[1]:exchange-matrix[1]=5.0e-21
+material[1]:atomic-spin-moment=1.7 !muB
+material[1]:uniaxial-anisotropy-constant=1.0e-23
+material[1]:minimum-height=0.0
+material[1]:maximum-height=0.5
+material[2]:material-name=Ru
+material[2]:damping-constant=0.1
+material[2]:atomic-spin-moment=1.0 !muB
+material[2]:non-magnetic=remove
+material[2]:minimum-height=0.5
+material[2]:maximum-height=1.0

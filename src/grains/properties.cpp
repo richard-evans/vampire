@@ -15,6 +15,7 @@
 
 #include "atoms.hpp"
 #include "constants.hpp"
+#include "create.hpp"
 #include "grains.hpp"
 #include "material.hpp"
 #include "errors.hpp"
@@ -125,6 +126,32 @@ namespace grains{
 
             // set atom grain ID to new grain number
             atoms::grain_array[atom] = new_grain_number;
+         }
+
+         //---------------------------------------------------------------------------
+         // Renumber the removed non-magnetic atoms in the same way, so that they
+         // have the number of the magnetic atoms of the same grain. Grains with
+         // only non-magnetic atoms are numbered after the magnetic grains (they
+         // are not counted in grains::num_grains)
+         //---------------------------------------------------------------------------
+         std::vector<int> nm_atoms_per_grain(grains::num_grains, 0);
+         for(size_t atom = 0; atom < cs::non_magnetic_atoms_array.size(); atom++){
+            const int grain = cs::non_magnetic_atoms_array[atom].grain;
+            if(grain >= 0 && grain < grains::num_grains) nm_atoms_per_grain[grain]++;
+         }
+         #ifdef MPICF
+            MPI_Allreduce(MPI_IN_PLACE, nm_atoms_per_grain.data(), grains::num_grains, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+         #endif
+         int next_grain_number = old_grain_numbers.size();
+         for(int grain = 0; grain < grains::num_grains; grain++){
+            if(atoms_per_grain[grain] == 0 && nm_atoms_per_grain[grain] > 0){
+               new_grain_numbers[grain] = next_grain_number;
+               next_grain_number++;
+            }
+         }
+         for(size_t atom = 0; atom < cs::non_magnetic_atoms_array.size(); atom++){
+            const int grain = cs::non_magnetic_atoms_array[atom].grain;
+            if(grain >= 0 && grain < grains::num_grains) cs::non_magnetic_atoms_array[atom].grain = new_grain_numbers[grain];
          }
 
          // Remap per-grain orientation through the same old->new compaction

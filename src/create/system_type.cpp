@@ -81,8 +81,9 @@ int create_system_type(std::vector<cs::catom_t> & catom_array){
          if(mp::material[atom.material].fill) atom.include = true;
       }
 
-      // Delete unneeded atoms from layers for CSG operations
-      internal::clear_atoms(catom_array);
+      // Delete unneeded atoms from layers for CSG operations; non-magnetic atoms to be removed
+      // are kept until the shapes are cut, so that they are cut to the shapes and get their grain
+      internal::clear_atoms(catom_array, false);
 
    }
 
@@ -144,8 +145,8 @@ int create_system_type(std::vector<cs::catom_t> & catom_array){
    // call dilution function
    dilute(catom_array);
 
-   // Delete unneeded atoms
-   create::internal::clear_atoms(catom_array);
+   // Delete unneeded atoms and move non-magnetic atoms to be removed to the non-magnetic atom list
+   create::internal::clear_atoms(catom_array, true);
 
    // Calculate final atomic composition
    create::internal::calculate_atomic_composition(catom_array);
@@ -224,7 +225,13 @@ int pop_template_2D(int** template_array_2D,int cs_num_atoms,int** cs_coord_arra
 */
 namespace internal{
 
-void clear_atoms(std::vector<cs::catom_t> & catom_array){
+//------------------------------------------------------------------------------
+// Function to delete the atoms that are not included. With remove_non_magnetic,
+// included atoms of non-magnetic materials to be removed (non-magnetic = remove)
+// are also deleted and saved to the list of non-magnetic atoms; this must be done
+// only once, after the shapes are cut and the grains assigned
+//------------------------------------------------------------------------------
+void clear_atoms(std::vector<cs::catom_t> & catom_array, const bool remove_non_magnetic){
 
    // check calling of routine if error checking is activated
    if(err::check==true){std::cout << "cs::clear_atoms has been called" << std::endl;}
@@ -233,9 +240,8 @@ void clear_atoms(std::vector<cs::catom_t> & catom_array){
    const int num_atoms=catom_array.size();
    int num_included=0;
    for(int a=0;a<num_atoms;a++){
-      if(catom_array[a].include == true && mp::material[catom_array[a].material].non_magnetic != 1){
-         num_included++;
-      }
+      const bool removed_non_magnetic = remove_non_magnetic && mp::material[catom_array[a].material].non_magnetic == 1;
+      if(catom_array[a].include == true && !removed_non_magnetic) num_included++;
    }
 
    // Get total number of atoms contributing to the body volume, i.e. all the atoms generated within the body shape,
@@ -256,29 +262,32 @@ void clear_atoms(std::vector<cs::catom_t> & catom_array){
       // resize original array to new number of atoms
       catom_array.resize(num_included);
       int atom=0;
-      // loop over all existing atoms
+      // loop over all existing atoms (read from the copy: the original array is now shorter)
       for(int a=0;a<num_atoms;a++){
-         // if atom is to be included and is non-magnetic copy to new array
-         if(catom_array[a].include==true && mp::material[catom_array[a].material].non_magnetic != 1 ){
-            catom_array[atom]=tmp_catom_array[a];
+         const cs::catom_t& old_atom = tmp_catom_array[a];
+         if(old_atom.include == false) continue;
+         const bool removed_non_magnetic = remove_non_magnetic && mp::material[old_atom.material].non_magnetic == 1;
+         // if atom is to be included and is not removed copy to new array
+         if(!removed_non_magnetic){
+            catom_array[atom]=old_atom;
             atom++;
          }
          // if atom is part of a non-magnetic material to be removed then save to nm array
-         else if(catom_array[a].include == true && mp::material[catom_array[a].material].non_magnetic == 1){
+         else{
             cs::nm_atom_t tmp;
-            tmp.x = catom_array[a].x;
-            tmp.y = catom_array[a].y;
-            tmp.z = catom_array[a].z;
-            tmp.mat = catom_array[a].material;
-            tmp.cat = catom_array[atom].lh_category;
-            tmp.grain = tmp_catom_array[a].grain;
+            tmp.x = old_atom.x;
+            tmp.y = old_atom.y;
+            tmp.z = old_atom.z;
+            tmp.mat = old_atom.material;
+            tmp.cat = old_atom.lh_category;
+            tmp.grain = old_atom.grain;
             // save atom to non-magnet array
             cs::non_magnetic_atoms_array.push_back(tmp);
          }
       }
       tmp_catom_array.resize(0);
 
-      zlog << zTs() << "Removed " << cs::non_magnetic_atoms_array.size() << " non-magnetic atoms from system" << std::endl;
+      if(remove_non_magnetic) zlog << zTs() << "Removed " << cs::non_magnetic_atoms_array.size() << " non-magnetic atoms from system" << std::endl;
 
    }
 

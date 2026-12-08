@@ -170,7 +170,7 @@ namespace create{
       extern void hex_particle_array(std::vector<cs::catom_t> &);
       extern void centre_particle_on_atom(std::vector<double>& particle_origin, std::vector<cs::catom_t>& catom_array);
       extern void sort_atoms_by_grain(std::vector<cs::catom_t> & catom_array);
-      extern void clear_atoms(std::vector<cs::catom_t> &);
+      extern void clear_atoms(std::vector<cs::catom_t> &, const bool remove_non_magnetic);
 
       extern bool compare_radius(core_radius_t first,core_radius_t second);
       extern void calculate_atomic_composition(std::vector<cs::catom_t> & catom_array);
