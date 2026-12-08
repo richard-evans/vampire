@@ -411,9 +411,9 @@ that material as being non-magnetic. Non-magnetic atoms by default are removed f
 %applied-field-strength
 %applied-field-unit-vector
 
-{\zicf material:unit-cell-category = int [ default 0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-category} Allocates different materials to different atoms in the unit cell. In complex crystals such as spinel and rocksalt, the material allocations of
+{\zicf material:unit-cell-category = int [ 1--100; default 1 ]}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-category} Allocates different materials to different atoms in the unit cell. In complex crystals such as spinel and rocksalt, the material allocations of
 different atoms in the unit cell are defined by the structure. For example, in the rocksalt structure there are two distinct types of atoms. Material 1 could be allocated to this site using \textit{material[1]:unit-cell-category = 1}, and a second material could be allocated to the second site using
-\textit{material[2]:unit-cell-category = 2}. The default value of this variable is 0, and so for complex crystals only a single site is defined and the other sites will not be generated unless a material is attached to it in this way.
+\textit{material[2]:unit-cell-category = 2}. The default value of this variable is 1, and so for complex crystals only a single site is defined and the other sites will not be generated unless a material is attached to it in this way, or \textit{create:unit-cell-categories = auto} is set. The unit cell materials of the built-in crystals are listed in Table~\ref{tab:unit-cell-materials}. Several materials can share one unit cell material when they are chosen by region, for example the layers of a multilayer.
 
 This keyword also works with the \textit{create:crystal-sublattice-materials} flag to allocate different materials to different sites in the simple crystals bcc, fcc, hcp and kagome. This feature is especially useful for simulating simple antiferromagnets and materials with different kinds of defects or site specific alloying.
 

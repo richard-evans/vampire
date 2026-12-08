@@ -152,8 +152,38 @@ surfaces of the film.
 
 {\zicf create:crystal-structure = string [sc, fcc, bcc, hcp, heusler, kagome, rocksalt, spinel; default sc]}\phantomsection\addcontentsline{toc}{subsection}{create:crystal-structure} Defines the default crystal lattice to be generated. The code supports the basic metallic crystal types simple cubic (sc), body-centred-cubic (bcc), face-centred-cubic (fcc) and hexagonal close-packed (hcp). The code also supports important magnetic structures such as Heusler alloys (heusler), rock-salt such as NiO (rocksalt) spinels such as magnetite (spinel) and kagome lattices.
 
-{\zicf create:crystal-sublattice-materials = flag [true, false]; default false]} \phantomsection\addcontentsline{toc}{subsection}{create:crystal-sublatice-materials} When set or defined as true, simple crystals with more than one atom per unit
-cell (bcc, bcc110, fcc, hpc, and kagome) will allocate each atom in the unit cell to a different material. The material allocation to atomic sites can then be done using the usual \textit{material:unit-cell-category} flags in the material file, in much the same way as for complex crystals.
+{\zicf create:crystal-sublattice-materials = flag [true, false]; default false]} \phantomsection\addcontentsline{toc}{subsection}{create:crystal-sublatice-materials} When set or defined as true, crystals with more than one atom per unit
+cell give each sublattice its own unit cell material (bcc, bcc-110, fcc, fcc-111, hcp, honeycomb, alpha-honeycomb, beta-honeycomb, kagome, mn2au, perovskite, rocksalt and rocksalt-supercell; see Table~\ref{tab:unit-cell-materials}). The material allocation to atomic sites can then be done using the usual \textit{material:unit-cell-category} flags in the material file, or with \textit{create:unit-cell-categories = auto}, in much the same way as for complex crystals.
+
+{\zicf create:unit-cell-categories = string [auto, default; default default]}\phantomsection\addcontentsline{toc}{subsection}{create:unit-cell-categories} Sets how materials are allocated to the materials of the unit cell (the material column of a unit cell file, or the sublattices of the built-in crystals in Table~\ref{tab:unit-cell-materials}). Only unit cell materials that some material is allocated to are generated. With \texttt{default} every material is allocated to unit cell material 1 unless \textit{material:unit-cell-category} is set, so that, for example, the layers of a multilayer all take the single site of a simple crystal. With \texttt{auto}, material $n$ is allocated to unit cell material $n$, so that a unit cell file with several materials, or a crystal with \textit{create:crystal-sublattice-materials}, generates all of them without \textit{material:unit-cell-category} lines. Materials that set \textit{material:unit-cell-category} keep it; alloy guest materials (\textit{material:alloy-fraction}) and fill materials (\textit{material:fill-space}) are not sites of the unit cell and keep the default. Unit cell materials that no material is allocated to are still not generated: for example, with \texttt{auto} and two materials a rocksalt crystal generates the metal sites (material 1) and the oxygen sites (material 2), while with one material it generates the metal sites only. \texttt{auto} cannot be used when materials are chosen by region (\textit{material:minimum-height} or \textit{maximum-height}, multilayers, interfacial roughness, \textit{create:select-material-by-geometry} or core-shell particles), because several materials then share one unit cell material, one in each region; vampire stops with an error, and each material needs its \textit{material:unit-cell-category}. The allocation of each material, and the unit cell materials that are and are not generated, are written to the log file.
+
+{\footnotesize
+\begin{longtable}{ l c p{0.3\linewidth} p{0.3\linewidth} }
+\caption{Unit cell materials of the built-in crystals (the values of \textit{material:unit-cell-category}), with the number of atoms of each in the unit cell. Crystals not listed have one atom per unit cell.}\label{tab:unit-cell-materials}\\
+\hline
+crystal & atoms & unit cell materials & with \textit{create:crystal-sublattice-materials} \\
+\hline
+bcc & 2 & 1: all & 1, 2: corner, body centre \\
+bcc-110 & 4 & 1: all & 1--4: one per site \\
+fcc & 4 & 1: all & 1--4: the four simple cubic sublattices \\
+fcc-111 & 24 & 1: all & 1--4: four sublattices of 6 \\
+hcp & 4 & 1: all & 1--4: one per site \\
+honeycomb & 4 & 1: all & 1--4: one per site \\
+alpha-honeycomb & 8 & 1: all & 1--4: four sublattices of 2 \\
+beta-honeycomb & 12 & 1: all & 1, 2: the two honeycomb sublattices (6 each) \\
+kagome & 16 & 1: kagome sites (12); 2: vacancies (4) & 1--3: kagome sublattices; 4: vacancies \\
+mn2au & 6 & 1: all & 1: Au; 2, 3: the two Mn sublattices (2 each) \\
+heusler & 16 & 1--4: 4a, 4b, 4c, 4d sites (4 each) & unchanged \\
+perovskite & 5 & 1: A (Ca); 2: B (Ti); 3: O (3) & 1: A; 2: B; 3--5: the three O sites \\
+rocksalt & 8 & 1: metal (4); 2: O (4) & 1--4: metal sublattices; 5: O (4) \\
+rocksalt-supercell & 64 & 1, 2: metal sublattices (16 each); 3: O (32) & 1--64: one per site \\
+spinel & 56 & 1: A (tetrahedral, 8); 2: B (octahedral, 16); 3: O (32) & unchanged \\
+spinel-layered & 56 & 1: A (8); 2: B (16); 3, 4: O in alternate layers (16 each) & unchanged \\
+NdFeB & 68 & 1: Nd (8); 2: Fe (56); 3: B (4) & unchanged \\
+SmFeN & 28 & 1: Sm (2); 2: Fe (24); 3: N (2) & unchanged \\
+\hline
+\end{longtable}
+}
 
 {\zicf create:single-spin flag}\phantomsection\addcontentsline{toc}{subsection}{create:single-spin} Overrides all create options and generates a single isolated spin.
 
