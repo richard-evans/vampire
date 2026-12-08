@@ -254,16 +254,27 @@ namespace st{
                // Step 3 calculate spin accumulation
                //------------------------------------
 
+               // The spin accumulation acting on the cell is evaluated at the cell centre, x = t/2. At the far
+               // side (x = t) the transverse accumulation has precessed by b t relative to the cell average,
+               // which converts adiabatic into nonadiabatic torque and shifts the nonadiabaticity by -b t/2
+               // (-0.016 for Co with t = 1.77 A). The spin current passed to the next cell is still taken at
+               // the far side, x = t (step 4).
                const double x = st::internal::micro_cell_thickness*1.0e-10; // Convert to metres
+               const double xc = 0.5*x; // cell centre
+
+               const double cos_bxc = cos(b*xc);
+               const double sin_bxc = sin(b*xc);
+               const double prefac_c = 2.0*exp(-a*xc);
+
+               const double sa_para  = mp_inf + (mp_0 - mp_inf)*exp(-xc*i_lsdl);
+               const double sa_perp2 = prefac_c*(c*cos_bxc - d*sin_bxc);
+               const double sa_perp3 = prefac_c*(c*sin_bxc + d*cos_bxc);
+
                const double cos_bx = cos(b*x);
                const double sin_bx = sin(b*x);
                const double e_xsdl = exp(-x*i_lsdl);
                const double e_ax   = exp(-a*x);
                const double prefac = (2.0*e_ax);
-
-               const double sa_para  = mp_inf + (mp_0 - mp_inf)*e_xsdl;
-               const double sa_perp2 = prefac*(c*cos_bx - d*sin_bx);
-               const double sa_perp3 = prefac*(c*sin_bx + d*cos_bx);
 
                //convert mp and m_perp
                const double sax = b1.x*sa_para + b2.x*sa_perp2 + b3.x*sa_perp3;
