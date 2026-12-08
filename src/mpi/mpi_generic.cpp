@@ -21,6 +21,7 @@
 
 #include "errors.hpp"
 #include "vmpi.hpp"
+#include <cstdio>
 #include <iostream>
 #include <fstream>
 
@@ -47,6 +48,14 @@ void initialise(int argc, char *argv[]){
 #ifdef MPICF
    int resultlen;
    char name[512];
+
+   // Write standard error a whole line at a time. The ranks often report the same error together, and the MPI
+   // launcher forwards their output write by write: with an unbuffered std::cerr every << is a separate write,
+   // so the lines of different ranks are cut into pieces and an error message can be lost among them. Each line
+   // is now written at its end of line (std::endl), and err::flush_and_abort flushes anything left.
+   std::setvbuf(stderr, nullptr, _IOLBF, BUFSIZ);
+   std::cerr.unsetf(std::ios_base::unitbuf);
+
    // Initialise MPI
    MPI_Init(&argc, &argv);
 
