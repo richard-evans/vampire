@@ -104,6 +104,11 @@ void calculate_spin_fields(const int start_index,const int end_index){
    // Spin Dependent Extra Fields
    if(program::lagrange_multiplier_enabled==true) calculate_lagrange_fields(start_index,end_index);
 
+   // Spin accumulation (st module) torque fields, v - alpha S x v
+   st::add_spin_torque_fields(atoms::x_spin_array, atoms::y_spin_array, atoms::z_spin_array, atoms::type_array,
+                              atoms::x_total_spin_field_array, atoms::y_total_spin_field_array, atoms::z_total_spin_field_array,
+                              start_index, end_index);
+
    // Add spin torque fields
    if( sim::internal::enable_spin_torque_fields == true ||
        sim::internal::enable_vcma_fields        == true ){
@@ -226,9 +231,6 @@ void add_deterministic_external_fields(const int start_index,const int end_index
 
    // Applied Fields (included in hamr::fields() for HAMR program)
    if(program::program != program::program_t::hamr_simulation && sim::applied_field_enabled) calculate_applied_fields(start_index,end_index);
-
-   // Get updated spin torque fields
-   st::get_spin_torque_fields(atoms::x_total_external_field_array, atoms::y_total_external_field_array, atoms::z_total_external_field_array, start_index, end_index);
 
    // Get updated spin torque fields
    spin_transport::calculate_field(start_index, end_index, atoms::x_total_external_field_array, atoms::y_total_external_field_array, atoms::z_total_external_field_array, atoms::type_array);

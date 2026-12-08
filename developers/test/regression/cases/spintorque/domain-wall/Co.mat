@@ -1,0 +1,14 @@
+material:num-materials = 1
+material[1]:material-name = Co
+material[1]:damping-constant = 0.5
+material[1]:exchange-matrix[1] = 6.064e-21
+material[1]:atomic-spin-moment = 1.72 !muB
+material[1]:uniaxial-anisotropy-constant = 4.99e-24
+material[1]:uniaxial-anisotropy-direction = 0,0,1
+material[1]:initial-spin-direction = 0,0,1
+material[1]:spin-polarisation-conductivity = 0.5
+material[1]:spin-polarisation-diffusion = 0.9
+material[1]:spin-diffusion-length = 600.0
+material[1]:diffusion-constant = 0.003
+material[1]:sd-exchange-constant = 3.95e-20
+material[1]:spin-accumulation = 3.945e7

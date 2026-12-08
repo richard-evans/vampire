@@ -12,6 +12,7 @@
 #include <iostream>
 
 // Vampire headers
+#include "material.hpp"
 #include "spintorque.hpp"
 
 // Spin Torque headers
@@ -54,21 +55,50 @@ namespace st{
    }
 
    //-----------------------------------------------------------------------------
-   // Function for adding atomic spin torque fields to external field array
+   // Function for adding the atomic spin torque fields to the spin field array
+   //
+   // The s-d field v of the spin accumulation exerts the torque -gamma S x v on
+   // each spin. Added to the effective field of the explicit (Landau-Lifshitz)
+   // form of the LLG,
+   //
+   //    dS/dt = -gamma/(1+a^2) [ S x B + a S x (S x B) ],
+   //
+   // the damping would also act on v. The field B_st = v - a S x v applies
+   // exactly the torque -gamma S x v for any damping a (Meo et al, J. Phys.:
+   // Condens. Matter 35, 025801 (2023)), as for the STT and SOT fields in
+   // simulate/fields.cpp. The correction depends on the instantaneous spin, so
+   // it is evaluated with the spin dependent fields at each integrator stage.
+   // The torque is not conservative and has no energy.
    //-----------------------------------------------------------------------------
-   void get_spin_torque_fields(std::vector<double>& x_total_external_field_array,
-                               std::vector<double>& y_total_external_field_array,
-                               std::vector<double>& z_total_external_field_array,
+   void add_spin_torque_fields(const std::vector<double>& x_spin_array,
+                               const std::vector<double>& y_spin_array,
+                               const std::vector<double>& z_spin_array,
+                               const std::vector<int>& atom_type_array,
+                               std::vector<double>& x_total_spin_field_array,
+                               std::vector<double>& y_total_spin_field_array,
+                               std::vector<double>& z_total_spin_field_array,
                                const int start_index,
                                const int end_index){
 
       if(st::internal::enabled==false) return;
 
+      for(int atom=start_index; atom<end_index; ++atom){
 
-      // Add spin torque fields
-      for(int i=start_index; i<end_index; ++i) x_total_external_field_array[i] += st::internal::x_field_array[i];
-      for(int i=start_index; i<end_index; ++i) y_total_external_field_array[i] += st::internal::y_field_array[i];
-      for(int i=start_index; i<end_index; ++i) z_total_external_field_array[i] += st::internal::z_field_array[i];
+         const double alpha = mp::material[atom_type_array[atom]].alpha;
+
+         const double sx = x_spin_array[atom];
+         const double sy = y_spin_array[atom];
+         const double sz = z_spin_array[atom];
+
+         const double vx = st::internal::x_field_array[atom];
+         const double vy = st::internal::y_field_array[atom];
+         const double vz = st::internal::z_field_array[atom];
+
+         x_total_spin_field_array[atom] += vx - alpha*(sy*vz - sz*vy);
+         y_total_spin_field_array[atom] += vy - alpha*(sz*vx - sx*vz);
+         z_total_spin_field_array[atom] += vz - alpha*(sx*vy - sy*vx);
+
+      }
 
       return;
    }

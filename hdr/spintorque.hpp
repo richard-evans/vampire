@@ -68,11 +68,15 @@ namespace st{
                   const int num_local_atoms);
 
    //-----------------------------------------------------------------------------
-   // Function to copy spin torque fields to external field array
+   // Function to add spin torque fields (v - alpha S x v) to the spin field array
    //-----------------------------------------------------------------------------
-   void get_spin_torque_fields(std::vector<double>& x_total_external_field_array,
-                               std::vector<double>& y_total_external_field_array,
-                               std::vector<double>& z_total_external_field_array,
+   void add_spin_torque_fields(const std::vector<double>& x_spin_array,
+                               const std::vector<double>& y_spin_array,
+                               const std::vector<double>& z_spin_array,
+                               const std::vector<int>& atom_type_array,
+                               std::vector<double>& x_total_spin_field_array,
+                               std::vector<double>& y_total_spin_field_array,
+                               std::vector<double>& z_total_spin_field_array,
                                const int start_index,
                                const int end_index);
 
