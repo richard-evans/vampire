@@ -9,6 +9,7 @@ initialize.o \
 interface.o \
 mc.o \
 mc_moves.o \
+domains.o \
 cmc.o \
 masked_cmc_mc.o \
 cmc_mc.o \

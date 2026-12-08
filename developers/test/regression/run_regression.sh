@@ -23,6 +23,8 @@
 #                                 expected-mpi-np<N>.<file>. Binary files are compared byte for byte.
 #    expected-error               for input that must be rejected: vampire must exit with an error and
 #                                 its terminal output must contain each line of this file (all modes)
+#    expected-error-<mode>        the same for one mode only (expected-error-serial, expected-error-mpi-np<N>),
+#                                 e.g. input that only the parallel version rejects; used instead of expected-error
 #
 # A case is only run in a mode for which it has a golden file, unless --bless is given.
 # The goldens are made with the reproducible test builds (make serial-test, parallel-test), which give the same
@@ -82,10 +84,12 @@ fi
 if [ "$mode" = serial ]; then
    executable="${exe:-$root/vampire-serial-test}"
    golden=expected-serial.dat
+   mode_tag=serial
    run="$executable"
 else
    executable="${exe:-$root/vampire-parallel-test}"
    golden=expected-mpi-np$nprocs.dat
+   mode_tag=mpi-np$nprocs
    run="${MPIRUN:-mpirun} -np $nprocs $executable"
 fi
 
@@ -112,8 +116,13 @@ for name in $pattern; do
 
    [ -f "$name/input" ] || continue
 
-   # skip cases without a golden file for this mode
-   if [ "$bless" = false ] && [ ! -f "$name/$golden" ] && [ ! -f "$name/expected-error" ]; then
+   # expected error for this mode, if any (a mode-specific file replaces expected-error)
+   error_file=""
+   if [ -f "$name/expected-error-$mode_tag" ]; then error_file="$name/expected-error-$mode_tag"
+   elif [ -f "$name/expected-error" ]; then error_file="$name/expected-error"; fi
+
+   # skip cases without a golden file or expected error for this mode
+   if [ "$bless" = false ] && [ ! -f "$name/$golden" ] && [ -z "$error_file" ]; then
       skip=$((skip+1))
       continue
    fi
@@ -142,11 +151,11 @@ for name in $pattern; do
    fi
 
    # input that must be rejected with an error message
-   if [ -f "$name/expected-error" ]; then
+   if [ -n "$error_file" ]; then
       missing=""
       while IFS= read -r text; do
          [ -n "$text" ] && ! grep -qF -- "$text" "$dir/stdout" && missing="$missing \"$text\""
-      done < "$name/expected-error"
+      done < "$error_file"
       if [ $status -eq 0 ]; then
          echo "FAIL (vampire accepted the input, see $dir/stdout)"
          fail=$((fail+1))

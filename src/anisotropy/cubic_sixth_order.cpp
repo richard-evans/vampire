@@ -16,6 +16,7 @@
 
 // Vampire headers
 #include "anisotropy.hpp"
+#include "vectorise.hpp"
 
 // anisotropy module headers
 #include "internal.hpp"
@@ -48,6 +49,7 @@ namespace anisotropy{
          const double scale = -2.0;
 
          // Loop over all atoms between start and end index
+         VECTORISE_ATOM_LOOP
          for(int atom = start_index; atom < end_index; atom++){
 
             // get atom material

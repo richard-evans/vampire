@@ -124,9 +124,9 @@ namespace anisotropy{
                                           const double sy,
                                           const double sz){
 
-         const double ex = internal::ku_vector[mat].x;
-         const double ey = internal::ku_vector[mat].y;
-         const double ez = internal::ku_vector[mat].z;
+         const double ex = internal::ku_vector_x[mat];
+         const double ey = internal::ku_vector_y[mat];
+         const double ez = internal::ku_vector_z[mat];
 
          const double fx = internal::kr_vector[mat].x;
          const double fy = internal::kr_vector[mat].y;

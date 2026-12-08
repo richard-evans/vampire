@@ -45,6 +45,7 @@
 #include "montecarlo.hpp"
 #include "program.hpp"
 #include "random.hpp"
+#include "create.hpp"
 #include "sim.hpp"
 #include "spintorque.hpp"
 #include "stats.hpp"
@@ -163,8 +164,23 @@ int run(){
    }
    #endif
 
-   // now seed generator
+   // now select and seed generator (everything before here, e.g. structure generation, used the Mersenne Twister)
+   mtrandom::grnd.set_generator(mtrandom::integration_generator);
    mtrandom::grnd.seed(vmpi::parallel_rng_seed(mtrandom::integration_seed));
+   if(mtrandom::integration_generator == mtrandom::generator_t::xoshiro256plus) zlog << zTs() << "Integration random number generator: xoshiro256+" << std::endl;
+   if(mtrandom::integration_generator == mtrandom::generator_t::philox)         zlog << zTs() << "Integration random number generator: Philox4x32-10" << std::endl;
+
+   // with Philox, the thermal fields are keyed by atom and step (the same for any decomposition), which needs atom keys
+   mtrandom::keyed_thermal_noise = (mtrandom::integration_generator == mtrandom::generator_t::philox);
+   mtrandom::thermal_step = uint64_t(sim::time);
+   if(mtrandom::keyed_thermal_noise){
+      if(!create::atom_keys_valid){
+         err::fatal("Error: atoms on rank " + std::to_string(vmpi::my_rank) + " cannot be identified by their unit cell (at most " +
+                    std::to_string(1 << 16) + " unit cells along each axis and atoms per unit cell), which the thermal noise of "
+                    "sim:integrator-random-generator = philox requires");
+      }
+      zlog << zTs() << "Thermal fields keyed by atom and time step: the same for any decomposition" << std::endl;
+   }
 
    {
       // Set up statistical data sets

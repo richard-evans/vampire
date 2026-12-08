@@ -1,0 +1,19 @@
+# Simple cubic unit cell (3.54 A) with vectorial (diagonal) exchange:
+# Jxx = Jyy = 11.2e-21 J, Jzz = 13.0e-21 J for all six nearest neighbours
+# Unit cell size:
+3.54 3.54 3.54
+# Unit cell lattice vectors:
+1.0 0.0 0.0
+0.0 1.0 0.0
+0.0 0.0 1.0
+# Atoms: number of atoms; id cx cy cz material lattice-category height-category
+1
+0 0.0 0.0 0.0 0 0 0
+# Interactions: number, type; id i j dx dy dz Jxx Jyy Jzz
+6 vectorial
+0 0 0 1 0 0 1.12e-20 1.12e-20 1.30e-20
+1 0 0 -1 0 0 1.12e-20 1.12e-20 1.30e-20
+2 0 0 0 1 0 1.12e-20 1.12e-20 1.30e-20
+3 0 0 0 -1 0 1.12e-20 1.12e-20 1.30e-20
+4 0 0 0 0 1 1.12e-20 1.12e-20 1.30e-20
+5 0 0 0 0 -1 1.12e-20 1.12e-20 1.30e-20

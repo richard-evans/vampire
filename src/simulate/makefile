@@ -11,6 +11,7 @@ fields.o \
 initialize.o \
 initialize_modules.o \
 interface.o \
+llg_prefactors.o \
 sim.o \
 standard_programs.o
 

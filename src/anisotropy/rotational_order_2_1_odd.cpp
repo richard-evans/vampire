@@ -74,9 +74,9 @@ namespace anisotropy{
             const double sy = spin_array_y[ atom ];
             const double sz = spin_array_z[ atom ];
 
-            const double ex = internal::ku_vector[ mat ].x;
-            const double ey = internal::ku_vector[ mat ].y;
-            const double ez = internal::ku_vector[ mat ].z;
+            const double ex = internal::ku_vector_x[mat];
+            const double ey = internal::ku_vector_y[mat];
+            const double ez = internal::ku_vector_z[mat];
 
             const double gx = internal::kl_vector[ mat ].x;
             const double gy = internal::kl_vector[ mat ].y;
@@ -117,9 +117,9 @@ namespace anisotropy{
                                           const double sz )
       {
 
-         const double ex = internal::ku_vector[ mat ].x;
-         const double ey = internal::ku_vector[ mat ].y;
-         const double ez = internal::ku_vector[ mat ].z;
+         const double ex = internal::ku_vector_x[mat];
+         const double ey = internal::ku_vector_y[mat];
+         const double ez = internal::ku_vector_z[mat];
 
          const double gx = internal::kl_vector[ mat ].x;
          const double gy = internal::kl_vector[ mat ].y;

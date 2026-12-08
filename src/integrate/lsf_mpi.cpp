@@ -120,9 +120,9 @@ int LSF_mpi(){
       // Generate random temperature fluctuations
       //----------------------------------------
       double sigma = ( sqrt( ( 2.0 * kB * sim::temperature * mp::gamma_SI) / ( mp::dt_SI ) ) );
-      generate (tx.begin()+pre_comm_si,tx.begin()+pre_comm_ei, mtrandom::gaussian);
-      generate (ty.begin()+pre_comm_si,ty.begin()+pre_comm_ei, mtrandom::gaussian);
-      generate (tz.begin()+pre_comm_si,tz.begin()+pre_comm_ei, mtrandom::gaussian);
+      mtrandom::gaussian_fill(tx.data() + pre_comm_si, pre_comm_ei - pre_comm_si);
+      mtrandom::gaussian_fill(ty.data() + pre_comm_si, pre_comm_ei - pre_comm_si);
+      mtrandom::gaussian_fill(tz.data() + pre_comm_si, pre_comm_ei - pre_comm_si);
 
       //----------------------------------------
       // Calculate Euler Step (Core)
@@ -178,9 +178,9 @@ int LSF_mpi(){
       //----------------------------------------
       // Generate random temperature fluctuations
       //----------------------------------------
-         generate (tx.begin()+post_comm_si,tx.begin()+post_comm_ei, mtrandom::gaussian);
-         generate (ty.begin()+post_comm_si,ty.begin()+post_comm_ei, mtrandom::gaussian);
-         generate (tz.begin()+post_comm_si,tz.begin()+post_comm_ei, mtrandom::gaussian);
+         mtrandom::gaussian_fill(tx.data() + post_comm_si, post_comm_ei - post_comm_si);
+         mtrandom::gaussian_fill(ty.data() + post_comm_si, post_comm_ei - post_comm_si);
+         mtrandom::gaussian_fill(tz.data() + post_comm_si, post_comm_ei - post_comm_si);
 
       //----------------------------------------
       // Calculate Euler Step (boundary)

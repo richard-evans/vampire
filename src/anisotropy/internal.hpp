@@ -252,6 +252,7 @@ namespace anisotropy{
 
       // Flags for tesseral harmonic (or real spherical harmonic) expansion anisotorpy terms
       extern bool enable_uniaxial_second_order;    // Flag to enable calculation of second order uniaxial anisotropy
+      extern bool only_uniaxial_second_order;      // true when second order uniaxial is the only anisotropy term (Monte Carlo fast path)
       extern bool enable_rotational_2_1_order;     // Flag to enable calculation of second order theta first order phi anisotropy
       extern bool enable_rotational_2_1_order_odd; // Flag to enable calculation of second order theta first order phi odd anisotropy
       extern bool enable_rotational_2_2_order;     // Flag to enable calculation of second order theta second order phi anisotropy
@@ -340,7 +341,10 @@ namespace anisotropy{
       extern std::vector< double > kc6;
 
       // unrolled arrays for storing easy axes for each material
-      extern std::vector< evec_t > ku_vector; // 001 easy axis direction
+      // 001 easy axis direction, one component per array so that loops over atoms vectorise (GCC)
+      extern std::vector< double > ku_vector_x;
+      extern std::vector< double > ku_vector_y;
+      extern std::vector< double > ku_vector_z;
       extern std::vector< evec_t > kr_vector; // 100 phi = 0 direction
       extern std::vector< evec_t > kl_vector; // 010 phi = 90 direction
 

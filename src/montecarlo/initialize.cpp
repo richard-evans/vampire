@@ -89,6 +89,14 @@ namespace montecarlo{
 
       } // end of grain constraint check
 
+      //------------------------------------------------------------------------
+      // Domain site order: sim:integrator = monte-carlo only (the domains are set
+      // up on the first Monte Carlo step, see mc.cpp and mc_mpi.cpp)
+      //------------------------------------------------------------------------
+      if(internal::site_order == internal::site_order_t::domains && integrate::integrator != integrate::integrator_t::monte_carlo){
+         err::warning("montecarlo:site-order = domains is only used by sim:integrator = monte-carlo: other integrators use random site order");
+      }
+
       return;
 
    }

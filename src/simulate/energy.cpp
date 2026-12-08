@@ -174,9 +174,12 @@ double calculate_spin_energy(const int atom){
    double energy=0.0;
 
    // Calculate total spin energy
+   //
+   // Optional terms are only called when enabled: this function is called twice
+   // for every Monte Carlo move, and a disabled term would only add zero.
    energy += exchange::single_spin_energy(atom, Sx, Sy, Sz);
-   energy += exchange::single_spin_biquadratic_energy(atom, Sx, Sy, Sz);
-   energy += exchange::single_spin_four_spin_energy(atom, Sx, Sy, Sz);
+   if(exchange::biquadratic) energy += exchange::single_spin_biquadratic_energy(atom, Sx, Sy, Sz);
+   if(exchange::four_spin)   energy += exchange::single_spin_four_spin_energy(atom, Sx, Sy, Sz);
 
    // calculate anisotropy energy for atom
    energy += anisotropy::single_spin_energy(atom, imaterial, Sx, Sy, Sz, sim::temperature);
@@ -187,16 +190,88 @@ double calculate_spin_energy(const int atom){
    }
 
    energy+=spin_applied_field_energy(Sx, Sy, Sz);
-   energy+=spin_magnetostatic_energy(atom, Sx, Sy, Sz);
+
+   // demagnetising field energy (the demag field arrays are only set when dipole fields are enabled)
+   if(dipole::activated) energy+=spin_magnetostatic_energy(atom, Sx, Sy, Sz);
 
    // local applied fields
    if(sim::local_applied_field) energy += spin_local_applied_field_energy(imaterial, Sx, Sy, Sz);
 
-   // vcma energy
-   const double vcma = program::fractional_electric_field_strength * spin_transport::get_voltage() * sim::internal::vcmak[imaterial];
-   energy -= vcma * Sz * Sz;
+   // vcma energy (vcmak is only non-zero when a vcma coefficient is set, which enables vcma fields)
+   if(sim::internal::enable_vcma_fields){
+      const double vcma = program::fractional_electric_field_strength * spin_transport::get_voltage() * sim::internal::vcmak[imaterial];
+      energy -= vcma * Sz * Sz;
+   }
 
    return energy; // Tesla
+}
+
+//------------------------------------------------------------------------------
+// Energy change of atom when its spin changes from Sold to Snew (Tesla), with
+// all other spins fixed: the same terms as calculate_spin_energy, but the
+// bilinear exchange term uses the exchange field h of the neighbours, computed
+// once: E_ex = -(S . h), so dE_ex = -((Snew - Sold) . h). This halves the
+// neighbour work of a Monte Carlo move. Terms that are not linear in the spin
+// (biquadratic, four-spin, anisotropy, LSF, ...) are evaluated for Sold and
+// Snew. The spin arrays must hold Sold on entry and are unchanged on exit.
+//------------------------------------------------------------------------------
+double calculate_spin_energy_change(const int atom, const double Sold[3], const double Snew[3]){
+
+   const int imaterial = atoms::type_array[atom];
+
+   const double dS[3] = { Snew[0] - Sold[0], Snew[1] - Sold[1], Snew[2] - Sold[2] };
+
+   // bilinear exchange from the exchange field of the neighbours
+   double hx, hy, hz;
+   exchange::single_spin_field(atom, hx, hy, hz);
+   double dE = -(hx * dS[0] + hy * dS[1] + hz * dS[2]);
+
+   // biquadratic exchange
+   if(exchange::biquadratic){
+      dE += exchange::single_spin_biquadratic_energy(atom, Snew[0], Snew[1], Snew[2])
+          - exchange::single_spin_biquadratic_energy(atom, Sold[0], Sold[1], Sold[2]);
+   }
+
+   // anisotropy
+   dE += anisotropy::single_spin_energy(atom, imaterial, Snew[0], Snew[1], Snew[2], sim::temperature)
+       - anisotropy::single_spin_energy(atom, imaterial, Sold[0], Sold[1], Sold[2], sim::temperature);
+
+   // terms that read the spin of atom from the spin arrays (four-spin exchange,
+   // Landau energy): evaluate with Snew in the arrays, then restore Sold
+   const bool lsf = integrate::integrator == integrate::integrator_t::lsf_mc;
+   if(exchange::four_spin || lsf){
+      double Eold = 0.0;
+      if(exchange::four_spin) Eold += exchange::single_spin_four_spin_energy(atom, Sold[0], Sold[1], Sold[2]);
+      if(lsf) Eold += spin_longitudinal_energy(atom);
+      atoms::x_spin_array[atom] = Snew[0];
+      atoms::y_spin_array[atom] = Snew[1];
+      atoms::z_spin_array[atom] = Snew[2];
+      double Enew = 0.0;
+      if(exchange::four_spin) Enew += exchange::single_spin_four_spin_energy(atom, Snew[0], Snew[1], Snew[2]);
+      if(lsf) Enew += spin_longitudinal_energy(atom);
+      atoms::x_spin_array[atom] = Sold[0];
+      atoms::y_spin_array[atom] = Sold[1];
+      atoms::z_spin_array[atom] = Sold[2];
+      dE += Enew - Eold;
+   }
+
+   // applied field (linear in the spin)
+   dE += spin_applied_field_energy(dS[0], dS[1], dS[2]);
+
+   // demagnetising field (linear in the spin; only set when dipole fields are enabled)
+   if(dipole::activated) dE += spin_magnetostatic_energy(atom, dS[0], dS[1], dS[2]);
+
+   // local applied fields (linear in the spin)
+   if(sim::local_applied_field) dE += spin_local_applied_field_energy(imaterial, dS[0], dS[1], dS[2]);
+
+   // vcma energy (vcmak is only non-zero when a vcma coefficient is set, which enables vcma fields)
+   if(sim::internal::enable_vcma_fields){
+      const double vcma = program::fractional_electric_field_strength * spin_transport::get_voltage() * sim::internal::vcmak[imaterial];
+      dE -= vcma * (Snew[2] * Snew[2] - Sold[2] * Sold[2]);
+   }
+
+   return dE; // Tesla
+
 }
 
 } // end of namespace sim

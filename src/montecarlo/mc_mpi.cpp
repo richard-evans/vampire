@@ -14,10 +14,15 @@
 #include "constants.hpp"
 #include <cmath>
 #include <iostream>
+#include <algorithm>
+#include <sstream>
 #include <vector>
 
 // Vampire Header files
 #include "errors.hpp"
+#include "atoms.hpp"
+#include "vio.hpp"
+#include "exchange.hpp"
 #include "random.hpp"
 #include "sim.hpp"
 #include "vmpi.hpp"
@@ -110,8 +115,140 @@ void mc_parallel_init(std::vector<double> &x, // atomic coordinates
       err::fatal("Programmer error: missing atoms in boundary octants in parallel monte carlo initialisation");
    }
 
+   // check that the octants do not interact (see check_octants)
+   internal::check_octants();
+
+   // domain site order: sort the atoms of each octant into blocks (of side
+   // montecarlo:domain-size, or the longest interaction by default)
+   internal::c_octant_block_start.assign(8, std::vector<int>());
+   internal::b_octant_block_start.assign(8, std::vector<int>());
+   if(internal::site_order == internal::site_order_t::domains){
+      double block_size = internal::longest_interaction(catoms + batoms);
+      MPI_Allreduce(MPI_IN_PLACE, &block_size, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+      if(internal::domain_size > 0.0) block_size = internal::domain_size;
+      if(block_size <= 0.0) block_size = 1.0;
+      for(int octant = 0; octant < 8; octant++){
+         internal::sort_into_blocks(internal::c_octants[octant], internal::c_octant_block_start[octant], block_size);
+         internal::sort_into_blocks(internal::b_octants[octant], internal::b_octant_block_start[octant], block_size);
+      }
+      zlog << zTs() << "Monte Carlo site order: domains (parallel): atoms of each octant sorted into blocks of " << block_size
+           << " A; " << internal::c_octant_block_start[0].size() - 1 << " blocks for the "
+           << internal::c_octants[0].size() << " core atoms of octant 0 on rank 0" << std::endl;
+   }
+
    // set flag to indicate that parallel MC has been initialised
    mc_parallel_initialized = true;
+
+}
+
+//------------------------------------------------------------------------------
+// Checks that the octants make the parallel Monte Carlo correct: all ranks
+// update the same octant at the same time and only exchange halo spins after
+// each octant, so no atom may interact with a halo atom of the same octant
+// (on another rank, or a periodic copy of an atom of this rank, whose spin
+// would be out of date). This holds if half of the local domain width is at
+// least the longest interaction. Returns the number of such interactions on
+// all ranks (written to the log file).
+//------------------------------------------------------------------------------
+long long internal::check_octants(){
+
+   const int num_local_atoms = vmpi::num_core_atoms + vmpi::num_bdry_atoms;
+
+   // octant of each local atom
+   std::vector<int> octant_of_atom(atoms::num_atoms, -1); // local and halo atoms
+   for(int octant = 0; octant < 8; octant++){
+      for(unsigned int n = 0; n < internal::c_octants[octant].size(); n++) octant_of_atom[internal::c_octants[octant][n]] = octant;
+      for(unsigned int n = 0; n < internal::b_octants[octant].size(); n++) octant_of_atom[internal::b_octants[octant][n]] = octant;
+   }
+
+   // send the octants of boundary atoms to the ranks that hold them as halo atoms (same pattern as the spin halo swap)
+   std::vector<int> send_octant(vmpi::send_atom_translation_array.size());
+   std::vector<int> recv_octant(vmpi::recv_atom_translation_array.size());
+   for(unsigned int i = 0; i < send_octant.size(); i++) send_octant[i] = octant_of_atom[vmpi::send_atom_translation_array[i]];
+
+   std::vector<MPI_Request> requests;
+   for(int p = 0; p < vmpi::num_processors; p++){
+      if(vmpi::send_num_array[p] != 0){
+         requests.push_back(MPI_Request());
+         MPI_Isend(&send_octant[vmpi::send_start_index_array[p]], vmpi::send_num_array[p], MPI_INT, p, 61, MPI_COMM_WORLD, &requests.back());
+      }
+      if(vmpi::recv_num_array[p] != 0){
+         requests.push_back(MPI_Request());
+         MPI_Irecv(&recv_octant[vmpi::recv_start_index_array[p]], vmpi::recv_num_array[p], MPI_INT, p, 61, MPI_COMM_WORLD, &requests.back());
+      }
+   }
+   MPI_Waitall(requests.size(), requests.data(), MPI_STATUSES_IGNORE);
+   for(unsigned int i = 0; i < recv_octant.size(); i++) octant_of_atom[vmpi::recv_atom_translation_array[i]] = recv_octant[i];
+
+   // count interactions of local atoms with halo atoms of the same octant
+   long long num_violations = 0;
+   std::vector<int> interacting_atoms;
+   for(int atom = 0; atom < num_local_atoms; atom++){
+      exchange::get_interacting_atoms(atom, interacting_atoms);
+      for(unsigned int n = 0; n < interacting_atoms.size(); n++){
+         const int j = interacting_atoms[n];
+         if(j >= num_local_atoms && octant_of_atom[j] == octant_of_atom[atom]) num_violations++;
+      }
+   }
+   MPI_Allreduce(MPI_IN_PLACE, &num_violations, 1, MPI_LONG_LONG, MPI_SUM, MPI_COMM_WORLD);
+
+   zlog << zTs() << "Parallel Monte Carlo octant check: " << num_violations
+        << " interactions between atoms of the same octant on different ranks (or with out-of-date periodic copies)" << std::endl;
+
+   if(num_violations > 0){
+      // longest interaction, for the message
+      double r_max = longest_interaction(num_local_atoms);
+      MPI_Allreduce(MPI_IN_PLACE, &r_max, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+      std::ostringstream message;
+      message << "The parallel Monte Carlo needs each process's part of the system to be at least twice the longest "
+              << "interaction (2 x " << r_max << " A) wide in every direction in which the system is divided between "
+              << "processes or is periodic, so that processes never update interacting spins at the same time ("
+              << num_violations << " interactions affected). Please use fewer MPI processes.";
+      err::fatal(message.str());
+   }
+
+   return num_violations;
+
+}
+
+//------------------------------------------------------------------------------
+// Makes as many moves as there are atoms in atom_list, on atoms chosen at
+// random from the list (montecarlo:site-order = random), or block by block
+// (montecarlo:site-order = domains: for each block, as many moves as it has
+// atoms, chosen at random within the block). Returns the number of rejected
+// moves.
+//------------------------------------------------------------------------------
+static double octant_moves(const std::vector<int>& atom_list,
+                           const std::vector<int>& block_start,
+                           std::vector<double>& x_spin_array,
+                           std::vector<double>& y_spin_array,
+                           std::vector<double>& z_spin_array,
+                           const std::vector<int>& type_array,
+                           const std::vector<double>& sigma_array,
+                           const std::vector<double>& rescaled_material_kBTBohr){
+
+   double num_rejected = 0.0;
+
+   if(internal::site_order == internal::site_order_t::domains){
+      const int num_blocks = block_start.size() - 1;
+      for(int block = 0; block < num_blocks; block++){
+         const int first = block_start[block];
+         const int num_block_atoms = block_start[block+1] - first;
+         for(int i = 0; i < num_block_atoms; i++){
+            const int atom = atom_list[first + int(num_block_atoms*mtrandom::grnd())];
+            if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) num_rejected += 1.0;
+         }
+      }
+   }
+   else{
+      const int nmoves = atom_list.size();
+      for(int i = 0; i < nmoves; i++){
+         const int atom = atom_list[int(nmoves*mtrandom::grnd())];
+         if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) num_rejected += 1.0;
+      }
+   }
+
+   return num_rejected;
 
 }
 
@@ -122,12 +259,6 @@ void mc_step_parallel(std::vector<double> &x_spin_array,
                       std::vector<double> &y_spin_array,
                       std::vector<double> &z_spin_array,
                       std::vector<int> &type_array){
-
-   // Temporaries
-   int atom=0;
-   double Eold=0.0;
-   double Enew=0.0;
-   double DE=0.0;
 
    // Material dependent temperature rescaling
    std::vector<double> rescaled_material_kBTBohr(internal::num_materials);
@@ -146,125 +277,25 @@ void mc_step_parallel(std::vector<double> &x_spin_array,
    // loop over all octants
    for(int octant = 0; octant < 8; octant++) {
 
-      int nmoves = internal::c_octants[octant].size();
       //Initialise non-blocking send
       vmpi::mpi_init_halo_swap();
 
       //---------------------------------
       // Integrate core region
       //---------------------------------
-      for(int i=0; i<nmoves; i++){
-
-         // add one to number of moves counter
-         statistics_moves+=1.0;
-
-         // pick random atom in octant
-         atom = internal::c_octants[octant][int(nmoves*mtrandom::grnd())];
-
-         // get material id
-         const int imaterial=type_array[atom];
-
-         // Calculate range for move
-         internal::delta_angle=sigma_array[imaterial];
-
-         // Save old spin position
-         internal::Sold[0] = x_spin_array[atom];
-         internal::Sold[1] = y_spin_array[atom];
-         internal::Sold[2] = z_spin_array[atom];
-
-         // Make Monte Carlo move
-         internal::mc_move(internal::Sold, internal::Snew);
-
-         // Calculate current energy
-         Eold = sim::calculate_spin_energy(atom);
-
-         // Copy new spin position
-         x_spin_array[atom] = internal::Snew[0];
-         y_spin_array[atom] = internal::Snew[1];
-         z_spin_array[atom] = internal::Snew[2];
-
-         // Calculate new energy
-         Enew = sim::calculate_spin_energy(atom);
-
-         // Calculate difference in Joules/mu_B
-         DE = (Enew-Eold)*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
-
-         // Check for lower energy state and accept unconditionally
-         if(DE<0) continue;
-         // Otherwise evaluate probability for move
-         else{
-            if(exp(-DE*rescaled_material_kBTBohr[imaterial]) >= mtrandom::grnd()) continue;
-            // If rejected reset spin coordinates and continue
-            else{
-               x_spin_array[atom] = internal::Sold[0];
-               y_spin_array[atom] = internal::Sold[1];
-               z_spin_array[atom] = internal::Sold[2];
-               // add one to rejection counter
-               statistics_reject += 1.0;
-               continue;
-            }
-         }
-      }
+      statistics_moves  += internal::c_octants[octant].size();
+      statistics_reject += octant_moves(internal::c_octants[octant], internal::c_octant_block_start[octant],
+                                        x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr);
 
       // Finish non-blocking data send/receive
       vmpi::mpi_complete_halo_swap();
 
-      //
-      //Begin integrating boundary region
-      //
-      nmoves = internal::b_octants[octant].size();
-      for(int i=0; i<nmoves; i++){
-
-         // add one to number of moves counter
-         statistics_moves+=1.0;
-
-         // pick atom
-         atom = internal::b_octants[octant][int(nmoves*mtrandom::grnd())];
-
-         // get material id
-         const int imaterial=type_array[atom];
-
-         // Calculate range for move
-         internal::delta_angle=sigma_array[imaterial];
-
-         // Save old spin position
-         internal::Sold[0] = x_spin_array[atom];
-         internal::Sold[1] = y_spin_array[atom];
-         internal::Sold[2] = z_spin_array[atom];
-
-         // Make Monte Carlo move
-         internal::mc_move(internal::Sold, internal::Snew);
-
-         // Calculate current energy
-         Eold = sim::calculate_spin_energy(atom);
-
-         // Copy new spin position
-         x_spin_array[atom] = internal::Snew[0];
-         y_spin_array[atom] = internal::Snew[1];
-         z_spin_array[atom] = internal::Snew[2];
-
-         // Calculate new energy
-         Enew = sim::calculate_spin_energy(atom);
-
-         // Calculate difference in Joules/mu_B
-         DE = (Enew-Eold)*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
-
-         // Check for lower energy state and accept unconditionally
-         if(DE<0) continue;
-         // Otherwise evaluate probability for move
-         else{
-            if(exp(-DE*rescaled_material_kBTBohr[imaterial]) >= mtrandom::grnd()) continue;
-            // If rejected reset spin coordinates and continue
-            else{
-               x_spin_array[atom] = internal::Sold[0];
-               y_spin_array[atom] = internal::Sold[1];
-               z_spin_array[atom] = internal::Sold[2];
-               // add one to rejection counter
-               statistics_reject += 1.0;
-               continue;
-            }
-         }
-      }
+      //---------------------------------
+      // Integrate boundary region
+      //---------------------------------
+      statistics_moves  += internal::b_octants[octant].size();
+      statistics_reject += octant_moves(internal::b_octants[octant], internal::b_octant_block_start[octant],
+                                        x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr);
 
       // Swap timers compute -> wait
       vmpi::TotalComputeTime+=vmpi::SwapTimer(vmpi::ComputeTime, vmpi::WaitTime);

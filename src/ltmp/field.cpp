@@ -14,6 +14,7 @@
 // Vampire headers
 #include "ltmp.hpp"
 #include "random.hpp"
+#include "create.hpp"
 
 // Local temperature pulse headers
 #include "internal.hpp"
@@ -32,10 +33,16 @@ namespace ltmp{
       // store number of local atoms as local constant for compiler
       const int num_local_atoms = ltmp::internal::num_local_atoms;
 
-      // Initialise thermal field random numbers
-      generate (ltmp::internal::x_field_array.begin(),ltmp::internal::x_field_array.begin()+num_local_atoms, mtrandom::gaussian);
-      generate (ltmp::internal::y_field_array.begin(),ltmp::internal::y_field_array.begin()+num_local_atoms, mtrandom::gaussian);
-      generate (ltmp::internal::z_field_array.begin(),ltmp::internal::z_field_array.begin()+num_local_atoms, mtrandom::gaussian);
+      // Initialise thermal field random numbers (keyed by atom and step, or from the sequence)
+      if(mtrandom::keyed_thermal_noise){
+         mtrandom::keyed_gaussian_fill(ltmp::internal::x_field_array.data(), ltmp::internal::y_field_array.data(),
+                                       ltmp::internal::z_field_array.data(), create::atom_keys.data(), num_local_atoms);
+      }
+      else{
+         mtrandom::gaussian_fill(ltmp::internal::x_field_array.data(), num_local_atoms);
+         mtrandom::gaussian_fill(ltmp::internal::y_field_array.data(), num_local_atoms);
+         mtrandom::gaussian_fill(ltmp::internal::z_field_array.data(), num_local_atoms);
+      }
 
       // check for temperature rescaling
       if(ltmp::internal::temperature_rescaling){

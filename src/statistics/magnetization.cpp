@@ -157,12 +157,45 @@ void magnetization_statistic_t::calculate_magnetization(const std::vector<double
    std::fill(magnetization.begin(),magnetization.end(),0.0);
 
    // calculate contributions of spins to each magetization category
-   for(int atom=0; atom<num_atoms; ++atom){
-      const int mask_id = mask[atom]; // get mask id
-      magnetization[4*mask_id + 0] += sx[atom]*mm[atom];
-      magnetization[4*mask_id + 1] += sy[atom]*mm[atom];
-      magnetization[4*mask_id + 2] += sz[atom]*mm[atom];
-      magnetization[4*mask_id + 3] += mm[atom];
+   //
+   // Consecutive atoms usually have the same mask id (atoms are ordered by
+   // material and grain), so the sums for the current mask id are kept in local
+   // variables and only written back to the magnetization array when the mask id
+   // changes. This avoids a store and reload of the array for every atom. Each
+   // sum still adds its atoms in the same order, so the result is unchanged.
+   if(num_atoms > 0){
+
+      int mask_id = mask[0];
+      double mx = 0.0, my = 0.0, mz = 0.0, ms = 0.0;
+
+      for(int atom=0; atom<num_atoms; ++atom){
+
+         // write back sums when the mask id changes and continue from the stored sums of the new mask id
+         if(mask[atom] != mask_id){
+            magnetization[4*mask_id + 0] = mx;
+            magnetization[4*mask_id + 1] = my;
+            magnetization[4*mask_id + 2] = mz;
+            magnetization[4*mask_id + 3] = ms;
+            mask_id = mask[atom];
+            mx = magnetization[4*mask_id + 0];
+            my = magnetization[4*mask_id + 1];
+            mz = magnetization[4*mask_id + 2];
+            ms = magnetization[4*mask_id + 3];
+         }
+
+         mx += sx[atom]*mm[atom];
+         my += sy[atom]*mm[atom];
+         mz += sz[atom]*mm[atom];
+         ms += mm[atom];
+
+      }
+
+      // write back sums for the last mask id
+      magnetization[4*mask_id + 0] = mx;
+      magnetization[4*mask_id + 1] = my;
+      magnetization[4*mask_id + 2] = mz;
+      magnetization[4*mask_id + 3] = ms;
+
    }
 
    normalise_and_accumulate_magnetization();

@@ -19,7 +19,7 @@ MGPU_CUDA_OBJECTS=$(CUDA_OBJECTS:.o=_mgpu.o) \
 	obj/mgpu/thermal_mgpu.o
 
 $(MGPU_HOST_OBJECTS): obj/%_mgpu.o: src/%.cpp
-	$(MPICC) -c -o $@ $(GCC_CFLAGS) -DCUDA -DCUDA_MULTIGPU $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(GCC_CFLAGS) -DCUDA -DCUDA_MULTIGPU $(OPTIONS) $<
 
 $(MGPU_CUDA_OBJECTS): obj/%_mgpu.o: src/%.cu
 	$(MGPU_NVCC) $< -dc -o $@ $(CUDA_CFLAGS) $(CUDA_PR) -DCUDA_MATRIX=$(CUDA_MATRIX_TYPE)

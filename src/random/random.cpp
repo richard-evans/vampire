@@ -10,6 +10,7 @@
 //------------------------------------------------------------------------------
 //
 #include "random.hpp"
+#include "vectorise.hpp"
 #include <cmath>
 
 using std::log;
@@ -28,7 +29,7 @@ namespace mtrandom
    double number1;
    double number2;
    bool logic=false;
-   MTRand grnd; // single sequence of random numbers
+   integration_rng_t grnd; // single sequence of random numbers for the simulation (hdr/random.hpp)
 
 
 double gaussian_old(){
@@ -203,31 +204,244 @@ static const double wtab[128] = {
   1.83813550477e-07, 1.92166040885e-07, 2.05295471952e-07, 2.22600839893e-07
 };
 
-double gaussian(){
-  unsigned long  U, sign, i, j;
-  double  x, y;
+//------------------------------------------------------------------------------
+// Rare case of gaussian() (about 1 % of numbers): x = j*wtab[i] lies outside
+// the rectangle i of the ziggurat, so test it against the edge of the gaussian
+// (i < 127), or draw a new x from the tail (i = 127). Returns true if x is
+// accepted (x may be changed). Kept in its own function so that the common case
+// in gaussian() is small enough for the compiler to inline into gaussian_fill().
+// Not static on purpose: a static function with one caller is always inlined
+// back into gaussian(), which then becomes too large to inline itself.
+//------------------------------------------------------------------------------
+bool ziggurat_edge(const unsigned long i, double& x){
+  double y;
+  if (i<127) {
+    double  y0, y1;
+    y0 = ytab[i];
+    y1 = ytab[i+1];
+    y = y1+(y0-y1)*mtrandom::grnd();
+  } else {
+    x = PARAM_R - log(1.0-mtrandom::grnd())/PARAM_R;
+    y = exp(-PARAM_R*(x-0.5*PARAM_R))*mtrandom::grnd();
+  }
+  return (y < exp(-0.5*x*x));
+}
+
+//------------------------------------------------------------------------------
+// Sign of the ziggurat number from bit 7 of U: +1 if set, -1 otherwise. Computed
+// without a branch: the bit is random, so a branch (GCC on x86 compiled
+// "sign ? x : -x" to one) is mispredicted half the time. Multiplying by +-1 is
+// exact, so the numbers are unchanged.
+//------------------------------------------------------------------------------
+static inline double ziggurat_sign(const unsigned long U){
+  return double(int((U >> 6) & 2) - 1);
+}
+
+//------------------------------------------------------------------------------
+// Rare case of the ziggurat (about 1 % of numbers): U was not accepted in the
+// common case, so test the edge and, if rejected, start again with further
+// numbers from grnd. Not static on purpose, so that it is not inlined into the
+// loops of gaussian_fill() (see ziggurat_edge).
+//------------------------------------------------------------------------------
+double ziggurat_rare(unsigned long U){
+  unsigned long  sign, i, j;
+  double  x;
+
+  i = U & 0x0000007F;
+  sign = U & 0x00000080;
+  j = U>>8;
+  x = j*wtab[i];
 
   while (1) {
+    if (ziggurat_edge(i, x)) break;
     U = mtrandom::grnd.i32();
     i = U & 0x0000007F;    /* 7 bit to choose the step */
     sign = U & 0x00000080; /* 1 bit for the sign */
     j = U>>8;        /* 24 bit for the x-value */
-
     x = j*wtab[i];
     if (j < ktab[i])  break;
-
-    if (i<127) {
-      double  y0, y1;
-      y0 = ytab[i];
-      y1 = ytab[i+1];
-      y = y1+(y0-y1)*mtrandom::grnd();
-    } else {
-      x = PARAM_R - log(1.0-mtrandom::grnd())/PARAM_R;
-      y = exp(-PARAM_R*(x-0.5*PARAM_R))*mtrandom::grnd();
-    }
-    if (y < exp(-0.5*x*x))  break;
   }
   return  sign ? x : -x;
+}
+
+//------------------------------------------------------------------------------
+// Ziggurat starting from the 32-bit number U: the common case (about 99 % of
+// numbers) is small enough to inline into the loops of gaussian_fill(). Draws
+// the same numbers in the same order as the original gaussian(), which took U
+// from grnd itself.
+//------------------------------------------------------------------------------
+static inline double ziggurat(const unsigned long U){
+  const unsigned long i = U & 0x0000007F;    /* 7 bit to choose the step */
+  const unsigned long j = U>>8;              /* 24 bit for the x-value */
+  if (j < ktab[i]) return ziggurat_sign(U)*(j*wtab[i]);   /* bit 7 for the sign */
+  return ziggurat_rare(U);
+}
+
+double gaussian(){
+  return ziggurat(mtrandom::grnd.i32());
+}
+
+//------------------------------------------------------------------------------
+// Fills array[0] ... array[n-1] with gaussian random numbers (mean 0, unit
+// variance) from the single sequence grnd. Gives exactly the same numbers in
+// the same order as calling gaussian() n times, but because the loop is in the
+// same file as gaussian() the compiler can inline it, which avoids a function
+// call for every number (used for the thermal fields every time step). The
+// algorithm of grnd is tested once, outside the loop, so that each loop calls
+// its generator inline.
+//------------------------------------------------------------------------------
+void gaussian_fill(double* array, const int n){
+   const generator_t generator = mtrandom::grnd.get_generator();
+   if(generator == generator_t::mersenne_twister){
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.mt_i32());
+   }
+   else if(generator == generator_t::xoshiro256plus){
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.xoshiro_i32());
+   }
+   else{
+      for(int i = 0; i < n; i++) array[i] = ziggurat(mtrandom::grnd.philox_i32());
+   }
+}
+
+//------------------------------------------------------------------------------
+// Thermal noise keyed by atom and step (see hdr/random.hpp)
+//
+// The numbers of one atom in one step come from a short sequence of Philox
+// blocks: block t has the counter (key, step) with t in the top byte of its
+// last word, and Philox key (integration seed, 0). Each gaussian number takes
+// the next 32-bit word of the sequence for the ziggurat, and the rare edge test
+// takes its uniform numbers from the following words. Usually words 0, 1 and 2
+// of block 0 are all accepted (97 % of atoms), so one Philox evaluation gives
+// the three numbers.
+//------------------------------------------------------------------------------
+bool keyed_thermal_noise = false;
+uint64_t thermal_step = 0;
+
+// a short sequence of Philox words for one atom and step
+struct keyed_sequence_t {
+   uint32_t counter[4];
+   uint32_t key[2];
+   uint32_t word[4];
+   int next;        // next word of the current block
+   uint32_t block;  // number of the current block
+};
+
+uint32_t keyed_next_word(keyed_sequence_t& s){
+   if(s.next == 4){
+      s.block++;
+      const uint32_t c[4] = {s.counter[0], s.counter[1], s.counter[2], s.counter[3] ^ (s.block << 24)};
+      philox4x32_10(c, s.key, s.word);
+      s.next = 0;
+   }
+   return s.word[s.next++];
+}
+
+double keyed_uniform(keyed_sequence_t& s){
+   return static_cast<double>(keyed_next_word(s)) * (1. / 4294967296.); // [0,1) as grnd()
+}
+
+// one gaussian number from the sequence: the ziggurat with the edge test of ziggurat_edge()
+double keyed_gaussian(keyed_sequence_t& s){
+   while(1){
+      const uint32_t U = keyed_next_word(s);
+      const unsigned long i = U & 0x0000007F;
+      const unsigned long sign = U & 0x00000080;
+      const unsigned long j = U>>8;
+      double x = j*wtab[i];
+      if(j >= ktab[i]){
+         double y;
+         if(i < 127){
+            y = ytab[i+1] + (ytab[i] - ytab[i+1])*keyed_uniform(s);
+         }
+         else{
+            x = PARAM_R - log(1.0 - keyed_uniform(s))/PARAM_R;
+            y = exp(-PARAM_R*(x - 0.5*PARAM_R))*keyed_uniform(s);
+         }
+         if(y >= exp(-0.5*x*x)) continue; // rejected: start again with the next word
+      }
+      return sign ? x : -x;
+   }
+}
+
+// rare case: the three numbers of an atom from its whole sequence (not inlined into the loop below)
+void keyed_gaussians_rare(const uint32_t c[4], const uint32_t k[2], double& gx, double& gy, double& gz){
+   keyed_sequence_t s;
+   for(int i = 0; i < 4; i++) s.counter[i] = c[i];
+   s.key[0] = k[0];
+   s.key[1] = k[1];
+   philox4x32_10(c, k, s.word);
+   s.next = 0;
+   s.block = 0;
+   gx = keyed_gaussian(s);
+   gy = keyed_gaussian(s);
+   gz = keyed_gaussian(s);
+}
+
+//------------------------------------------------------------------------------
+// Fills x[a], y[a], z[a] for a = 0 ... n-1 with the gaussian numbers of the
+// atoms with keys keys[a] in step thermal_step
+//------------------------------------------------------------------------------
+void keyed_gaussian_fill(double* x, double* y, double* z, const uint64_t* keys, const int n){
+
+   const uint32_t k[2] = {uint32_t(integration_seed), 0u};
+   const uint32_t step_lo = uint32_t(thermal_step);
+   const uint32_t step_hi = uint32_t(thermal_step >> 32);
+
+   // Atoms are done in blocks: first the Philox words of every atom of the
+   // block, in a loop without branches that the compiler can vectorise (several
+   // atoms at once), then the ziggurat, which needs branches. The block's
+   // words (3 kB) stay in the L1 cache between the two loops.
+   const int block_size = 256;
+   uint32_t w0[block_size], w1[block_size], w2[block_size];
+
+   for(int first = 0; first < n; first += block_size){
+
+      const int m = (n - first < block_size) ? n - first : block_size;
+
+      // Philox4x32-10 of counter (key lo, key hi, step lo, step hi), as philox4x32_10()
+      VECTORISE_ATOM_LOOP
+      for(int b = 0; b < m; b++){
+         uint32_t c0 = uint32_t(keys[first + b]);
+         uint32_t c1 = uint32_t(keys[first + b] >> 32);
+         uint32_t c2 = step_lo;
+         uint32_t c3 = step_hi;
+         uint32_t k0 = k[0], k1 = k[1];
+         for(int round = 0; round < 10; round++){
+            const uint64_t p0 = uint64_t(0xD2511F53u) * c0;
+            const uint64_t p1 = uint64_t(0xCD9E8D57u) * c2;
+            const uint32_t n0 = uint32_t(p1 >> 32) ^ c1 ^ k0;
+            const uint32_t n2 = uint32_t(p0 >> 32) ^ c3 ^ k1;
+            c1 = uint32_t(p1);
+            c3 = uint32_t(p0);
+            c0 = n0;
+            c2 = n2;
+            k0 += 0x9E3779B9u;
+            k1 += 0xBB67AE85u;
+         }
+         w0[b] = c0;
+         w1[b] = c1;
+         w2[b] = c2;
+      }
+
+      // ziggurat: common case, words 0, 1 and 2 all accepted (97 % of atoms)
+      for(int b = 0; b < m; b++){
+         const int a = first + b;
+         const unsigned long i0 = w0[b] & 0x7F, j0 = w0[b] >> 8;
+         const unsigned long i1 = w1[b] & 0x7F, j1 = w1[b] >> 8;
+         const unsigned long i2 = w2[b] & 0x7F, j2 = w2[b] >> 8;
+         if(j0 < ktab[i0] && j1 < ktab[i1] && j2 < ktab[i2]){
+            x[a] = ziggurat_sign(w0[b])*(j0*wtab[i0]);
+            y[a] = ziggurat_sign(w1[b])*(j1*wtab[i1]);
+            z[a] = ziggurat_sign(w2[b])*(j2*wtab[i2]);
+         }
+         else{
+            const uint32_t c[4] = {uint32_t(keys[a]), uint32_t(keys[a] >> 32), step_lo, step_hi};
+            keyed_gaussians_rare(c, k, x[a], y[a], z[a]);
+         }
+      }
+
+   }
+
 }
 
 /// Overloaded gaussian function taking custom random generator

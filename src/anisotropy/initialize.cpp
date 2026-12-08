@@ -523,7 +523,9 @@ namespace anisotropy{
       // Initialise anisotropy basis axes for each material
       //---------------------------------------------------------------------
 
-      internal::ku_vector.resize(num_materials);
+      internal::ku_vector_x.resize(num_materials);
+      internal::ku_vector_y.resize(num_materials);
+      internal::ku_vector_z.resize(num_materials);
       internal::kr_vector.resize(num_materials);
       internal::kl_vector.resize(num_materials);
 
@@ -536,9 +538,9 @@ namespace anisotropy{
          set_anisotropy_vectors(internal::mp[m].ku_vector, internal::mp[m].kr_vector, internal::mp[m].kl_vector, m);
 
          // Uniaxial easy/hard [0,0,1] (z) axis
-         internal::ku_vector[m].x = internal::mp[m].ku_vector[0];
-         internal::ku_vector[m].y = internal::mp[m].ku_vector[1];
-         internal::ku_vector[m].z = internal::mp[m].ku_vector[2];
+         internal::ku_vector_x[m] = internal::mp[m].ku_vector[0];
+         internal::ku_vector_y[m] = internal::mp[m].ku_vector[1];
+         internal::ku_vector_z[m] = internal::mp[m].ku_vector[2];
 
          // Rotational [1,0,0] (x) axis
          internal::kr_vector[m].x = internal::mp[m].kr_vector[0];
@@ -587,6 +589,50 @@ namespace anisotropy{
          }
 
       }
+
+      //---------------------------------------------------------------------
+      // Monte Carlo fast path: true when second order uniaxial anisotropy is
+      // the only anisotropy term enabled (see single_spin_energy). Set here,
+      // after all enable flags have their final values.
+      //---------------------------------------------------------------------
+      internal::only_uniaxial_second_order = internal::enable_uniaxial_second_order
+                                             && !internal::enable_rotational_2_1_order
+                                             && !internal::enable_rotational_2_1_order_odd
+                                             && !internal::enable_rotational_2_2_order
+                                             && !internal::enable_rotational_2_2_order_odd
+                                             && !internal::enable_uniaxial_fourth_order
+                                             && !internal::enable_rotational_4_1_order
+                                             && !internal::enable_rotational_4_1_order_odd
+                                             && !internal::enable_rotational_4_2_order
+                                             && !internal::enable_rotational_4_2_order_odd
+                                             && !internal::enable_rotational_4_3_order
+                                             && !internal::enable_rotational_4_3_order_odd
+                                             && !internal::enable_rotational_4_4_order
+                                             && !internal::enable_rotational_4_4_order_odd
+                                             && !internal::enable_uniaxial_sixth_order
+                                             && !internal::enable_rotational_6_1_order
+                                             && !internal::enable_rotational_6_1_order_odd
+                                             && !internal::enable_rotational_6_2_order
+                                             && !internal::enable_rotational_6_2_order_odd
+                                             && !internal::enable_rotational_6_3_order
+                                             && !internal::enable_rotational_6_3_order_odd
+                                             && !internal::enable_rotational_6_4_order
+                                             && !internal::enable_rotational_6_4_order_odd
+                                             && !internal::enable_rotational_6_5_order
+                                             && !internal::enable_rotational_6_5_order_odd
+                                             && !internal::enable_rotational_6_6_order
+                                             && !internal::enable_rotational_6_6_order_odd
+                                             && !internal::enable_biaxial_fourth_order_simple
+                                             && !internal::enable_cubic_fourth_order
+                                             && !internal::enable_cubic_fourth_order_rotation
+                                             && !internal::enable_cubic_sixth_order
+                                             && !internal::enable_neel_anisotropy
+                                             && !internal::enable_neel_fourth_order_anisotropy
+                                             && !internal::enable_lattice_anisotropy
+                                             && !internal::enable_triaxial_anisotropy
+                                             && !internal::enable_triaxial_anisotropy_rotated
+                                             && !internal::enable_triaxial_fourth_order
+                                             && !internal::enable_triaxial_fourth_order_rotated;
 
       //---------------------------------------------------------------------
       // set flag after initialization

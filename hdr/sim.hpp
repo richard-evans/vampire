@@ -98,9 +98,16 @@ namespace sim{
 
    // Field and energy functions
    extern double calculate_spin_energy(const int atom);
+   extern double calculate_spin_energy_change(const int atom, const double Sold[3], const double Snew[3]); // Monte Carlo moves
    extern double spin_applied_field_energy(const double, const double, const double);
    extern double spin_local_applied_field_energy(const int mat, const double sx, const double sy, const double sz);
    extern double spin_magnetostatic_energy(const int, const double, const double, const double);
+
+   // LLG prefactors of each atom, -gamma/(1+alpha^2) and alpha*(-gamma/(1+alpha^2)), copied from its material
+   // by set_llg_prefactors(). Call it again whenever the damping or gamma of a material is changed.
+   extern std::vector<double> atom_one_oneplusalpha_sq;
+   extern std::vector<double> atom_alpha_oneplusalpha_sq;
+   void set_llg_prefactors();
 
    void calculate_spin_fields(const int start_index,const int end_index);
    void calculate_external_fields(const int start_index,const int end_index);

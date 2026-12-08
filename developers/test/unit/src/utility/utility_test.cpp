@@ -28,6 +28,7 @@ int utility_tests(const bool verbose){
 
    error_count += ut::utility::test_units(verbose);
    error_count += ut::utility::test_vmath(verbose);
+   error_count += ut::utility::test_random(verbose);
 
    if(verbose) std::cout <<          "================================" << std::endl;
    if(error_count == 0) std::cout << " utility             : PASS " << std::endl;

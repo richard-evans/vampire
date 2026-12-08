@@ -97,11 +97,23 @@ namespace exchange{
    bool neighbour_vectors_needed();
 
    //---------------------------------------------------------------------------
+   // List the atoms whose spins enter the exchange energy of atom (bilinear,
+   // biquadratic and four-spin neighbours)
+   //---------------------------------------------------------------------------
+   void get_interacting_atoms(const int atom, std::vector<int>& interacting_atoms);
+
+   //---------------------------------------------------------------------------
    // Calculate  exchange energy for single spin selecting the correct type
    //---------------------------------------------------------------------------
    double single_spin_energy(const int atom, const double sx, const double sy, const double sz);
    double single_spin_biquadratic_energy(const int atom, const double sx, const double sy, const double sz);
    double single_spin_four_spin_energy(const int atom, const double sx, const double sy, const double sz);
+
+   //---------------------------------------------------------------------------
+   // Bilinear exchange field of atom from its neighbours' spins: its bilinear
+   // exchange energy is -(S . h) for any direction S of its own spin
+   //---------------------------------------------------------------------------
+   void single_spin_field(const int atom, double& hx, double& hy, double& hz);
 
    //---------------------------------------------------------------------------
    // Calculate DMI energy for single spin (antisymmetric part of exchange tensor)

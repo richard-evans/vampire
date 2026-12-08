@@ -29,6 +29,12 @@ CUDALIBS=-L/usr/local/cuda/lib64/ -lcuda -lcudart
 # C++ standard for every build (serial, MPI, debug and CUDA)
 CXXSTD=-std=c++17
 
+# Header dependencies: each compile writes obj/<module>/<file>_<build>.d listing the headers it
+# includes (-MMD), with an empty rule per header (-MP) so removed headers do not break the build.
+# Included at the end of this file, so a changed header rebuilds the objects that use it. Not used by the IBM and
+# nvcc (.cu) rules.
+DEPFLAGS=-MMD -MP
+
 # Specify compiler for MPI compilation with openmpi
 export OMPI_CXX=g++
 #export OMPI_CXX=icc
@@ -71,10 +77,17 @@ ICC_LDFLAGS= -I./hdr -axCORE-AVX2
 #ICC_CFLAGS= -O3 -xT -ipo -static -fno-alias -align -falign-functions -vec-report -I./hdr
 #ICC_LDFLAGS= -lstdc++ -ipo -I./hdr -xT -vec-report
 
-LLVM_CFLAGS= -Wall -pedantic -O3 -mtune=native -funroll-loops -I./hdr $(FFTW)
+# -fno-math-errno: sqrt and other maths functions need not set errno (vampire never reads it), which lets
+# loops containing them vectorise; it does not change any result. Default on macOS clang, not on Linux.
+LLVM_CFLAGS= -Wall -pedantic -O3 -mtune=native -funroll-loops -fno-math-errno -I./hdr $(FFTW)
 LLVM_LDFLAGS= -I./hdr $(FFTW)
 
-GCC_CFLAGS=-O3 -mtune=native -funroll-all-loops -fexpensive-optimizations -funroll-loops -I./hdr $(FFTW) -Wsign-compare
+# Instruction set for the GCC builds (serial, parallel, parallel-archer): by default the build machine's own
+# (vector width, FMA). If the build machine differs from the one that runs vampire (e.g. a cluster login
+# node and its compute nodes), set it explicitly, e.g. make parallel GCC_ARCH=-march=znver3, or
+# GCC_ARCH= for baseline x86-64. The test builds (serial-test, parallel-test) never use it.
+GCC_ARCH?=-march=native
+GCC_CFLAGS=-O3 -mtune=native $(GCC_ARCH) -funroll-all-loops -fexpensive-optimizations -funroll-loops -fno-math-errno -I./hdr $(FFTW) -Wsign-compare
 GCC_LDFLAGS= -lstdc++ -I./hdr $(FFTW) -Wsign-compare
 
 PCC_CFLAGS=-O2 -march=barcelona -ipa -I./hdr
@@ -193,28 +206,28 @@ serial: $(OBJECTS)
 	$(GCC) $(GCC_LDFLAGS)  $(OBJECTS) $(LIBS) -o $(EXECUTABLE)
 
 $(OBJECTS): obj/%.o: src/%.cpp
-	$(GCC) -c -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
+	$(GCC) -c $(DEPFLAGS) -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
 
 # serial - use for linux systems with the intel compiler
 serial-intel: $(ICC_OBJECTS)
 	$(ICC) $(ICC_LDFLAGS) $(LIBS) $(ICC_OBJECTS) -o $(EXECUTABLE)-intel
 
 $(ICC_OBJECTS): obj/%_i.o: src/%.cpp
-	$(ICC) -c -o $@ $(ICC_CFLAGS) $(OPTIONS) $<
+	$(ICC) -c $(DEPFLAGS) -o $@ $(ICC_CFLAGS) $(OPTIONS) $<
 
 # serial - reproducible build for the test suites (developers/tests.sh)
 serial-test: $(TEST_OBJECTS)
 	$(TEST) $(TEST_LDFLAGS) $(TEST_OBJECTS) $(LIBS) -o $(EXECUTABLE)-test
 
 $(TEST_OBJECTS): obj/%_test.o: src/%.cpp
-	$(TEST) -c -o $@ $(TEST_CFLAGS) $(OPTIONS) $<
+	$(TEST) -c $(DEPFLAGS) -o $@ $(TEST_CFLAGS) $(OPTIONS) $<
 
 # serial - use for macOS systems
 serial-llvm: $(LLVM_OBJECTS)
 	$(LLVM) $(LLVM_LDFLAGS) $(LIBS) $(LLVM_OBJECTS) -o $(EXECUTABLE)
 
 $(LLVM_OBJECTS): obj/%_llvm.o: src/%.cpp
-	$(LLVM) -c -o $@ $(LLVM_CFLAGS) $(OPTIONS) $<
+	$(LLVM) -c $(DEPFLAGS) -o $@ $(LLVM_CFLAGS) $(OPTIONS) $<
 
 serial-ibm: $(IBM_OBJECTS)
 	$(IBM) $(IBM_LDFLAGS) $(IBM_OBJECTS) -o $(EXECUTABLE)
@@ -226,25 +239,25 @@ serial-debug: $(GCCDB_OBJECTS)
 	$(GCC) $(GCC_DBLFLAGS) $(LIBS) $(GCCDB_OBJECTS) -o $(EXECUTABLE)-debug
 
 $(GCCDB_OBJECTS): obj/%_gdb.o: src/%.cpp
-	$(GCC) -c -o $@ $(GCC_DBCFLAGS) $(OPTIONS) $<
+	$(GCC) -c $(DEPFLAGS) -o $@ $(GCC_DBCFLAGS) $(OPTIONS) $<
 
 serial-llvm-debug: $(LLVMDB_OBJECTS)
 	$(LLVM) $(LLVM_DBLFLAGS) $(LIBS) $(LLVMDB_OBJECTS) -o $(EXECUTABLE)
 
 $(LLVMDB_OBJECTS): obj/%_llvmdb.o: src/%.cpp
-	$(LLVM) -c -o $@ $(LLVM_DBCFLAGS) $(OPTIONS) $<
+	$(LLVM) -c $(DEPFLAGS) -o $@ $(LLVM_DBCFLAGS) $(OPTIONS) $<
 
 intel-debug: $(ICCDB_OBJECTS)
 	$(ICC) $(ICC_DBLFLAGS) $(LIBS) $(ICCDB_OBJECTS) -o $(EXECUTABLE)-intel-debug
 
 $(ICCDB_OBJECTS): obj/%_idb.o: src/%.cpp
-	$(ICC) -c -o $@ $(ICC_DBCFLAGS) $(OPTIONS) $<
+	$(ICC) -c $(DEPFLAGS) -o $@ $(ICC_DBCFLAGS) $(OPTIONS) $<
 
 pathscale-debug: $(ICCDB_OBJECTS)
 	$(PCC) $(PCC_DBLFLAGS) $(LIBS) $(PCCDB_OBJECTS) -o $(EXECUTABLE)
 
 $(PCCDB_OBJECTS): obj/%_pdb.o: src/%.cpp
-	$(PCC) -c -o $@ $(PCC_DBCFLAGS) $(OPTIONS) $<
+	$(PCC) -c $(DEPFLAGS) -o $@ $(PCC_DBCFLAGS) $(OPTIONS) $<
 
 #ibm-debug: $(ICCDB_OBJECTS)
 #        $(PCC) $(PCC_DBLFLAGS) $(PCCDB_OBJECTS) -o $(EXECUTABLE)
@@ -261,45 +274,45 @@ parallel: $(MPI_OBJECTS)
 	$(MPICC) $(GCC_LDFLAGS) $(MPI_OBJECTS) $(FFTW_MPI) $(LIBS) -o $(PEXECUTABLE)
 
 $(MPI_OBJECTS): obj/%_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
 
 parallel-intel: $(MPI_ICC_OBJECTS)
 	$(MPIICC) $(ICC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ICC_OBJECTS) -o $(PEXECUTABLE)-intel
 
 $(MPI_ICC_OBJECTS): obj/%_i_par.o: src/%.cpp
-	$(MPIICC) -c -o $@ $(ICC_CFLAGS) $(OPTIONS) $<
+	$(MPIICC) -c $(DEPFLAGS) -o $@ $(ICC_CFLAGS) $(OPTIONS) $<
 
 parallel-cray: $(MPI_CRAY_OBJECTS)
 	$(MPICC) $(CRAY_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_CRAY_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_CRAY_OBJECTS): obj/%_cray_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(CRAY_CFLAGS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(CRAY_CFLAGS) $<
 
 parallel-archer: $(MPI_ARCHER_OBJECTS)
 	CC -DMPICF $(GCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ARCHER_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_ARCHER_OBJECTS): obj/%_archer_par.o: src/%.cpp
-	CC -DMPICF -c -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
+	CC -DMPICF -c $(DEPFLAGS) -o $@ $(GCC_CFLAGS) $(OPTIONS) $<
 
 # parallel - reproducible build for the test suites (developers/tests.sh)
 parallel-test: $(MPI_TEST_OBJECTS)
 	$(MPICC) $(TEST_LDFLAGS) $(MPI_TEST_OBJECTS) $(FFTW_MPI) $(LIBS) -o $(PEXECUTABLE)-test
 
 $(MPI_TEST_OBJECTS): obj/%_test_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(TEST_CFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(TEST_CFLAGS) $(OPTIONS) $<
 
 # parallel - use for macOS systems
 parallel-llvm: $(MPI_LLVM_OBJECTS)
 	$(MPICC) $(LLVM_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_LLVM_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_LLVM_OBJECTS): obj/%_llvm_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(LLVM_CFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(LLVM_CFLAGS) $(OPTIONS) $<
 
 parallel-pathscale: $(MPI_PCC_OBJECTS)
 	$(MPICC) $(PCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_PCC_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_PCC_OBJECTS): obj/%_p_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(PCC_CFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(PCC_CFLAGS) $(OPTIONS) $<
 
 parallel-ibm: $(MPI_IBM_OBJECTS)
 	$(MPICC) $(IBM_LDFLAGS) $(MPI_IBM_OBJECTS) -o $(PEXECUTABLE)
@@ -311,33 +324,37 @@ parallel-debug: $(MPI_GCCDB_OBJECTS)
 	$(MPICC) $(GCC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_GCCDB_OBJECTS) -o $(PEXECUTABLE)-debug
 
 $(MPI_GCCDB_OBJECTS): obj/%_gdb_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(GCC_DBCFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(GCC_DBCFLAGS) $(OPTIONS) $<
 
 parallel-intel-debug: $(MPI_ICCDB_OBJECTS)
 	$(MPIICC) $(ICC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_ICCDB_OBJECTS) -o $(PEXECUTABLE)-intel-debug
 
 $(MPI_ICCDB_OBJECTS): obj/%_idb_par.o: src/%.cpp
-	$(MPIICC) -c -o $@ $(ICC_DBCFLAGS) $(OPTIONS) $<
+	$(MPIICC) -c $(DEPFLAGS) -o $@ $(ICC_DBCFLAGS) $(OPTIONS) $<
 
 parallel-cray-debug: $(MPI_CRAY_OBJECTS)
 	$(MPICC) $(CCC_LDFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_CRAYDB_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_CRAYDB_OBJECTS): obj/%_craydb_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(CCC_CFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(CCC_CFLAGS) $(OPTIONS) $<
 
 parallel-pathscale-debug: $(MPI_PCCDB_OBJECTS)
 	$(MPICC) $(PCC_DBLFLAGS) $(FFTW_MPI) $(LIBS) $(MPI_PCCDB_OBJECTS) -o $(PEXECUTABLE)
 
 $(MPI_PCCDB_OBJECTS): obj/%_pdb_par.o: src/%.cpp
-	$(MPICC) -c -o $@ $(PCC_DBCFLAGS) $(OPTIONS) $<
+	$(MPICC) -c $(DEPFLAGS) -o $@ $(PCC_DBCFLAGS) $(OPTIONS) $<
 
 clean:
 	@rm -f obj/*.o
 	@rm -f obj/*/*.o
+	@rm -f obj/*.d
+	@rm -f obj/*/*.d
 
 purge:
 	@rm -f obj/*.o
 	@rm -f obj/*/*.o
+	@rm -f obj/*.d
+	@rm -f obj/*/*.d
 	@rm -f vampire-*
 
 tidy:
@@ -385,3 +402,7 @@ manual:
 manual-clean:
 	cd manual && rm -f vampire-manual.aux vampire-manual.log vampire-manual.out \
 	    vampire-manual.toc vampire-manual.lof vampire-manual.lot vampire-manual.pdf
+
+# header dependencies written by previous compiles (see DEPFLAGS); last, so that no
+# dependency rule becomes the default target
+-include $(wildcard obj/*.d obj/*/*.d)

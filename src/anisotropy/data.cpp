@@ -44,6 +44,7 @@ namespace anisotropy{
 
       // Flags for spherical-harmonic decomposition of magnetocrystalline anisotropy
       bool enable_uniaxial_second_order      = false; // Flag to enable calculation of second order anisotropy
+      bool only_uniaxial_second_order        = false; // true when second order uniaxial is the only anisotropy term
       bool enable_rotational_2_1_order       = false; // Flag to enable calculation of second order theta first ordrer phi anisotropy
       bool enable_rotational_2_1_order_odd   = false; // Flag to enable calculation of second order theta first order phi odd anisotropy
       bool enable_rotational_2_2_order       = false; // Flag to enable calculation of second order theta second order phi anisotropy
@@ -122,7 +123,9 @@ namespace anisotropy{
       std::vector<double> kc6(0);
 
       // unrolled arrays for storing easy axes for each material
-      std::vector<evec_t> ku_vector(0); // 001 easy axis direction
+      std::vector<double> ku_vector_x(0); // 001 easy axis direction (x, y, z components)
+      std::vector<double> ku_vector_y(0);
+      std::vector<double> ku_vector_z(0);
       std::vector<evec_t> kr_vector(0); // 100 rotational axis direction
       std::vector<evec_t> kl_vector(0); // 010 last axis direction
 

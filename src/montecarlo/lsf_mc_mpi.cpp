@@ -113,6 +113,9 @@ void lsf_mc_parallel_init(std::vector<double> &x, // atomic coordinates
    }
 
    // set flag to indicate that parallel LSF-MC has been initialised
+   // check that the octants do not interact (see check_octants in mc_mpi.cpp)
+   internal::check_octants();
+
    lsf_mc_parallel_initialized = true;
 
 }

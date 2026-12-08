@@ -6,6 +6,7 @@ namespace ut{
 //------------------------------------------------------------------------------
 int test_units(const bool verbose);
 int test_vmath(const bool verbose);
+int test_random(const bool verbose);
 
 }
 }

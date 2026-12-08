@@ -25,7 +25,10 @@
 namespace montecarlo{
 
 //------------------------------------------------------------------------------
-// Integrates a Monte Carlo step
+// Integrates a Monte Carlo step: num_atoms moves, on randomly chosen atoms
+// (montecarlo:site-order = random, the default) or domain by domain
+// (montecarlo:site-order = domains: for each domain, as many moves as it has
+// atoms, on randomly chosen atoms of that domain; see domains.cpp)
 //------------------------------------------------------------------------------
 void mc_step(std::vector<double> &x_spin_array,
              std::vector<double> &y_spin_array,
@@ -35,12 +38,6 @@ void mc_step(std::vector<double> &x_spin_array,
 
       // calculate number of steps to calculate
       const int nmoves = num_atoms;
-
-      // Temporaries
-      int atom=0;
-      double Eold=0.0;
-      double Enew=0.0;
-      double DE=0.0;
 
       // Material dependent temperature rescaling
       std::vector<double> rescaled_material_kBTBohr(internal::num_materials);
@@ -56,58 +53,47 @@ void mc_step(std::vector<double> &x_spin_array,
       double statistics_moves = 0.0;
       double statistics_reject = 0.0;
 
-      // loop over natoms to form a single Monte Carlo step
-      for(int i=0;i<nmoves; i++){
+      if(internal::site_order == internal::site_order_t::domains){
 
-         // add one to number of moves counter
-         statistics_moves+=1.0;
+         // set up domains on first use
+         if(internal::domain_start.empty()) internal::initialize_domains(num_atoms);
 
-         // pick atom
-         atom = int(nmoves*mtrandom::grnd());
+         // loop over domains (ordered by colour)
+         const int num_domains = internal::domain_start.size() - 1;
+         for(int domain = 0; domain < num_domains; domain++){
 
-         // get material id
-         const int imaterial=type_array[atom];
+            const int first = internal::domain_start[domain];
+            const int num_domain_atoms = internal::domain_start[domain+1] - first;
 
-         // Calculate range for move
-         internal::delta_angle=sigma_array[imaterial];
+            for(int i = 0; i < num_domain_atoms; i++){
 
-         // Save old spin position
-         internal::Sold[0] = x_spin_array[atom];
-         internal::Sold[1] = y_spin_array[atom];
-         internal::Sold[2] = z_spin_array[atom];
+               // add one to number of moves counter
+               statistics_moves+=1.0;
 
-         // Make Monte Carlo move
-         internal::mc_move(internal::Sold, internal::Snew);
+               // pick atom in domain
+               const int atom = internal::domain_atoms[first + int(num_domain_atoms*mtrandom::grnd())];
 
-         // Calculate current energy
-         Eold = sim::calculate_spin_energy(atom);
+               if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
 
-         // Copy new spin position
-         x_spin_array[atom] = internal::Snew[0];
-         y_spin_array[atom] = internal::Snew[1];
-         z_spin_array[atom] = internal::Snew[2];
-
-         // Calculate new energy
-         Enew = sim::calculate_spin_energy(atom);
-
-         // Calculate difference in Joules/mu_B
-         DE = (Enew-Eold)*internal::mu_s_SI[imaterial]*constants::i_muB; //1/constants::muB
-
-         // Check for lower energy state and accept unconditionally
-         if(DE<0) continue;
-         // Otherwise evaluate probability for move
-         else{
-            if(exp(-DE*rescaled_material_kBTBohr[imaterial]) >= mtrandom::grnd()) continue;
-            // If rejected reset spin coordinates and continue
-            else{
-               x_spin_array[atom] = internal::Sold[0];
-               y_spin_array[atom] = internal::Sold[1];
-               z_spin_array[atom] = internal::Sold[2];
-               // add one to rejection counter
-               statistics_reject += 1.0;
-               continue;
             }
          }
+
+      }
+      else{
+
+         // loop over natoms to form a single Monte Carlo step
+         for(int i=0;i<nmoves; i++){
+
+            // add one to number of moves counter
+            statistics_moves+=1.0;
+
+            // pick atom
+            const int atom = int(nmoves*mtrandom::grnd());
+
+            if(internal::try_move(atom, x_spin_array, y_spin_array, z_spin_array, type_array, sigma_array, rescaled_material_kBTBohr)) statistics_reject += 1.0;
+
+         }
+
       }
 
       // calculate new adaptive step sigma angle

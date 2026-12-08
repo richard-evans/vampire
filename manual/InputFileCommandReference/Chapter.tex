@@ -850,6 +850,8 @@ $ is the demagnetisation factor of the macroscopic sample. The components of the
 
 {\zicf sim:integrator-random-seed = integer [0-4,294,967,295, default 2137082040]}\phantomsection\addcontentsline{toc}{subsection}{sim:integrator-random-seed} Sets a seed for the pseudo random number generator. Simulations use a predictable sequence of pseudo random numbers to give repeatable results for the same simulation. The seed determines the actual sequence of numbers and is used to give a different realisation of the same simulation which is useful for determining statistical properties of the system. The seed is a 32-bit unsigned integer: values outside the range, including negative values, stop the program rather than being wrapped, because a wrapped seed would repeat the random numbers of another.
 
+{\zicf sim:integrator-random-generator = mersenne-twister, xoshiro256+, philox [default mersenne-twister]}\phantomsection\addcontentsline{toc}{subsection}{sim:integrator-random-generator} Selects the pseudo random number generator for the simulation: the thermal fields of the integrators and the random numbers of the Monte Carlo methods. \texttt{mersenne-twister} (MT19937) is the default and gives the same results as earlier versions. \texttt{xoshiro256+} (Blackman and Vigna) and \texttt{philox} (Philox4x32-10, the counter-based generator also used on GPUs) are alternatives, for example to check that results do not depend on the generator; the default is at least as fast on x86 processors. With \texttt{philox} the thermal fields of the LLG integrators (including the HAMR and localised temperature programs) are keyed by atom and time step, so a thermal simulation gives the same result, to rounding, on any number of processors and continues exactly from a checkpoint written with a different decomposition, as the multi-GPU version does. This needs every atom to be identified by its unit cell (at most 65536 unit cells along each axis and atoms per unit cell). Monte Carlo, LLB and LSF simulations use Philox as a sequence of random numbers on each processor. Each generator gives a different sequence of random numbers for the same seed, so results agree only statistically. The structure (alloys, grains, roughness) and the initial spin configuration are generated in the same way whichever generator is selected. A checkpoint stores the state of the selected generator; a checkpoint written with a different generator is continued with a new random sequence. The option applies to the CPU versions; GPU-accelerated simulations use the generators of the GPU code.
+
 {\zicf sim:constraint-rotation-update flag}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-rotation-update} In constrained Monte Carlo programs, rotates the existing spin configuration to each new constraint direction instead of resetting every spin to point along it. Keeping the thermal state shortens the equilibration needed at each angle.
 
 {\zicf sim:constraint-angle-theta = float (default 0)}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-theta} When a constrained integrator is used in a normal program, this variable controls the angle of the magnetisation of the whole system from the x-axis [degrees]. In constrained simulations (such as cmc anisotropy) this has no effect.
@@ -887,6 +889,46 @@ used to perform Ising-type simulations for a uniform starting configuration.
 Uniform moves a spin to a random location on the unit sphere. Angle performs a
 gaussian move with a parametric estimate of the optimal width. Hinzke-Nowak
 performs a random combination of spin-flip, uniform and angle type-moves.
+
+{\zicf montecarlo:site-order}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:site-order}
+Selects the order in which atoms are chosen for Monte Carlo moves with
+\textit{sim:integrator = monte-carlo}. The following options are available:
+
+\begin{itemize}
+  \item[] random (default)
+  \item[] domains
+\end{itemize}
+
+Random chooses each atom at random from the whole system. Domains divides the
+system into small domains, coloured in a 2 $\times$ 2 $\times$ 2 pattern, and
+makes the moves domain by domain, colour by colour, choosing atoms at random
+within each domain. Both sample the same equilibrium (Boltzmann) distribution;
+domains keeps the data of each domain in the processor cache and is faster for
+large systems (about 20\% for 170,000 atoms), while the order of moves, and so
+the Monte Carlo dynamics and the random number sequence, differ from random
+site order. In the serial version, domains are at least as wide as the
+longest exchange interaction, so that domains of the same colour never
+interact, and each periodic direction has an even number of domains. The
+parallel version already divides each process's atoms into 8 octants, updated
+in turn by all processes together; with domains, the atoms of each octant are
+also visited in small blocks (about 10\% faster for 40,000--170,000 atoms per
+process, little difference for a few thousand). The layout is written to the
+log file. Other Monte Carlo integrators use random site order.
+
+The parallel Monte Carlo (with either site order) requires each process's part
+of the system to be at least twice the longest exchange interaction wide in
+every direction in which the system is divided between processes or is
+periodic, so that processes never update interacting spins at the same time.
+This is checked at the start of the simulation, which stops with an error if
+it is not met; use fewer processes in that case.
+
+{\zicf montecarlo:domain-size [default automatic]}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:domain-size}
+Sets the minimum size of the domains for \textit{montecarlo:site-order =
+domains} (a length, in \AA{} by default). By default the domains are as small
+as the longest exchange interaction allows, which is usually the fastest. In the
+serial version a value smaller than the longest exchange interaction is raised
+to it, with a warning; in the parallel version it sets the size of the blocks
+within each octant, which may be smaller.
 
 {\zicf montecarlo:constrain-by-grain}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:constrain-by-grain}
 Applies a local constraint in granular systems so that the magnetisation within

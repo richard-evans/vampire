@@ -44,6 +44,11 @@ namespace internal{
                         std::vector<double>& field_array_y,
                         std::vector<double>& field_array_z){
 
+      // With material exchange constants (the usual case) the exchange list holds one value for each
+      // neighbour, read in neighbour order. Otherwise it holds one value for each unit cell interaction,
+      // found from the interaction type of the neighbour.
+      const bool one_value_per_neighbour = internal::use_material_exchange_constants;
+
       // Use appropriate function for exchange calculation
       switch(internal::exchange_type){
 
@@ -65,7 +70,8 @@ namespace internal{
                for(int nn = start; nn < end; ++nn){
 
                   const int natom = neighbour_list_array[nn]; // get neighbouring atom number
-                  const double Jij = i_exchange_list[ neighbour_interaction_type_array[nn] ].Jij; // get exchange constant between atoms
+                  const int iid = one_value_per_neighbour ? nn : neighbour_interaction_type_array[nn]; // position in exchange list
+                  const double Jij = i_exchange_list[iid].Jij; // get exchange constant between atoms
 
                   hx += Jij * spin_array_x[natom]; // add exchange fields
                   hy += Jij * spin_array_y[natom];
@@ -98,7 +104,7 @@ namespace internal{
                for(int nn = start; nn < end; ++nn){
 
                   const int natom = neighbour_list_array[nn]; // get neighbouring atom number
-                  const int iid = neighbour_interaction_type_array[nn]; // interaction id
+                  const int iid = one_value_per_neighbour ? nn : neighbour_interaction_type_array[nn]; // position in exchange list
 
                   const double Jij[3]={v_exchange_list[iid].Jij[0],
                                        v_exchange_list[iid].Jij[1],
@@ -135,7 +141,7 @@ namespace internal{
                for(int nn = start; nn < end; ++nn){
 
                   const int natom = neighbour_list_array[nn]; // get neighbouring atom number
-                  const int iid = neighbour_interaction_type_array[nn]; // interaction id
+                  const int iid = one_value_per_neighbour ? nn : neighbour_interaction_type_array[nn]; // position in exchange list
 
                   const double Jij[3][3]={ {t_exchange_list[iid].Jij[0][0],
                                             t_exchange_list[iid].Jij[0][1],

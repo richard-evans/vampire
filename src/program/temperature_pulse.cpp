@@ -159,6 +159,8 @@ static void set_damping_of_all_materials(const double alpha){
       mp::material[mat].alpha_oneplusalpha_sq =  alpha*mp::material[mat].one_oneplusalpha_sq;
       mp::material[mat].H_th_sigma            = sqrt(2.0*alpha*constants::kB / (mp::material[mat].mu_s_SI*mp::material[mat].gamma_rel*mp::dt));
    }
+   // update the per-atom copies used by the LLG integrators
+   sim::set_llg_prefactors();
 }
 
 double multilayer_two_temperature_function(double ftime){

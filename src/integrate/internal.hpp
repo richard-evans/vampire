@@ -214,6 +214,15 @@ namespace integrate{
 
       // LLG Heun and midpoint integrators
       int LLGinit();
+
+      // Steps of the LLG Heun integrator for atoms first to last-1 (llg_heun.cpp), shared by the
+      // serial and MPI versions
+      void heun_predictor(const int first, const int last,
+                          std::vector<double>& x_new_spin, std::vector<double>& y_new_spin, std::vector<double>& z_new_spin);
+      void heun_gradient(const int first, const int last);
+      void heun_step(const int first, const int last);
+      void heun_corrector(const int first, const int last);
+
       int LLG_Heun();
       int LLG_Heun_mpi();
       int LLG_Heun_cuda();
