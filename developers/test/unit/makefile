@@ -58,6 +58,7 @@ VAMPIRE_OBJECTS= \
 ../../../obj/grains/grain_shape.o\
 ../../../obj/grains/grain_tessellation.o\
 ../../../obj/mpi/shmem.o\
+../../../obj/spininitialize/data.o\
 ../../../obj/spininitialize/domain_wall.o\
 ../../../obj/create/compare_radius.o
 
