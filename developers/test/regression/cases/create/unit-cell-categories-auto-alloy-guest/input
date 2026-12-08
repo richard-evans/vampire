@@ -1,0 +1,14 @@
+dimensions:system-size-x = 1.5 !nm
+dimensions:system-size-y = 1.5 !nm
+dimensions:system-size-z = 1.5 !nm
+material:file=m.mat
+material:unit-cell-file=two-alloy.ucf
+sim:program=benchmark
+sim:integrator=llg-heun
+sim:total-time-steps=0
+config:atoms
+config:output-format=text
+create:unit-cell-categories = auto
+output:precision=16
+output:time-steps
+create:alloy-random-seed=1

@@ -37,6 +37,7 @@ sphere.o \
 sphere_size.o \
 square_array.o \
 system_type.o \
+unit_cell_categories.o \
 teardrop.o \
 truncated_octahedron.o
 

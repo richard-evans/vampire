@@ -110,6 +110,9 @@ int create(){
    // initialise unit cell for system
    uc::initialise(cs::unit_cell);
 
+   // assign unit cell materials to materials (create:unit-cell-categories)
+   create::internal::set_unit_cell_categories(cs::unit_cell);
+
    // Instantiate some constants for improved readability
    const double ucx = unit_cell.dimensions[0];
    const double ucy = unit_cell.dimensions[1];

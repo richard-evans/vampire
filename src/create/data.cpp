@@ -49,6 +49,7 @@ namespace create{
 
          bool select_material_by_geometry = false; // Toggle override of input material type by geometry
          bool select_material_by_z_height = false; // Toggle overwriting of material id by z-height
+         bool auto_unit_cell_categories = false;   // create:unit-cell-categories = auto
 
       } // end of internal namespace
 

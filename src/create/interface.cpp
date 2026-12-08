@@ -295,6 +295,18 @@ namespace create{
          return true;
       }
       //--------------------------------------------------------------------
+      test="unit-cell-categories";
+      if(word==test){
+         if(value == "auto") create::internal::auto_unit_cell_categories = true;
+         else if(value == "default") create::internal::auto_unit_cell_categories = false;
+         else{
+            std::ostringstream message;
+            message << "Error: create:unit-cell-categories on line " << line << " of input file must be auto or default, not \"" << value << "\".";
+            err::fatal(message.str());
+         }
+         return true;
+      }
+      //--------------------------------------------------------------------
       test="select-material-by-geometry";
       if(word==test){
          create::internal::select_material_by_geometry = true; // default
@@ -848,6 +860,7 @@ namespace create{
          int uccat=atoi(value.c_str());
          vin::check_for_valid_int(uccat, word, line, prefix, 1, mp::max_materials+1,"material"," 1 - 100");
          create::internal::mp[super_index].unit_cell_category = uccat - 1; // subtract 1 corresponding to internal material numbers
+         create::internal::mp[super_index].unit_cell_category_set = true;
          return true;
       }
       //--------------------------------------------------------------------

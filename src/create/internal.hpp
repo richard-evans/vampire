@@ -87,6 +87,7 @@ namespace create{
          bool sub_fill; // flag to determine if material fills voided space in substructure
          double voronoi_grain_substructure_nucleation_height; // value determines start point of nucleated grains
          int unit_cell_category; // association of material to unit cell id
+         bool unit_cell_category_set = false; // unit cell category given explicitly (material:unit-cell-category)
          double min; // minimum material height
          double max; // maximum material height
 
@@ -141,6 +142,10 @@ namespace create{
 
       extern bool select_material_by_geometry;  // Toggle override of input material type by geometry
       extern bool select_material_by_z_height;
+      extern bool auto_unit_cell_categories; // create:unit-cell-categories = auto: material n takes unit cell material n
+
+      // function to apply create:unit-cell-categories and log the unit cell materials generated
+      void set_unit_cell_categories(const uc::unit_cell_t& unit_cell);
 
       //-----------------------------------------------------------------------------
       // Internal functions for create module
