@@ -26,12 +26,38 @@
 
 namespace stats{
 
-   //-----------------------------------------------------------------------------
-   // Flag indicating fields have been updated for the current statistics pass
-   //-----------------------------------------------------------------------------
    namespace{
+
+      //-----------------------------------------------------------------------------
+      // Flags indicating halo spins and fields have been updated for the current
+      // statistics pass
+      //-----------------------------------------------------------------------------
+      bool halo_updated   = false;
       bool fields_updated = false;
-   }
+
+      //---------------------------------------------------------------------------------------------------
+      // Function to copy the current spins of boundary atoms on other processors into the halo of this
+      // processor, at most once per statistics pass. The integrators only update the halo at the start of
+      // each time step, so after a step the halo holds old spins and any statistic that sums over
+      // neighbours (energies, fields) is wrong across processor boundaries. The swap is a blocking
+      // communication, so it is done only for statistics that need it. Must be called by all processors.
+      //---------------------------------------------------------------------------------------------------
+      void update_halo(){
+
+         if(halo_updated) return;
+
+         #ifdef MPICF
+            vmpi::mpi_init_halo_swap();
+            vmpi::mpi_complete_halo_swap();
+         #endif
+
+         halo_updated = true;
+
+         return;
+
+      }
+
+   } // end of anonymous namespace
 
    //------------------------------------------------------------------------------------------------------
    // Function to recalculate the effective field (tesla) acting on each spin for the current spin
@@ -50,10 +76,7 @@ namespace stats{
       if(fields_updated) return;
 
       // Update halo spins so that fields on boundary atoms are calculated from current spins
-      #ifdef MPICF
-         vmpi::mpi_init_halo_swap();
-         vmpi::mpi_complete_halo_swap();
-      #endif
+      update_halo();
 
       if(sld::enabled){
 
@@ -118,7 +141,8 @@ namespace stats{
                   const double temperature
                ){
 
-         // new statistics pass, so fields need recalculating for current spins if required
+         // new statistics pass, so halo spins and fields need updating for current spins if required
+         halo_updated   = false;
          fields_updated = false;
 
          // Check for GPU acceleration and update statistics on device
@@ -126,6 +150,13 @@ namespace stats{
             gpu::stats::update();
          }
          else{
+
+            // energies sum over neighbours, so need current halo spins with MPI
+            if(stats::calculate_system_energy     || stats::calculate_grain_energy     || stats::calculate_material_energy ||
+               stats::calculate_system_sld_energy || stats::calculate_grain_sld_energy || stats::calculate_material_sld_energy){
+               update_halo();
+            }
+
             // update energy statistics
             if(stats::calculate_system_energy)                 stats::system_energy.calculate(sx, sy, sz, mm, mat, temperature);
             if(stats::calculate_grain_energy)                  stats::grain_energy.calculate(sx, sy, sz, mm, mat, temperature);
