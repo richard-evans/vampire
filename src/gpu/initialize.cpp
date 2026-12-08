@@ -46,7 +46,8 @@ namespace gpu{
 
       std::vector<std::string> unsupported;
 
-      // integrators: llg-heun runs on the GPU, and monte-carlo on a single GPU. With any
+      // integrators: llg-heun runs on the GPU, and monte-carlo and llg-quantum (quantum
+      // module, which refuses MPI builds itself) on a single GPU. With any
       // other integrator the host spins would be overwritten by the (never updated)
       // device spins at every statistics update.
       if(integrate::integrator == integrate::integrator_t::monte_carlo){
@@ -60,7 +61,8 @@ namespace gpu{
          if(anisotropy::is_neel_enabled())       unsupported.push_back("Neel anisotropy with the monte-carlo integrator");
          if(anisotropy::is_rotational_enabled()) unsupported.push_back("rotational anisotropy with the monte-carlo integrator");
       }
-      else if(integrate::integrator != integrate::integrator_t::llg_heun) unsupported.push_back("integrators other than llg-heun");
+      else if(integrate::integrator != integrate::integrator_t::llg_heun &&
+              integrate::integrator != integrate::integrator_t::llg_quantum) unsupported.push_back("integrators other than llg-heun");
 
       // exchange
       if(::exchange::biquadratic) unsupported.push_back("biquadratic exchange");

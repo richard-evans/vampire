@@ -42,6 +42,7 @@ namespace vcuda{
 
       vcuda::internal::atomistic_fft::finalize();
       vcuda::internal::atomistic_dipole::finalize();
+      vcuda::internal::quantum_finalize ();
       vcuda::internal::__finalize ();
 
       vcuda::internal::mc::finalise();

@@ -248,6 +248,7 @@ namespace vcuda
 
                 // nothing to free if Monte Carlo was never used
                 if (!initialised) return;
+                initialised = false;
 
                 curandDestroyGenerator(gen);
 

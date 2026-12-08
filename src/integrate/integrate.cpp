@@ -28,6 +28,7 @@
 #include "material.hpp"
 #include "micromagnetic.hpp"
 #include "montecarlo.hpp"
+#include "quantum.hpp"
 #include "sim.hpp"
 #include "sld.hpp"
 #include "vio.hpp"
@@ -101,10 +102,14 @@ void integrate_serial(uint64_t n_steps){
 
       case integrator_t::llg_heun: // LLG Heun
          for(uint64_t ti=0;ti<n_steps;ti++){
+            // Draw this step's coloured noise (quantum module, if enabled)
+            quantum::generate();
+            quantum::fdt_begin_step();   // FDT monitor (no-op unless quantum:fdt-monitor)
             // Optionally select GPU accelerated version
             if(gpu::acceleration) gpu::llg_heun();
             // Otherwise use CPU version
             else internal::LLG_Heun();
+            quantum::fdt_end_step();
             if (environment::enabled && (sim::time)%environment::num_atomic_steps_env ==0){
                environment::LLB(sim::temperature, sim::H_applied,sim::H_vec[0],sim::H_vec[1],sim::H_vec[2],mp::dt);
             }
@@ -150,9 +155,9 @@ void integrate_serial(uint64_t n_steps){
          }
          break;
 
-      case integrator_t::llg_quantum: // LLG quantum noise
+      case integrator_t::llg_quantum: // open-system LLG with quantum noise (quantum module)
          for(uint64_t ti=0;ti<n_steps;ti++){
-            internal::llg_quantum_step();
+            quantum::llg();
             // increment time
             internal::increment_time();
          }
@@ -264,6 +269,8 @@ int integrate_mpi(uint64_t n_steps){
             #if defined(CUDA) && !defined(CUDA_MULTIGPU)
                //sim::LLG_Heun_cuda_mpi();
             #else
+               // Draw this step's coloured noise (quantum module, if enabled)
+               quantum::generate();
                #ifdef CUDA_MULTIGPU
                   if(gpu::acceleration) mgpu::llg_heun();
                   else internal::LLG_Heun_mpi();
@@ -280,6 +287,14 @@ int integrate_mpi(uint64_t n_steps){
                                     mp::dt);
             #endif
          #endif
+            // increment time
+            internal::increment_time();
+         }
+         break;
+
+      case integrator_t::llg_quantum: // open-system LLG with quantum noise (quantum module)
+         for(uint64_t ti=0;ti<n_steps;ti++){
+            quantum::llg();
             // increment time
             internal::increment_time();
          }

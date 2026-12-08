@@ -593,7 +593,7 @@ The following commands control the simulation, including the program, maximum te
 \begin{itemize}
   \item[] \texttt{llg-heun} (default): second-order Heun integration of the stochastic Landau-Lifshitz-Gilbert equation. Recommended for most dynamic simulations.
   \item[] \texttt{llg-midpoint}: implicit midpoint integration of the LLG equation. More accurate than Heun, especially for low Gilbert damping, but computationally more expensive per step.
-  \item[] \texttt{llg-quantum}: LLG-Heun integration with quantum-corrected thermal fields based on Bose-Einstein statistics with time-correlated noise.
+  \item[] \texttt{llg-quantum}: open-system LLG equation of the quantum module (see \textit{Quantum noise} below), in which every spin is coupled to an auxiliary harmonic oscillator with the Lorentzian response set by \textit{material:quantum-lorentzian-central-frequency} and \textit{material:quantum-lorentzian-width}; the spectral density of the bath is chosen with \textit{quantum:noise-type}. Coloured (quantum) noise is also available for \texttt{llg-heun} and \texttt{spin-lattice}, but not for the other integrators.
   \item[] \texttt{llg-dm}: second-order Depondt-Mertens predictor-corrector integration of the LLG equation, where each step is a rotation of the spin so the spin length is preserved exactly. Thermal noise is applied by Strang splitting with half time step rotations before and after the deterministic step.
   \item[] \texttt{llg-rkmk2}: second-order Runge-Kutta-Munthe-Kaas geometric integration of the LLG equation, with the same spin length preservation, noise treatment and restrictions as \texttt{llg-dm}.
   \item[] \texttt{llg-rkmk4}: fourth-order Runge-Kutta-Munthe-Kaas geometric integration of the LLG equation. Requires four field evaluations per step but at zero temperature allows much larger time steps for a given accuracy. Same noise treatment and restrictions as \texttt{llg-dm}.
@@ -1010,6 +1010,49 @@ about $6\tau_\mathrm{elec}$ for a Gaussian), otherwise each pulse is cut short.
  Vector defining the axis about which the spins are rotated in the program
  \textit{effective-damping}. The vector is normalised internally. For example,
  $(1,0,0)$ rotates about the $x$-axis.
+
+\section*{Quantum noise}
+\phantomsection\addcontentsline{toc}{section}{Quantum noise}
+The quantum module replaces the classical white thermal noise by noise with a quantum spectral density. It works in two ways. With \textit{sim:integrator = llg-quantum} the module integrates the open-system LLG equation, in which every spin is coupled to an auxiliary harmonic oscillator with a Lorentzian response defined by \textit{material:quantum-lorentzian-central-frequency} and \textit{material:quantum-lorentzian-width}; \textit{material:quantum-ohmic-damping} adds an Ohmic bath on the spin (combined phonon--electron thermostat). With \textit{sim:integrator = llg-heun} or \textit{spin-lattice} the module supplies a coloured thermal bath that replaces the classical thermal field of that integrator; for spin-lattice dynamics the lattice (force) noise is replaced as well. With $T = k_B T_{\mathrm{K}}/\hbar$ the reduced temperature, the available spectral densities are
+\begin{itemize}
+  \item[] classical: $S(\omega) = 2T$
+  \item[] quantum: $S(\omega) = \omega\coth(\omega/2T)$, including the zero-point fluctuations
+  \item[] quantum-no-zero: $S(\omega) = \omega\left[\coth(\omega/2T)-1\right]$, without the zero-point fluctuations
+\end{itemize}
+All three tend to the classical value $2T$ for $\omega \to 0$, so a coloured bath reproduces the classical thermal field in the low-frequency limit. The coloured baths use the global \textit{sim:temperature}; material temperatures and temperature rescaling apply to the classical thermal field only. With \textit{gpu:acceleration} (CUDA build) the on-the-fly baths of \texttt{llg-heun} and the open-system LLG run on the GPU; noise export works on the GPU as well (one device-to-host copy per step). Pre-generated noise runs on the GPU as well: by default its windows are generated on the device with cuFFT (the CUDA build links \texttt{-lcufft}; device memory grows with \textit{quantum:noise-window-size}), or, with \textit{quantum:pre-generated-device = host}, on the host by the CPU generator and uploaded once per step; spin-lattice dynamics and MPI builds remain CPU-only and are refused with GPU acceleration.
+
+{\zicf quantum:noise-type = exclusive string [default classical]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-type}
+Selects the spectral density of the thermal noise. Available options are \textit{classical}, \textit{quantum} and \textit{quantum-no-zero}. This is the only keyword that activates the module for the llg-heun and spin-lattice integrators; with \textit{classical} these integrators run unchanged.
+
+{\zicf quantum:noise-generator = exclusive string [default on-the-fly]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-generator}
+Selects how the coloured noise is generated. \textit{on-the-fly} propagates a set of auxiliary Ornstein-Uhlenbeck modes for every spin at each time step and follows changes of the temperature during the simulation. \textit{pre-generated} shapes white noise in frequency space with a fast Fourier transform, which is cheaper per step but needs memory proportional to the number of atoms times the window length, freezes the spectrum at the initial temperature, and requires a program with a fixed run length.
+
+{\zicf quantum:bath-modes = integer [default 30]}\phantomsection\addcontentsline{toc}{subsection}{quantum:bath-modes}
+Number of auxiliary modes per spin and component for the on-the-fly generator. More modes reproduce the target spectrum over a wider frequency range at a proportionally higher cost per step.
+
+{\zicf quantum:bath-scan-resolution = integer [default 50]}\phantomsection\addcontentsline{toc}{subsection}{quantum:bath-scan-resolution}
+Number of grid points per axis used when the rate window of the quantum-no-zero on-the-fly bath is fitted to the target spectrum at the start of the simulation.
+
+{\zicf quantum:bath-scan-omega-points = integer [default 500]}\phantomsection\addcontentsline{toc}{subsection}{quantum:bath-scan-omega-points}
+Number of frequency points at which the target spectrum is evaluated during that fit.
+
+{\zicf quantum:bath-scan-decades = float [default 3.5]}\phantomsection\addcontentsline{toc}{subsection}{quantum:bath-scan-decades}
+Half-width in decades of the search box around the thermal frequency $k_B T/\hbar$ used by that fit.
+
+{\zicf quantum:noise-window-size = integer [default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-window-size}
+Number of time steps covered by one window of the pre-generated generator. The default of 0 covers the whole run with a single window; a smaller window reduces the memory footprint, and the log file reports the actual window length and buffer size. Consecutive windows are generated with the overlap-save method, so the spectrum is continuous across window boundaries.
+
+{\zicf quantum:noise-interpolation-factor = integer [default 1]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-interpolation-factor}
+Number of time steps per generated sample of the pre-generated generator. Values above 1 interpolate linearly between coarse samples and reduce the memory footprint by the same factor, at the cost of the spectrum above the coarse Nyquist frequency.
+
+{\zicf quantum:pre-generated-device = gpu | host [default gpu]}\phantomsection\addcontentsline{toc}{subsection}{quantum:pre-generated-device}
+Where pre-generated noise is generated with \textit{gpu:acceleration}. \textit{gpu} generates the windows on the device with cuFFT and keeps them in device memory; the host needs no FFT buffers, and the run fails with a message if the window does not fit into the free device memory (reduce \textit{quantum:noise-window-size}). \textit{host} uses the CPU generator (requires FFTW) and uploads each step's sample; it produces the same noise as a CPU run with the same random seed and is meant for checks. Ignored without GPU acceleration.
+
+{\zicf quantum:export-noise = string [default quantum-noise.dat]}\phantomsection\addcontentsline{toc}{subsection}{quantum:export-noise}
+Writes the noise seen by one atom at every time step to the given file, with the time in seconds and the three Cartesian components. For the open-system LLG this is the auxiliary oscillator coordinate, for the other integrators the bath sample added to the effective field. The keyword may be given without a value to use the default file name.
+
+{\zicf quantum:export-noise-atom = integer [default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:export-noise-atom}
+Index of the atom whose noise is exported.
 
 \section*{Data output}
 \phantomsection\addcontentsline{toc}{section}{Data output}

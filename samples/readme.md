@@ -27,3 +27,4 @@ top-level folder first (a short benchmark, a few seconds).
 | [surface-flags](surface-flags) | surface atoms set by flags in a unit cell file, for Néel surface anisotropy | < 1 s |
 | [laser-electrical-pulse](laser-electrical-pulse) | laser pulse (two-temperature model) followed by a spin-transfer torque pulse | < 1 s |
 | [sld](sld) | spin-lattice dynamics in bcc Fe | ~40 s |
+| [quantum-noise](quantum-noise) | quantum (coloured) thermal noise: llg-heun and open-system llg-quantum in fcc Ni | minutes |

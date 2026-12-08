@@ -1,0 +1,177 @@
+//------------------------------------------------------------------------------
+//
+//   VAMPIRE quantum module
+//
+//------------------------------------------------------------------------------
+//
+//   The module supplies thermal noise with a quantum spectral density to the
+//   spin dynamics, either as the open-system LLG (a spin coupled to an
+//   auxiliary oscillator with a Lorentzian response) or as a coloured
+//   replacement for the classical white thermal field of another integrator.
+//
+//   Modes
+//   -----
+//   sim:integrator selects the consumer, quantum:noise-type the spectrum:
+//
+//     llg-quantum        open-system LLG, integrated by this module. Any
+//                        spectrum, including classical (the classical
+//                        open-system model). Needs the material parameters
+//                        quantum-lorentzian-width and
+//                        quantum-lorentzian-central-frequency.
+//                        With quantum-ohmic-damping > 0: combined
+//                        thermostat, see below.
+//     llg-heun           coloured spin bath when the spectrum is not
+//                        classical: the integrator draws it once per step and
+//                        sim::calculate_thermal_fields() copies it into the
+//                        thermal field arrays, so the predictor and corrector
+//                        see the same sample. With a classical spectrum the
+//                        stock integrator runs untouched.
+//     spin-lattice       coloured spin bath and coloured lattice (force) bath
+//                        when the spectrum is not classical.
+//
+//   Coloured noise is refused with the other spin dynamics integrators (the
+//   rotation integrators split the noise into two half steps per time step)
+//   and with the hamr-simulation and localised-temperature-pulse programs,
+//   which make their own thermal field.
+//
+//   GPU (gpu:acceleration, CUDA build): the on-the-fly baths of llg-heun and
+//   the open-system LLG run on the device (src/cuda/quantum.cu); the host
+//   keeps the bath coefficients and passes them through gpu_view() once per
+//   step. Noise export copies the field of the export atom to the host once
+//   per step (at the same point as the CPU steppers). Pre-generated noise
+//   (classical thermostat, quantum, quantum-no-zero; llg-heun and llg-quantum)
+//   runs on the GPU as well. By default the overlap-save windows are
+//   generated on the device with cuFFT (fft_setup prepares only the sizes and
+//   the filter tables; white noise from the Philox streams, batched D2Z,
+//   filter, Z2D, per-step interpolation kernel); the window lives in device
+//   memory, the host needs neither FFTW nor window buffers. With
+//   quantum:pre-generated-device = host the CPU generator draws the sample
+//   and it is uploaded once per step (gpu_pregenerated_draw): the same noise
+//   as a CPU run with the same seed. Spin-lattice dynamics and MPI builds stay
+//   on the CPU and are refused with gpu:acceleration.
+//
+//   Spectra
+//   -------
+//   With T the reduced temperature (kB T/hbar in the bath's frequency unit)
+//
+//     classical          S(w) = 2T
+//     quantum            S(w) = w coth(w/2T)             (with zero-point term)
+//     quantum-no-zero    S(w) = w (coth(w/2T) - 1)       (without zero-point term)
+//
+//   All three tend to 2T for w -> 0, so a coloured bath reproduces the
+//   classical white noise in that limit and the amplitudes below are fixed
+//   by requiring exactly that.
+//
+//   Combined thermostat (Lorentzian + Ohmic)
+//   ----------------------------------------
+//   material:quantum-ohmic-damping = alpha_e > 0 couples the spin of
+//   llg-quantum to a second, Ohmic bath besides the Lorentzian oscillator:
+//   read the Lorentzian as the phonon bath and the Ohmic bath as the
+//   electron bath. With H' = H + q + b (b the Ohmic noise field),
+//
+//     dS/dt = S x H' - alpha_e S x dS/dt          (Gilbert form; RK4 uses
+//           = [S x H' - alpha_e S x (S x H')]/(1 + alpha_e^2)   the LL form)
+//     q'' = -omega0^2 q - Gamma q' + A S + xi,    A = alpha omega0^4/Gamma
+//
+//   material:damping-constant (alpha) stays the strength of the Lorentzian,
+//   so the total low-frequency damping is alpha + alpha_e; above omega0 the
+//   Lorentzian falls off as omega^-4 and the Ohmic bath dominates. Both
+//   baths have the spectrum of quantum:noise-type and sim:temperature, with
+//   independent samples; b has the amplitude of the llg-heun bath with
+//   alpha_e in place of alpha, sqrt(alpha_e/S0) (white: 2 alpha_e T/(S0 dt)).
+//   alpha_e = 0 for every material is the plain open-system LLG, bit for
+//   bit. On-the-fly generator only (CPU, MPI and GPU).
+//
+//   Generators
+//   ----------
+//   on-the-fly (default): auxiliary Ornstein-Uhlenbeck modes per site and
+//     component, one exact update per step. quantum uses n_bath_modes
+//     Matsubara modes at 2 pi n T plus a white zero mode; quantum-no-zero
+//     uses n_bath_modes log-spaced modes whose rate window is fitted once at
+//     start (a grid scan against the target spectrum, see bath_log.cpp) and
+//     whose amplitudes follow the temperature afterwards. Works with programs
+//     that change the temperature.
+//
+//   pre-generated: white noise shaped in frequency space by sqrt(S(w)),
+//     and for the thermostat by the Lorentzian as well, then read back with
+//     linear interpolation. Generation is windowed (overlap-save, six
+//     segments per transform of which four are kept). With no
+//     quantum:noise-window-size the whole run is covered by one window,
+//     which costs an FFT length of 6/4 of the run and a buffer of
+//     3*atoms*(4/6 + 2/6)*n_coarse doubles; the module refuses above 8 GiB
+//     and asks for a window size instead. The spectrum is frozen at the
+//     starting temperature, so programs that change the temperature are
+//     refused. The first window is generated at the first step, after the
+//     random number generator has been seeded, so sim:integrator-random-seed
+//     applies to it.
+//
+//   Amplitudes
+//   ----------
+//   The baths deliver unit-variance samples; the consumer's amplitude is
+//   applied on output, per material:
+//
+//     thermostat, on-the-fly     sqrt(gamma A/S0),  A = alpha omega0^4/gamma,
+//                                S0 = mu_s/(hbar gamma_e); the oscillator
+//                                filters the bath
+//     thermostat, pre-generated  1/sqrt(S0); the Lorentzian is in the filter
+//     llg-heun                   H_th_sigma sqrt(dt hbar gamma_e/2kB)
+//     spin-lattice, spin         the same, with H_th_sigma_eq during
+//                                equilibration
+//     spin-lattice, lattice      sqrt(eta hbar/m) in eV, ps and A, with
+//                                eq_damp_lat during equilibration; the bath
+//                                runs at the lattice step dt_SI in ps and
+//                                the temperature scale kB/hbar in 1/ps
+//
+//   Coloured baths use sim:temperature. Material temperatures and
+//   temperature rescaling are corrections to the classical model and stay
+//   with the classical thermal field; the module says so in the log when
+//   they are set.
+//
+//   Checkpoints hold spins, velocities and the random number generator, not
+//   the bath state: a restarted coloured run begins with a cold bath and a
+//   short transient.
+//
+//   Keywords
+//   --------
+//   quantum:noise-type              classical | quantum | quantum-no-zero
+//   quantum:noise-generator         on-the-fly | pre-generated
+//   quantum:noise-window-size       fine steps per window (0 = whole run)
+//   quantum:noise-interpolation-factor  fine steps per coarse sample
+//   quantum:pre-generated-device    gpu | host (gpu:acceleration only)
+//   quantum:bath-modes              modes per site (default 30)
+//   quantum:bath-scan-resolution    grid points per axis of the log-bath fit
+//   quantum:bath-scan-omega-points  frequency points of the log-bath fit
+//   quantum:bath-scan-decades       width of the log-bath search box
+//   quantum:export-noise [= file]   write the noise seen by one atom
+//   quantum:export-noise-atom       which atom (default 0)
+//   material:quantum-lorentzian-width              Gamma, reduced units
+//   material:quantum-lorentzian-central-frequency  omega0, reduced units
+//   material:quantum-ohmic-damping                 alpha_e, combined thermostat
+//
+//   Files
+//   -----
+//   internal.hpp    types (bath_t, fft_t), shared variables, declarations
+//   data.cpp        definitions and defaults
+//   interface.cpp   keywords
+//   initialize.cpp  mode decision, amplitudes, run length, banner, cleanup
+//   bath.cpp        bath setup, temperature refresh, per-step draw (spin,
+//                   lattice and Ohmic bath); public
+//                   enabled/generate/field/thermal_fields/lattice_field
+//   bath_ou.cpp     Matsubara Ornstein-Uhlenbeck generator
+//   bath_log.cpp    log-spaced Ornstein-Uhlenbeck generator and its fit
+//   bath_fft.cpp    pre-generated (overlap-save FFT) generator
+//   export.cpp      noise export
+//   gpu_view.cpp    bath coefficients and parameters for the CUDA module
+//   llg_atom.hpp    per-atom arithmetic shared by the CPU steppers and the
+//                   GPU kernel (src/cuda/quantum.cu): equations of motion,
+//                   RK4 stages, one-site bath updates
+//   llg.cpp         stepper dispatch, RK4 range helpers, thermostat storage
+//   llg_serial.cpp  serial steppers for on-the-fly and pre-generated noise
+//   llg_mpi.cpp     the same with halo swaps
+//
+//   References
+//   ----------
+//   J. Barker and G. E. W. Bauer, Phys. Rev. B 100, 140401(R) (2019)
+//   https://doi.org/10.21105/joss.06263
+//
+//------------------------------------------------------------------------------

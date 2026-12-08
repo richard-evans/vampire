@@ -34,6 +34,7 @@ namespace gpu{
    extern void initialize();
    extern void initialize_dipole();
    extern void llg_heun();
+   extern void quantum_llg(); // open-system LLG of the quantum module (llg-quantum)
    extern void finalize();
    extern void transfer_spin_positions_from_gpu_to_cpu();
    extern void invalidate_host_spins();
@@ -45,6 +46,7 @@ namespace gpu{
    extern void mc_step();
    extern bool skipped_material(const int material); // material not integrated (gpu:skip-non-magnetic-atoms)
    extern bool program_reads_host_spins(); // false for programs that use only statistics of the spins while running
+   extern void fdt_gather(const std::vector<int>& probe, std::vector<double>& s, std::vector<double>& h); // FDT monitor
 
    //-----------------------------------------------------------------------------
    // Functions for GPU configuration output

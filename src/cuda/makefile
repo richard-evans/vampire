@@ -19,6 +19,7 @@ CUDA_OBJECTS= \
 	obj/cuda/dipole_atomistic_fft.o \
 	obj/cuda/exchange_fields.o \
 	obj/cuda/external_fields.o \
+	obj/cuda/fdt_monitor.o \
 	obj/cuda/finalize.o \
 	obj/cuda/hamr_fields.o \
 	obj/cuda/initialize.o \
@@ -27,6 +28,7 @@ CUDA_OBJECTS= \
 	obj/cuda/monte_carlo.o \
 	obj/cuda/neel.o \
 	obj/cuda/rotate_spins.o \
+	obj/cuda/quantum.o \
 	obj/cuda/rotational_anisotropy.o \
 	obj/cuda/spin_fields.o \
 	obj/cuda/statistics.o \

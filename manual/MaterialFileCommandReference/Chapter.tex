@@ -427,6 +427,18 @@ The following commands are specific for the spin-lattice module and needed to in
 
 {\zicf material:harmonic-potential-V0=float [ 0-1 : default 0.15 !eV]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-J0}  prefactor for the harmonic potential for SLD module;
 
+The following parameters define the Lorentzian response of the auxiliary oscillator used by the open-system LLG integrator of the quantum module (\textit{sim:integrator = llg-quantum}). Both are entered without a unit, in the reduced frequency unit of the code $\tilde{\omega}_L = |\gamma_e| \cdot 1\,\mathrm{T} \approx 1.76 \times 10^{11}$ rad/s: a frequency $\omega$ in rad/s is entered as $\tilde{\omega} = \omega/\tilde{\omega}_L$, so that a phonon peak at $f_0$ (in THz) corresponds to $\tilde{\omega}_0 = 2\pi f_0 \times 10^{12}/\tilde{\omega}_L \approx 35.7\, f_0$. The coupling strength $A = \alpha\,\omega_0^4/\Gamma$ follows from \textit{material:damping-constant} and the spin length $S_0 = \mu_s/(\hbar |\gamma_e|)$ from \textit{material:atomic-spin-moment}, so neither is entered separately.
+
+{\zicf material:quantum-lorentzian-central-frequency = float [reduced units]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-lorentzian-central-frequency}
+Centre frequency $\tilde{\omega}_0$ of the Lorentzian, typically obtained from a fit to the phonon density of states of the material. Must be greater than zero.
+
+{\zicf material:quantum-lorentzian-width = float [reduced units]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-lorentzian-width}
+Width $\tilde{\Gamma}$ of the Lorentzian, from the same fit. Must be greater than zero. For $\omega_0 \gg \Gamma$ the oscillator is a narrow resonance; for $\Gamma \gtrsim \omega_0$ the response is broad and the model approaches the Ohmic (frequency-independent damping) limit at low frequencies.
+
+{\zicf material:quantum-ohmic-damping = float [ 0-10 : default 0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-ohmic-damping}
+Gilbert damping $\alpha_e$ of a second, Ohmic bath acting directly on the spin in the open-system LLG (\textit{sim:integrator = llg-quantum}): the combined thermostat, in which the Lorentzian oscillator plays the phonon bath and the Ohmic bath the electron bath. The spin then obeys $\dot{\mathbf{S}} = \mathbf{S}\times(\mathbf{H}+\mathbf{q}+\mathbf{b}) - \alpha_e\,\mathbf{S}\times\dot{\mathbf{S}}$, where $\mathbf{b}$ is a noise field with the spectral density of \textit{quantum:noise-type}, independent of the oscillator noise and normalised as the coloured bath of \texttt{llg-heun} with $\alpha_e$ in place of $\alpha$. \textit{material:damping-constant} remains the strength of the Lorentzian, so the total low-frequency damping is $\alpha + \alpha_e$, while above $\omega_0$ only the Ohmic bath remains. The default 0 is the plain open-system LLG. Supported with the on-the-fly noise generator only.
+
+
 {\zicf material:coupling-C0=float [ 0-1 : default 0.5]}\phantomsection\addcontentsline{toc}{subsection}{material:coupling-C0}  prefactor for the coupling function for SLD module; various coupling options available such as pseudodipolar or full-neel.
 
 

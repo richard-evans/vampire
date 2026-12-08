@@ -12,9 +12,9 @@ LIBS=
 FFTW=
 FFTW_MPI=
 
-# Uncomment these to add FFTW for spin waves and FFT dipole. Parallel builds with FFTW also need FFTW_MPI (FFTW built
-# with MPI, e.g. MacPorts fftw-3 +openmpi), as the parallel atomistic FFT dipole solver uses FFTW-MPI: without it the
-# parallel link fails with undefined fftw_mpi_* symbols. Serial builds ignore FFTW_MPI.
+# Uncomment these to add FFTW for spin waves, FFT dipole and pre-generated quantum noise. Parallel builds with FFTW
+# also need FFTW_MPI (FFTW built with MPI, e.g. MacPorts fftw-3 +openmpi), as the parallel atomistic FFT dipole solver
+# uses FFTW-MPI: without it the parallel link fails with undefined fftw_mpi_* symbols. Serial builds ignore FFTW_MPI.
 #LIBS= -lm -lfftw3 -L/opt/local/lib/
 #FFTW= -DFFT -I/opt/local/include/
 #FFTW_MPI= -lfftw3_mpi
@@ -148,6 +148,7 @@ include src/mpi/makefile
 include src/neighbours/makefile
 include src/random/makefile
 include src/program/makefile
+include src/quantum/makefile
 include src/simulate/makefile
 include src/spininitialize/makefile
 include src/spinlattice/makefile

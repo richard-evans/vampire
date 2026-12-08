@@ -10,6 +10,8 @@ finalize.o \
 initialize.o \
 interface.o \
 llg_heun.o \
+quantum_llg.o \
+fdt_monitor.o \
 monte_carlo.o \
 rotate_spins.o \
 statistics.o \
