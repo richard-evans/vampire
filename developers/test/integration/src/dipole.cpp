@@ -202,34 +202,34 @@ bool dipole_solver_test(const std::string dir, double atom_tol, double cell_tol,
 // build without FFTW the atomistic-fft run must instead stop with the FFTW
 // error message.
 //------------------------------------------------------------------------------
-bool dipole_fft_test(const std::string dir, double tol, const std::string executable){
+bool dipole_fft_test(const std::string dir, const std::string reference, const std::string solver, double tol, const std::string executable){
 
    // get root directory
    std::string path = std::filesystem::current_path();
 
    // fixed-width output for prettiness
    std::stringstream test_name;
-   test_name << "Testing atomistic FFT dipole solver for " << dir;
+   test_name << "Testing " << solver << " dipole solver for " << dir;
    std::cout << std::setw(60) << std::left << test_name.str() << " : " << std::flush;
 
    // change directory
    if( !vt::chdir(path+"/data/"+dir) ) return false;
    cleanup();
 
-   dipole_fields_t atomistic, fft;
+   dipole_fields_t atomistic, fft; // reference and FFT solver fields
    std::string error;
    bool without_fftw = false;
-   if(vt::system(executable + " --input-file input-atomistic") != 0) error = "error running vampire (atomistic)";
-   else if(!read_dipole_fields(atomistic, false)) error = "missing dipole field output (atomistic)";
+   if(vt::system(executable + " --input-file input-" + reference) != 0) error = "error running vampire (" + reference + ")";
+   else if(!read_dipole_fields(atomistic, false)) error = "missing dipole field output (" + reference + ")";
    cleanup();
    if(error.empty()){
       // (error messages go to the log file, so the terminal output is discarded)
-      if(vt::system(executable + " --input-file input-atomistic-fft 2>/dev/null") != 0){
+      if(vt::system(executable + " --input-file input-" + solver + " 2>/dev/null") != 0){
          // a build without FFTW must refuse the solver with a message
          if(log_contains("requires a build with FFTW")) without_fftw = true;
-         else error = "error running vampire (atomistic-fft)";
+         else error = "error running vampire (" + solver + ")";
       }
-      else if(!read_dipole_fields(fft, false)) error = "missing dipole field output (atomistic-fft)";
+      else if(!read_dipole_fields(fft, false)) error = "missing dipole field output (" + solver + ")";
    }
    cleanup();
 
@@ -254,7 +254,7 @@ bool dipole_fft_test(const std::string dir, double tol, const std::string execut
       return true;
    }
    else{
-      std::cout << "FAIL | relative rms field difference from atomistic " << field_error
+      std::cout << "FAIL | relative rms field difference from " << reference << " " << field_error
                 << "; relative energy difference " << energy_error << std::endl;
       return false;
    }

@@ -231,7 +231,12 @@ int main(int argc, char* argv[]){
       // atomistic FFT solver against the atomistic solver for an hcp bilayer with random spins: equal to
       // round-off (measured 2026-12-03: 1.1e-15 for 2016 atoms, energies equal), or in a build without FFTW
       // refused with a message
-      if( !dipole_fft_test("dipole/fft", 1.0e-10, exe ) ) fail += 1;
+      if( !dipole_fft_test("dipole/fft", "atomistic", "atomistic-fft", 1.0e-10, exe ) ) fail += 1;
+      // macrocell FFT solver against the macrocell solver (the same point dipole sum, done directly) for a cube of
+      // 4 x 4 x 4 cells, each of 4 x 4 x 4 atoms, so that the cell centres of mass lie on the regular cell grid,
+      // with a domain wall: equal to round-off (measured 2026-12-08: 4.4e-15, energies to 7e-16), or in a build
+      // without FFTW refused with a message
+      if( !dipole_fft_test("dipole/fft-macrocell", "macrocell", "fft", 1.0e-10, exe ) ) fail += 1;
 
       // Monte Carlo equilibration test
       if( !final_value_test("montecarlo/equilibrium", 1.0, 1.0e-4, exe ) ) fail += 1;

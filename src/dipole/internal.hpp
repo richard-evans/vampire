@@ -176,7 +176,9 @@ namespace dipole{
       #endif
 
       extern void update_field_fft();
+      void copy_cell_fields_to_atoms();
       void initialize_fft_solver();
+      void finalize_fft_solver();
 
       //-------------------------------------------------------------------------
       // Atomistic FFT solver (fft_atomistic.cpp, with the serial and parallel

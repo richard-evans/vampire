@@ -469,6 +469,9 @@ namespace dipole{
       if(dipole::internal::solver == dipole::internal::atomisticfft){
          dipole::internal::atomistic_fft::finalize_atomistic_fft_solver();
       }
+      if(dipole::internal::solver == dipole::internal::fft){
+         dipole::internal::finalize_fft_solver();
+      }
       return;
    }
 

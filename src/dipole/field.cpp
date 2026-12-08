@@ -191,24 +191,10 @@ namespace dipole{
 
    namespace internal{
 
-      void calculate_macrocell_dipole_field(){
-         // instantiate timer of cells::mag() function
-         //vutil::vtimer_t timer;
-         // start timer
-         //timer.start();
-
-         // update cell magnetisations
-         cells::mag();
-
-         // end timer
-         //timer.stop();
-         // return bandwidth
-         //double update_time = timer.elapsed_time();
-
-         //zlog << zTs() << "Calculation cells magnetisation complete. Time taken: " << update_time << "s."<< std::endl;
-
-         // recalculate dipole fields
-         dipole::internal::update_field();
+      //------------------------------------------------------------------------------------------------------
+      // Function to copy the cell fields (B and mu_0 H) of the cell solvers to the atoms in each cell
+      //------------------------------------------------------------------------------------------------------
+      void copy_cell_fields_to_atoms(){
 
          // For MPI version, only add local atoms
          #ifdef MPICF
@@ -251,6 +237,32 @@ namespace dipole{
 
             }
          }
+
+         return;
+
+      }
+
+      void calculate_macrocell_dipole_field(){
+         // instantiate timer of cells::mag() function
+         //vutil::vtimer_t timer;
+         // start timer
+         //timer.start();
+
+         // update cell magnetisations
+         cells::mag();
+
+         // end timer
+         //timer.stop();
+         // return bandwidth
+         //double update_time = timer.elapsed_time();
+
+         //zlog << zTs() << "Calculation cells magnetisation complete. Time taken: " << update_time << "s."<< std::endl;
+
+         // recalculate dipole fields
+         dipole::internal::update_field();
+
+         // copy the cell fields to the atoms
+         copy_cell_fields_to_atoms();
 
          return;
 
