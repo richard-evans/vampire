@@ -662,7 +662,7 @@ namespace vcuda{
 
       qg::save_kernel <<< cu::grid_size, cu::block_size >>> (cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin,
                                                              qg::d_q, qg::d_p, qg::d_yin, n);
-      cu::update_spin_fields();
+      cu::update_spin_fields(::atoms::num_atoms);
       cu::update_external_fields();     // applied (+FMR, dipole) fields only: the thermal part is off in this mode
       qg::draw(v);                      // one bath sample per step, seen by all four stages (pre-generated: from the host)
 
@@ -672,7 +672,7 @@ namespace vcuda{
                cu::d_x_external_field, cu::d_y_external_field, cu::d_z_external_field,
                qg::d_noise, qg::ohmic ? qg::d_noise_e : nullptr, cu::atoms::d_materials,
                cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin, n, qg::pregen);
-         if(stage < 4) cu::update_spin_fields();
+         if(stage < 4) cu::update_spin_fields(::atoms::num_atoms);
       }
 
       qg::finish_kernel <<< cu::grid_size, cu::block_size >>> (dt/6.0, qg::d_yin, qg::d_k,
