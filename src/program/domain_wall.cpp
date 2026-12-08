@@ -289,9 +289,12 @@ namespace program{
          //    std::cout << "integrate" <<  "\t" << num_local_atoms << std::endl;
 
 
+         // the profile is the same on every process after the reduction below: process 0 writes it
          std::ofstream myfile;
-         std::string filename = "dw-" + std::to_string(sim::time) + ".txt";
-         myfile.open (filename);
+         if(vmpi::my_rank == 0){
+            std::string filename = "dw-" + std::to_string(sim::time) + ".txt";
+            myfile.open (filename);
+         }
 
          for(int atom=0;atom<num_local_atoms;atom++){
             int cell = atom_to_cell_array[atom];
@@ -312,7 +315,7 @@ namespace program{
 
          for (int cell = 0; cell < num_dw_cells; cell++){
             for (int mat = 0; mat < mp::num_materials; mat ++){
-               if (num_atoms_in_cell[num_dw_cells*mat + cell] > 0){
+               if (vmpi::my_rank == 0 && num_atoms_in_cell[num_dw_cells*mat + cell] > 0){
                   //  std::cout << mat << '\t' << cell << "\t" << mag_x[num_dw_cells*mat + cell] << "\t" << mag_y[num_dw_cells*mat + cell] << "\t" << mag_z[num_dw_cells*mat + cell] << std::endl;
 
                   // mag_x[num_dw_cells*mat + cell] = mag_x[num_dw_cells*mat + cell]/num_atoms_in_cell[num_dw_cells*mat + cell];
@@ -325,7 +328,7 @@ namespace program{
             }
 
          }
-         myfile.close();
+         if(vmpi::my_rank == 0) myfile.close();
          // Output data
          vout::data();
 
