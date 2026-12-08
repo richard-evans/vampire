@@ -115,8 +115,19 @@ CCC_CFLAGS=-I./hdr -O0
 CCC_LDFLAGS=-I./hdr -O0
 
 
-# Save git commit in simple function
-GHASH:=$(shell git rev-parse HEAD)
+# Git commit recorded in the executable (log, output header, --version). Give it with make GHASH=<commit> for a
+# build from a copy without .git (eg git archive); otherwise it is HEAD of the repository holding this makefile,
+# with -dirty appended if tracked files differ from HEAD, or unknown outside a repository.
+ifeq ($(origin GHASH),undefined)
+   ifeq ($(realpath $(shell git rev-parse --show-toplevel 2>/dev/null)),$(realpath $(CURDIR)))
+      GHASH:=$(shell git rev-parse HEAD)$(shell git diff --quiet HEAD -- 2>/dev/null || echo -dirty)
+   else
+      GHASH:=unknown
+   endif
+endif
+# The githash objects depend on this file, rewritten only when the hash changes, so they are rebuilt after a commit
+GHASH_FILE=obj/main/githash.txt
+$(shell mkdir -p obj/main; echo '$(GHASH)' | cmp -s - $(GHASH_FILE) || echo '$(GHASH)' > $(GHASH_FILE))
 # special options for certain files
 
 OPTIONS=

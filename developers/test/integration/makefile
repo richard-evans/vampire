@@ -24,7 +24,8 @@ obj/integrator.o \
 obj/montecarlo.o \
 obj/program.o \
 obj/structure.o \
-obj/utilities.o
+obj/utilities.o \
+obj/version.o
 
 EXECUTABLE=integration_tests
 

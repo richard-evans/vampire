@@ -57,10 +57,12 @@ int main(int argc, char* argv[]){
    while(!std::filesystem::is_directory(root/"hdr") && root != root.parent_path()) root = root.parent_path();
    std::string path_string = root.string();
 
-   std::string exe = path_string+"/vampire-serial 1>/dev/null";
+   // command to run vampire, and the same with its standard output discarded for the simulation tests
+   std::string command = path_string+"/vampire-serial";
    if(mpi_processes > 0){
-      exe = "mpirun -np " + std::to_string(mpi_processes) + " " + path_string + "/vampire-parallel 1>/dev/null";
+      command = "mpirun -np " + std::to_string(mpi_processes) + " " + path_string + "/vampire-parallel";
    }
+   std::string exe = command + " 1>/dev/null";
 
    //std::cout << exe << std::endl;
 
@@ -86,6 +88,9 @@ int main(int argc, char* argv[]){
    // Standard tests
    //---------------------------------------------------------------------------
    if(standard){
+
+      // version number and git commit of the build
+      if( !version_test(command) ) fail += 1;
 
       // Exchange energy tests
       if( !energy_test("crystals/sc" , -3.0e-17, exe, "exchange" ) ) fail += 1;
