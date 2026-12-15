@@ -1,11 +1,11 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) Andrea Meo 2022. All rights reserved.
+//   (c) Andrea Meo 2022. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 #include <sstream>
@@ -23,7 +23,7 @@ namespace hamr{
    //-----------------------------------------------------------------------------
    // Function to process input file parameters for sim module
    //-----------------------------------------------------------------------------
-   bool match_input_parameter(string const key, string const word, string const value, string const unit, int const line){
+   bool match_input_parameter(std::string const key, std::string const word, std::string const value, std::string const unit, int const line){
 
       // Check for valid key, if no match return false
       std::string prefix="hamr";
@@ -199,6 +199,29 @@ namespace hamr{
          return true;
       }
 
+      //--------------------------------------------------------------------
+      test="active-window";
+      if(word==test){
+         hamr::internal::active_window = vin::check_for_valid_bool(value, word, line, prefix, "input");
+         return true;
+      }
+      //--------------------------------------------------------------------
+      test="active-window-full-snapshots";
+      if(word==test){
+         hamr::internal::active_window_full_snapshots = vin::check_for_valid_bool(value, word, line, prefix, "input");
+         hamr::internal::active_window_options_set = true;
+         return true;
+      }
+      //--------------------------------------------------------------------
+      test="active-window-temperature";
+      if(word==test){
+         double T = atof(value.c_str());
+         // 0 integrates every grain
+         vin::check_for_valid_value(T, word, line, prefix, unit, "none", 0.0, 1.0e6,"input","0.0 - 1,000,000 K");
+         hamr::internal::active_window_dT = T;
+         hamr::internal::active_window_options_set = true;
+         return true;
+      }
       //--------------------------------------------------------------------
       // Keyword not found
       //--------------------------------------------------------------------

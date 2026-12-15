@@ -10,12 +10,15 @@
 //
 
 // C++ standard library headers
+#include "constants.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 
 // Vampire headers
 #include "cells.hpp" // needed for dp::cell_id_array but to be removed
 #include "vmpi.hpp"
+#include "vutil.hpp"
 #include "atoms.hpp"
 
 // hierarchical module headers
@@ -25,7 +28,6 @@
 
 // alias internal hierarchical namespace for brevity
 namespace ha = hierarchical::internal;
-using namespace std;
 
 namespace hierarchical{
 namespace internal{
@@ -35,7 +37,8 @@ namespace internal{
 //-----------------------------------------------------------------------------
 // As cells are duplicated on all processors, but local cells are not unique,
 // the accumulation of moments must be done directly from the atomic positions.
-// The total moments are then reduced and broadcast to all processors.
+// Each process accumulates its contribution (partial moments), and the
+// contributions are summed into the cell moments shared by each region.
 //-----------------------------------------------------------------------------
 void calculate_hierarchical_magnetisation(std::vector <double>& x_spin_array, // atomic spin directions
                                           std::vector <double>& y_spin_array,
@@ -43,14 +46,16 @@ void calculate_hierarchical_magnetisation(std::vector <double>& x_spin_array, //
                                           std::vector <double>& m_spin_array, // atomic spin moment
                                           std::vector < bool >& magnetic){ // is magnetic
 
-   // initialise all cells to zero on all processors
-   for(size_t cell_index = 0; cell_index < ha::mag_array_x.size() ; ++cell_index ) {
+   // time the local accumulation and upward pass, then the reduction
+   vutil::vtimer_t timer;
+   timer.start();
 
-      ha::mag_array_x[cell_index] = 0.0;
-      ha::mag_array_y[cell_index] = 0.0;
-      ha::mag_array_z[cell_index] = 0.0;
-
-   }
+   // Partial moments are compact: index i holds this process's contribution to cell ha::contributing_cells[i]
+   // (initialise.cpp). Initialise them; all other cells receive nothing from this process.
+   const size_t num_contributing_cells = ha::contributing_cells.size();
+   std::fill(ha::partial_mag_array_x.begin(), ha::partial_mag_array_x.end(), 0.0);
+   std::fill(ha::partial_mag_array_y.begin(), ha::partial_mag_array_y.end(), 0.0);
+   std::fill(ha::partial_mag_array_z.begin(), ha::partial_mag_array_z.end(), 0.0);
 
    // If discretisation is not micromagnetic then compute cell magnetizations from atoms
    if( micromagnetic::discretisation_type != 1 ){
@@ -58,17 +63,18 @@ void calculate_hierarchical_magnetisation(std::vector <double>& x_spin_array, //
       //calculate total moment in each local cell looping over local atoms
       for(int atom = 0; atom < vmpi::num_local_atoms; ++atom){
 
-         // get cell_ID for atom
-         const int cell = cells::atom_cell_id_array[atom];
-
-         // copy spin moment to temporary variable for performance
-         const double mus = m_spin_array[atom];
-
          // Consider only magnetic elements
          if( magnetic[atom] ){
-            ha::mag_array_x[cell] += x_spin_array[atom] * mus;
-            ha::mag_array_y[cell] += y_spin_array[atom] * mus;
-            ha::mag_array_z[cell] += z_spin_array[atom] * mus;
+
+            // compact index of the atom's cell
+            const int i = ha::atom_contributing_index[atom];
+
+            // copy spin moment to temporary variable for performance
+            const double mus = m_spin_array[atom];
+
+            ha::partial_mag_array_x[i] += x_spin_array[atom] * mus;
+            ha::partial_mag_array_y[i] += y_spin_array[atom] * mus;
+            ha::partial_mag_array_z[i] += z_spin_array[atom] * mus;
          }
 
       } // End of atom loop
@@ -78,59 +84,57 @@ void calculate_hierarchical_magnetisation(std::vector <double>& x_spin_array, //
    else {
 
       // inverse Bohr magneton
-      const double imuB = 1.0/9.27400915e-24;
+      const double imuB = constants::i_muB;
 
       // initialise locally integrated cells to cell magnetization values
       for (int lc = 0; lc < micromagnetic::number_of_micromagnetic_cells; lc++){
 
          const int cell = micromagnetic::list_of_micromagnetic_cells[lc];
+         const int i = ha::micromagnetic_contributing_index[lc];
 
-         ha::mag_array_x[cell] = cells::mag_array_x[cell]*imuB;
-         ha::mag_array_y[cell] = cells::mag_array_y[cell]*imuB;
-         ha::mag_array_z[cell] = cells::mag_array_z[cell]*imuB;
+         ha::partial_mag_array_x[i] = cells::mag_array_x[cell]*imuB;
+         ha::partial_mag_array_y[i] = cells::mag_array_y[cell]*imuB;
+         ha::partial_mag_array_z[i] = cells::mag_array_z[cell]*imuB;
 
       }
 
    }
 
    //--------------------------------------------------------------------------------------
-   // loop over all hierarchical levels, computing partial cell magnetizations at level L
+   // loop over the hierarchical levels in order, computing partial cell magnetizations at
+   // level L for the cells holding local cells, from their children that hold local cells
+   // (the partial sums of the other children are zero)
    //--------------------------------------------------------------------------------------
-   for (int level = 1; level < ha::num_levels; level++ ){
+   const size_t num_upward_pass_cells = ha::upward_pass_index.size();
+   for (size_t u = 0; u < num_upward_pass_cells; u++){
 
-      // determine starting and end indices for level in 1D hierarchical cell array
-      int start = ha::cells_level_start_index[level];
-      int end   = ha::cells_level_end_index[level];
+      const int i = ha::upward_pass_index[u];
 
-      // loop over all cells in level L
-      for (int cell = start; cell < end; cell++){
+      // accumulate cell magnetizations up the hierarchical tree
+      for (int c = ha::upward_children_start[u]; c < ha::upward_children_start[u+1]; c++){
+         const int child = ha::upward_children[c];
+         ha::partial_mag_array_x[i] += ha::partial_mag_array_x[child];
+         ha::partial_mag_array_y[i] += ha::partial_mag_array_y[child];
+         ha::partial_mag_array_z[i] += ha::partial_mag_array_z[child];
+      }
 
-         // determine which lower level cells L-1 are in each higher level cell
-         int start_cell_in_cell = ha::cells_in_cells_start_index[cell];
-         int end_cell_in_cell = ha::cells_in_cells_end_index[cell];
+   } // end of cell loop
 
-         // loop over all L-1 level cells and accumulate magnetization
-         for (int cell_in_cell = start_cell_in_cell; cell_in_cell < end_cell_in_cell; cell_in_cell++){
+   timer.stop();
+   ha::phase_time[ha::upward_pass] = timer.elapsed_time();
+   timer.start();
 
-            // get local cell ID of subcell
-            int subcell = ha::cells_in_cells[cell_in_cell];
+   // Finally sum the contributions of all processors into the shared cell moments
+   for(size_t i = 0; i < num_contributing_cells; i++){
+      ha::mag_reduction_values[i]                              = ha::partial_mag_array_x[i];
+      ha::mag_reduction_values[i +     num_contributing_cells] = ha::partial_mag_array_y[i];
+      ha::mag_reduction_values[i + 2 * num_contributing_cells] = ha::partial_mag_array_z[i];
+   }
+   if(ha::moment_exchange == ha::moment_exchange_t::point_to_point) ha::exchange_moments(); // exchange.cpp
+   else ha::mag_reduction.sum(ha::mag_reduction_values, {&ha::mag_array_x, &ha::mag_array_y, &ha::mag_array_z});
 
-            // accumulate cell magnetizations up the hierarchical tree
-            ha::mag_array_x[cell] += ha::mag_array_x[subcell];
-            ha::mag_array_y[cell] += ha::mag_array_y[subcell];
-            ha::mag_array_z[cell] += ha::mag_array_z[subcell];
-         //   std::cout << ha::mag_array_z[cell] <<std::endl;
-         }
-         //  std::cout << ha::mag_array_x[cell] << '\t' << ha::mag_array_y[cell] << '\t' << ha::mag_array_z[cell] << '\t' << std::endl;
-
-      } // end of cell loop
-
-   } // end of hierarchical cell loop
-
-   // Finally accumulate and sum moments for all cells on all processors
-   vmpi::all_reduce_sum(ha::mag_array_x);
-   vmpi::all_reduce_sum(ha::mag_array_y);
-   vmpi::all_reduce_sum(ha::mag_array_z);
+   timer.stop();
+   ha::phase_time[ha::moment_reduction] = timer.elapsed_time();
 
    return;
 

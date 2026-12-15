@@ -1,0 +1,17 @@
+material:num-materials=4
+material[1]:material-name=M1
+material[1]:damping-constant=0.1
+material[1]:atomic-spin-moment=2.0 !muB
+material[1]:exchange-matrix[1]=1e-21
+material[2]:material-name=M2
+material[2]:damping-constant=0.1
+material[2]:atomic-spin-moment=2.0 !muB
+material[2]:exchange-matrix[2]=1e-21
+material[3]:material-name=M3
+material[3]:damping-constant=0.1
+material[3]:atomic-spin-moment=2.0 !muB
+material[3]:exchange-matrix[3]=1e-21
+material[4]:material-name=M4
+material[4]:damping-constant=0.1
+material[4]:atomic-spin-moment=2.0 !muB
+material[4]:exchange-matrix[4]=1e-21

@@ -1,0 +1,26 @@
+create:crystal-structure = sc
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+create:periodic-boundaries-z
+dimensions:unit-cell-size = 2.87 !A
+dimensions:system-size-x = 2.296 !nm
+dimensions:system-size-y = 2.296 !nm
+dimensions:system-size-z = 2.296 !nm
+exchange:interaction-range = 1.5
+exchange:four-spin-cutoff-1 = 2.87 !A
+exchange:four-spin-cutoff-2 = 4.058793 !A
+material:file = materials.mat
+sim:integrator-random-seed = 12345
+sim:program = time-series
+sim:integrator = llg-heun
+sim:temperature = 100.0
+sim:time-step = 1.0E-16
+sim:equilibration-time-steps = 0
+sim:total-time-steps = 1000
+sim:time-steps-increment = 200
+output:precision = 16
+output:time-steps
+output:magnetisation
+output:material-magnetisation
+output:exchange-energy
+output:total-energy

@@ -12,6 +12,7 @@
 
 // C++ standard library headers
 #include <string>
+#include <sstream>
 
 // Vampire headers
 #include "exchange.hpp"
@@ -50,11 +51,9 @@ namespace exchange{
             internal::minimum_needed_exchange_type = exchange::vectorial;
          }
          else{
-            terminaltextcolor(RED);
-            std::cerr << "Error in input file - material[" << material_i << "]:exchange_matrix[" << material_j << "] must have one or three values." << std::endl;
-            terminaltextcolor(WHITE);
-            zlog << zTs() << "Error in input file - material[" << material_i << "]:exchange_matrix[" << material_j << "] must have one or three values." << std::endl;
-            err::vexit();
+            std::ostringstream message;
+            message << "Error in input file - material[" << material_i << "]:exchange_matrix[" << material_j << "] must have one or three values.";
+            err::fatal(message.str());
          }
 
          return;
@@ -79,6 +78,12 @@ namespace exchange{
           // Test for valid range
           vin::check_for_valid_value(cr, word, line, prefix, unit, "length", 0.0, 1.0e3,"input","0.0 - 1e3");
           internal::dmi_cutoff_range = cr;
+          return true;
+      }
+      //-------------------------------------------------------------------
+      test="output-dmi-vectors";
+      if(word==test){
+          internal::output_dmi_vectors = vin::check_for_valid_bool(value, word, line, prefix,"input");
           return true;
       }
       //-------------------------------------------------------------------
@@ -145,6 +150,23 @@ namespace exchange{
          vin::check_for_valid_value(dmi, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e17");
          internal::mp[super_index].dmi[sub_index] = dmi;
          internal::enable_dmi = true; // Switch on dmi calculation and fully unrolled tensorial anisotropy
+         return true;
+      }
+      //------------------------------------------------------------------------
+      // Sign sigma_i of the coupling of this material's moment to the electrons
+      // that mediate the three-site DMI. Bonds between materials of opposite
+      // sign reverse. Set -1 for a sublattice coupled antiparallel to the
+      // others, e.g. Gd in GdFe. Default +1.
+      //------------------------------------------------------------------------
+      test = "dmi-sublattice-sign";
+      if( word == test ){
+         const int sgn = atoi(value.c_str());
+         if(sgn != 1 && sgn != -1){
+            std::cerr << "Error: material:" << word << " on line " << line << " of material file must be +1 or -1" << std::endl;
+            zlog << zTs() << "Error: material:" << word << " on line " << line << " of material file must be +1 or -1" << std::endl;
+            err::vexit();
+         }
+         internal::mp[super_index].dmi_sublattice_sign = double(sgn);
          return true;
       }
       //------------------------------------------------------------------------
@@ -305,7 +327,7 @@ namespace exchange{
          double fs = atof(value.c_str());
          vin::check_for_valid_value(fs, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e17");
          internal::mp[super_index].fs[sub_index] = fs;
-         internal::enable_fourspin = true; // Switch on four-spin calc
+         if(fs != 0.0) exchange::four_spin = true; // Switch on four-spin calc
          return true;
       }
 

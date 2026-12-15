@@ -33,7 +33,7 @@ namespace internal
 {
 
    // enumerated integers for option selection
-   enum format_t{ binary = 0, text = 1};
+   enum format_t{ binary = 0, text = 1 };
    enum mode_t{ legacy = 0, mpi_io = 1, fpprocess = 2, fpnode = 3};
 
    //-------------------------------------------------------------------------
@@ -49,6 +49,8 @@ namespace internal
    extern bool output_atoms_config_continuous; // flag to enable continuous output of atomic configurations
    extern bool output_atoms_config_end; // flag to enable output of atomic configurations at end of simulation
    extern int output_atoms_config_rate; // rate to output atoms
+
+   extern bool sld_format; //flag to enable dynamic positions for SLD
 
    extern bool output_cells_config; // flag to enable cells output
    extern bool output_cells_config_continuous; // flag to enable continuous output of cells configurations
@@ -105,8 +107,9 @@ namespace internal
    //-------------------------------------------------------------------------
    void initialize();
 
-   void atoms();
+   void atoms(const bool allow_window = false); // allow_window: may write a window snapshot (HAMR active window)
    void atoms_coords();
+   void atoms_coords_sld();
    void atoms_non_magnetic();
 
    double legacy_atoms();
@@ -115,7 +118,8 @@ namespace internal
    void legacy_cells_coords();
 
    double write_data(std::string, const std::vector<double> &buffer);
-   double write_coord_data(std::string filename, const std::vector<double>& buffer, const std::vector<int>& type_buffer, const std::vector<int>& category_buffer);
+   double write_window_data(std::string filename, const uint64_t num_atoms, const std::vector<uint64_t>& ranges, const std::vector<double>& buffer);
+   double write_coord_data(std::string filename, const std::vector<double>& buffer, const std::vector<int>& type_buffer, const std::vector<int>& category_buffer, const std::vector<int>& grain_buffer);
 
    void copy_data_to_buffer(const std::vector<double> &x, // vector data
                             const std::vector<double> &y,
@@ -133,7 +137,8 @@ namespace internal
                    const double applied_field_mag,
                    const double magnetization_x, // magnetization components (normalized)
                    const double magnetization_y,
-                   const double magnetization_z);
+                   const double magnetization_z,
+                   const bool window_data = false); // data files hold a window snapshot
 
    std::string data_filename(bool coords);
 

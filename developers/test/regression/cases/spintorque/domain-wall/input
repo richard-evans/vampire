@@ -1,0 +1,34 @@
+# fcc Co wire along x with a +z|-z wall, current along x through the st (spin accumulation) module.
+# alpha = 0.5 so that the -alpha S x v part of the s-d field is large.
+create:crystal-structure = fcc
+create:periodic-boundaries-y
+create:periodic-boundaries-z
+dimensions:unit-cell-size = 3.54 !A
+dimensions:system-size-x = 20.0 !nm
+dimensions:system-size-y = 0.708 !nm
+dimensions:system-size-z = 0.708 !nm
+material:file = Co.mat
+sim:program = domain-wall
+sim:domain-wall-axis = x
+sim:domain-wall-position = 0.5
+sim:domain-wall-width = 30.0 !A
+sim:domain-wall-discretisation = 17.7 !A
+sim:integrator = llg-heun
+sim:integrator-random-seed = 12345
+sim:time-step = 1.0e-16 !s
+sim:temperature = 0.0
+sim:equilibration-time-steps = 0
+sim:total-time-steps = 300
+sim:time-steps-increment = 100
+spin-torque:enable-ST-fields
+spin-torque:current-direction = x
+spin-torque:current-density = 1.0e12
+spin-torque:micro-cell-size = 10.0
+spin-torque:micro-cell-thickness = 1.77
+spin-torque:initial-spin-polarisation = 0.5
+spin-torque:initial-mag-direction = 0,0,1
+spin-torque:ST-output-rate = 300
+output:precision = 16
+output:time-steps
+output:magnetisation
+output:mean-magnetisation-length

@@ -13,6 +13,7 @@
 // C++ standard library headers
 
 // Vampire headers
+#include "integrate.hpp"
 #include "material.hpp"
 #include "montecarlo.hpp"
 #include "sim.hpp"
@@ -50,18 +51,16 @@ namespace montecarlo{
       if(cmc::constrain_by_grain){
 
          // first check for hybrid cmc
-         if(sim::integrator == sim::hybrid_cmc){
+         if(integrate::integrator == integrate::integrator_t::hybrid_cmc){
             // implementation not yet done - give message to user
-            std::cerr << "Error - grain constraints with materials are not yet supported with cmc. Please use sim:integrator = contrained-monte-carlo. Exiting" << std::endl;
-            zlog << zTs() << "Error - grain constraints with materials are not yet supported with cmc. Please use sim:integrator = contrained-monte-carlo. Exiting" << std::endl;
-            err::vexit();
+            err::fatal("Error - grain constraints with materials are not yet supported with cmc. Please use sim:integrator = contrained-monte-carlo. Exiting");
          }
 
          // standard mode with global constraint (integrator = cmc)
-         if(sim::integrator == sim::cmc){
+         if(integrate::integrator == integrate::integrator_t::cmc){
             // these should be refactored into the mc module
-            const double constraint_phi   = sim::constraint_phi;
-            const double constraint_theta = sim::constraint_theta;
+            const double constraint_phi   = montecarlo::constraint_phi;
+            const double constraint_theta = montecarlo::constraint_theta;
 
             // deep copy the grain numbers to mask
             std::vector<int> constraint_mask = grain_array;
@@ -81,7 +80,7 @@ namespace montecarlo{
             montecarlo::initialise_masked_cmc_mc(num_grains, constraint_mask, constrained, phi_theta_constraints);
 
             // now reset integrator to hybrid
-            sim::integrator = sim::hybrid_cmc;
+            integrate::integrator = integrate::integrator_t::hybrid_cmc;
 
             // and turn on masked cmc integrator
             cmc::masked_cmc = true;
@@ -89,6 +88,14 @@ namespace montecarlo{
          }
 
       } // end of grain constraint check
+
+      //------------------------------------------------------------------------
+      // Domain site order: sim:integrator = monte-carlo only (the domains are set
+      // up on the first Monte Carlo step, see mc.cpp and mc_mpi.cpp)
+      //------------------------------------------------------------------------
+      if(internal::site_order == internal::site_order_t::domains && integrate::integrator != integrate::integrator_t::monte_carlo){
+         err::warning("montecarlo:site-order = domains is only used by sim:integrator = monte-carlo: other integrators use random site order");
+      }
 
       return;
 

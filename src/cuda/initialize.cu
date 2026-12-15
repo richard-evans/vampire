@@ -1,12 +1,13 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2015. All rights reserved.
-// Reviewed: Andrea Meo 2022
+//   (c) R F L Evans 2015. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//   Reviewed: Andrea Meo 2022
+//
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 
@@ -133,8 +134,10 @@ namespace vcuda{
 
       success = success && cu::__initialize_atoms ();
       success = success && cu::__initialize_fields ();
+      success = success && cu::__initialize_neel ();
       success = success && cu::__initialize_cells ();
       success = success && cu::__initialize_materials ();
+      success = success && cu::__initialize_materials_rotational ();
       success = success && cu::__initialize_topology ();
       success = success && cu::__initialize_curand ();
       success = success && cu::__initialize_stats ();
@@ -146,9 +149,6 @@ namespace vcuda{
          std::cerr << "Failed to initialise exchange" << std::endl;
          success = false;
       }
-
-
-      cu::mc::initialise();
 
       // Successful initialization
       return success;
@@ -165,8 +165,13 @@ namespace vcuda{
 
       bool success = true;
 
-      // Initialise dipole
-      if( cu::__initialize_dipole() != true)
+      // Initialise dipole: the atomistic FFT or atomistic solver, or the macro-cell tensor solver
+      bool dipole_ok = false;
+      if(::dipole::atomistic_fft_solver())  dipole_ok = cu::atomistic_fft::initialize();
+      else if(::dipole::atomistic_solver()) dipole_ok = cu::atomistic_dipole::initialize();
+      else                                  dipole_ok = cu::__initialize_dipole();
+      if(dipole_ok && (::dipole::atomistic_fft_solver() || ::dipole::atomistic_solver())) cu::atomistic_dipole_fields = true;
+      if(!dipole_ok)
       {
          std::cerr << "Failed to initialise dipole" << std::endl;
          success = false;
@@ -186,6 +191,12 @@ namespace vcuda{
 
    namespace internal {
 
+      std::vector<cu_real_t> double2cu_real_t(std::vector<double> in){
+         std::vector<cu_real_t> out(in.size());
+         for(int i= 0; i<in.size(); i++) out[i] = cu_real_t(in[i]);
+         return out;
+      }
+
       bool __initialize_atoms ()
       {
          /*
@@ -197,21 +208,21 @@ namespace vcuda{
          cu::atoms::y_spin_array.resize(::atoms::num_atoms);
          cu::atoms::z_spin_array.resize(::atoms::num_atoms);
          */
-        
+
          size_t num_bytes = ::atoms::num_atoms * sizeof(cu_real_t);
 
-	 cudaMalloc((void**)&cu::atoms::d_spin, num_bytes * 3);
+    cudaMalloc((void**)&cu::atoms::d_spin, num_bytes * 3);
 
          cu::atoms::d_x_spin = cu::atoms::d_spin;
          cu::atoms::d_y_spin = cu::atoms::d_spin + ::atoms::num_atoms;
          cu::atoms::d_z_spin = cu::atoms::d_spin + 2 * ::atoms::num_atoms;
 
-	 /*
-	 cudaMalloc((void**)&cu::atoms::d_x_spin, num_bytes);
+    /*
+    cudaMalloc((void**)&cu::atoms::d_x_spin, num_bytes);
          cudaMalloc((void**)&cu::atoms::d_y_spin, num_bytes);
          cudaMalloc((void**)&cu::atoms::d_z_spin, num_bytes);
          */
-	 /* Need to be careful here
+    /* Need to be careful here
          The device code can use SP or DP,
          but the host code seems to rely exclusively on DP */
 
@@ -359,6 +370,20 @@ namespace vcuda{
          return true;
       }
 
+      bool __initialize_neel() {
+         //Skip if neel is not enabled
+         if (!anisotropy::is_neel_enabled()) return true;
+
+         std::vector<cu_real_t> neel_tensor = internal::double2cu_real_t(anisotropy::get_neel_tensor());
+         //std::vector<cu_real_t>* neel_tensor_p = &neel_tensor;
+         size_t num_bytes = neel_tensor.size() * sizeof(cu_real_t);
+
+         cudaMalloc((void**)&cu::d_neel_tensor,num_bytes);
+         cudaMemcpy(cu::d_neel_tensor, neel_tensor.data(), num_bytes, cudaMemcpyHostToDevice);
+
+         return true;
+      }
+
       bool __initialize_cells ()
       {
          /*
@@ -431,7 +456,7 @@ namespace vcuda{
 
       bool __initialize_dipole(){
 
-         // Initialise and copy dipolar fields for cells. 
+         // Initialise and copy dipolar fields for cells.
          // It's done here because otherwise these objects are not yet initialised on the host when initialise_dipole() is called
          size_t num_bytes = ::cells::num_cells * sizeof(cu_real_t);
          std::vector<cu_real_t> tmp_buffer;
@@ -468,7 +493,7 @@ namespace vcuda{
          cudaMemcpy(cu::cells::d_num_atoms_in_cell, num_atoms_in_cell.data(), num_atoms_in_cell.size() * sizeof(int), cudaMemcpyHostToDevice);
 
          check_cuda_errors(__FILE__,__LINE__);
-         
+
          // Initialise and copy dipolar tensor
 
          // Copy into <cu_real_t> vectors to avoid having to perform later std::copy()
@@ -526,7 +551,6 @@ namespace vcuda{
 
       bool __initialize_materials ()
       {
-
          /*
           * Serialize material data
           */
@@ -534,15 +558,15 @@ namespace vcuda{
          std::vector<material_parameters_t> _materials(num_mats);
          for (size_t i = 0; i < num_mats; i++)
          {
-            double mu_s_SI = ::mp::material[i].mu_s_SI;
+            cu_real_t mu_s_SI = ::mp::material[i].mu_s_SI;
 
-            double ku2 = ::anisotropy::get_ku2(i); // second order uniaxial anisotropy constant (Ku1)
-            double ku4 = ::anisotropy::get_ku4(i); // fourth order uniaxial anisotropy constant (Ku2)
-            double ku6 = ::anisotropy::get_ku6(i); // sixth order uniaxial anisotropy constant  (Ku3)
-            double kc4 = ::anisotropy::get_kc4(i); // fourth order cubic anisotropy constant (Kc1)
-            //double kc6 = ::anisotropy::get_kc6(i); // sixth order cubic anisotropy constant (Kc2)
+            cu_real_t ku2 = ::anisotropy::get_ku2(i); // second order uniaxial anisotropy constant (Ku1)
+            cu_real_t ku4 = ::anisotropy::get_ku4(i); // fourth order uniaxial anisotropy constant (Ku2)
+            cu_real_t ku6 = ::anisotropy::get_ku6(i); // sixth order uniaxial anisotropy constant  (Ku3)
+            cu_real_t kc4 = ::anisotropy::get_kc4(i); // fourth order cubic anisotropy constant (Kc1)
+            cu_real_t kc6 = ::anisotropy::get_kc6(i); // sixth order cubic anisotropy constant (Kc2)
 
-            std::vector<double> ku_vector = ::anisotropy::get_ku_vector(i); // unit vector defining axis for uniaxial anisotropy
+            std::vector<cu_real_t> ku_vector = internal::double2cu_real_t(::anisotropy::get_ku_vector(i)); // unit vector defining axis for uniaxial anisotropy
 
             _materials[i].alpha     = ::mp::material[i].alpha;
             _materials[i].gamma_rel = ::mp::material[i].gamma_rel;
@@ -550,10 +574,11 @@ namespace vcuda{
             _materials[i].i_mu_s_si = 1.0 / mu_s_SI;
             _materials[i].k_latt = 0.0; //::mp::material[i].Klatt_SI / mu_s_SI;
             // Divide anisotropy energy constants by mus_i to have it in units of field [T]
-            _materials[i].sh2 = ku2 * _materials[i].i_mu_s_si;// J/T 
+            _materials[i].sh2 = ku2 * _materials[i].i_mu_s_si;// J/T
             _materials[i].sh4 = ku4 * _materials[i].i_mu_s_si;
             _materials[i].sh6 = ku6 * _materials[i].i_mu_s_si;
             _materials[i].kc4 = kc4 * _materials[i].i_mu_s_si;
+            _materials[i].kc6 = kc6 * _materials[i].i_mu_s_si;
             _materials[i].anisotropy_unit_x = ku_vector[0];
             _materials[i].anisotropy_unit_y = ku_vector[1];
             _materials[i].anisotropy_unit_z = ku_vector[2];
@@ -561,10 +586,16 @@ namespace vcuda{
             _materials[i].applied_field_unit_x   = ::mp::material[i].applied_field_unit_vector[0];
             _materials[i].applied_field_unit_y   = ::mp::material[i].applied_field_unit_vector[1];
             _materials[i].applied_field_unit_z   = ::mp::material[i].applied_field_unit_vector[2];
+            _materials[i].fmr_field_strength = ::mp::material[i].fmr_field_strength;
+            _materials[i].fmr_field_frequency = ::mp::material[i].fmr_field_frequency;
+            _materials[i].fmr_field_unit_x = ::mp::material[i].fmr_field_unit_vector[0];
+            _materials[i].fmr_field_unit_y = ::mp::material[i].fmr_field_unit_vector[1];
+            _materials[i].fmr_field_unit_z = ::mp::material[i].fmr_field_unit_vector[2];
             _materials[i].temperature = ::mp::material[i].temperature;
             _materials[i].temperature_rescaling_alpha = ::mp::material[i].temperature_rescaling_alpha;
             _materials[i].temperature_rescaling_Tc    = ::mp::material[i].temperature_rescaling_Tc;
             _materials[i].H_th_sigma = ::mp::material[i].H_th_sigma;
+            _materials[i].skip = gpu::skipped_material(i);
 
          }
 
@@ -575,6 +606,86 @@ namespace vcuda{
           */
           cudaMalloc((void**)&cu::mp::d_material_params, num_mats * sizeof(material_parameters_t));
           cudaMemcpy(cu::mp::d_material_params, _materials.data(), num_mats * sizeof(material_parameters_t), cudaMemcpyHostToDevice);
+
+         return true;
+      }
+
+      bool __initialize_materials_rotational() {
+         //If no rotational parameters are defined, skip this function
+         if (!::anisotropy::is_rotational_enabled()) return true;
+
+         size_t num_mats = ::mp::num_materials;
+         std::vector<material_parameters_rotational_t> _materials_r(num_mats);
+
+         for (size_t i = 0; i < num_mats; i++)
+         {
+            cu_real_t mu_s_SI = ::mp::material[i].mu_s_SI;
+            cu_real_t i_mu_s_SI = 1.0 / mu_s_SI;
+
+            std::vector<cu_real_t> kr_vector = internal::double2cu_real_t(::anisotropy::get_kr_vector(i));
+            std::vector<cu_real_t> kl_vector = internal::double2cu_real_t(::anisotropy::get_kl_vector(i));
+
+            cu_real_t k2r1 = ::anisotropy::get_k2r1(i);
+            cu_real_t k2r1_odd = ::anisotropy::get_k2r1_odd(i);
+            cu_real_t k2r2 = ::anisotropy::get_k2r2(i);
+            cu_real_t k2r2_odd = ::anisotropy::get_k2r2_odd(i);
+            cu_real_t k4r1 = ::anisotropy::get_k4r1(i);
+            cu_real_t k4r1_odd = ::anisotropy::get_k4r1_odd(i);
+            cu_real_t k4r2 = ::anisotropy::get_k4r2(i);
+            cu_real_t k4r2_odd = ::anisotropy::get_k4r2_odd(i);
+            cu_real_t k4r3 = ::anisotropy::get_k4r3(i);
+            cu_real_t k4r3_odd = ::anisotropy::get_k4r3_odd(i);
+            cu_real_t k4r4 = ::anisotropy::get_k4r4(i);
+            cu_real_t k4r4_odd = ::anisotropy::get_k4r4_odd(i);
+            cu_real_t k6r1 = ::anisotropy::get_k6r1(i);
+            cu_real_t k6r1_odd = ::anisotropy::get_k6r1_odd(i);
+            cu_real_t k6r2 = ::anisotropy::get_k6r2(i);
+            cu_real_t k6r2_odd = ::anisotropy::get_k6r2_odd(i);
+            cu_real_t k6r3 = ::anisotropy::get_k6r3(i);
+            cu_real_t k6r3_odd = ::anisotropy::get_k6r3_odd(i);
+            cu_real_t k6r4 = ::anisotropy::get_k6r4(i);
+            cu_real_t k6r4_odd = ::anisotropy::get_k6r4_odd(i);
+            cu_real_t k6r5 = ::anisotropy::get_k6r5(i);
+            cu_real_t k6r5_odd = ::anisotropy::get_k6r5_odd(i);
+            cu_real_t k6r6 = ::anisotropy::get_k6r6(i);
+            cu_real_t k6r6_odd = ::anisotropy::get_k6r6_odd(i);
+
+            _materials_r[i].rotational_anisotropy_unit_x = kr_vector[0];
+            _materials_r[i].rotational_anisotropy_unit_y = kr_vector[1];
+            _materials_r[i].rotational_anisotropy_unit_z = kr_vector[2];
+
+            _materials_r[i].last_axis_anisotropy_unit_x = kl_vector[0];
+            _materials_r[i].last_axis_anisotropy_unit_y = kl_vector[1];
+            _materials_r[i].last_axis_anisotropy_unit_z = kl_vector[2];
+
+            _materials_r[i].k2r1 = k2r1 * i_mu_s_SI;
+            _materials_r[i].k2r1_odd = k2r1_odd * i_mu_s_SI;
+            _materials_r[i].k2r2 = k2r2 * i_mu_s_SI;
+            _materials_r[i].k2r2_odd = k2r2_odd * i_mu_s_SI;
+            _materials_r[i].k4r1 = k4r1 * i_mu_s_SI;
+            _materials_r[i].k4r1_odd = k4r1_odd * i_mu_s_SI;
+            _materials_r[i].k4r2 = k4r2 * i_mu_s_SI;
+            _materials_r[i].k4r2_odd = k4r2_odd * i_mu_s_SI;
+            _materials_r[i].k4r3 = k4r3 * i_mu_s_SI;
+            _materials_r[i].k4r3_odd = k4r3_odd * i_mu_s_SI;
+            _materials_r[i].k4r4 = k4r4 * i_mu_s_SI;
+            _materials_r[i].k4r4_odd = k4r4_odd * i_mu_s_SI;
+            _materials_r[i].k6r1 = k6r1 * i_mu_s_SI;
+            _materials_r[i].k6r1_odd = k6r1_odd * i_mu_s_SI;
+            _materials_r[i].k6r2 = k6r2 * i_mu_s_SI;
+            _materials_r[i].k6r2_odd = k6r2_odd * i_mu_s_SI;
+            _materials_r[i].k6r3 = k6r3 * i_mu_s_SI;
+            _materials_r[i].k6r3_odd = k6r3_odd * i_mu_s_SI;
+            _materials_r[i].k6r4 = k6r4 * i_mu_s_SI;
+            _materials_r[i].k6r4_odd = k6r4_odd * i_mu_s_SI;
+            _materials_r[i].k6r5 = k6r5 * i_mu_s_SI;
+            _materials_r[i].k6r5_odd = k6r5_odd * i_mu_s_SI;
+            _materials_r[i].k6r6 = k6r6 * i_mu_s_SI;
+            _materials_r[i].k6r6_odd = k6r6_odd * i_mu_s_SI;
+
+         }
+         cudaMalloc((void**)&cu::mp::d_material_params_r, num_mats * sizeof(material_parameters_rotational_t));
+         cudaMemcpy(cu::mp::d_material_params_r, _materials_r.data(), num_mats * sizeof(material_parameters_rotational_t), cudaMemcpyHostToDevice);
 
          return true;
       }
@@ -622,7 +733,7 @@ namespace vcuda{
       /**
        * Inits the random number generator states in the device, one per thread
        */
-      __global__ void init_rng (curandState * states, int seed)
+      __global__ void init_rng (curandState * states, unsigned int seed)
       {
          int tid = blockIdx.x * blockDim.x + threadIdx.x;
          curand_init (seed, tid, 0, &states[tid]);

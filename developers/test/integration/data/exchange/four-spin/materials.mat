@@ -1,0 +1,7 @@
+material:num-materials = 1
+material[1]:material-name = Fe
+material[1]:damping-constant = 1.0
+material[1]:atomic-spin-moment = 2.2 !muB
+material[1]:exchange-matrix[1] = 0.0
+material[1]:four-spin-constant[1] = 2.0e-22
+material[1]:initial-spin-direction = 0.3030457633656632,-0.5050762722761053,0.8081220356417687

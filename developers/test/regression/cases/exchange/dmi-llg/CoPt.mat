@@ -1,0 +1,14 @@
+material:num-materials=2
+material[1]:material-name=Co
+material[1]:damping-constant=0.1
+material[1]:exchange-matrix[1]=11.2e-21
+material[1]:atomic-spin-moment=1.72 !muB
+material[1]:second-order-uniaxial-anisotropy-constant=1.0e-23
+material[1]:minimum-height=0.0
+material[1]:maximum-height=0.5
+material[1]:dmi-constant[2]=4.0e-22
+material[1]:initial-spin-direction=spin-spiral-z, 0.5
+material[2]:material-name=Pt
+material[2]:minimum-height=0.5
+material[2]:maximum-height=1.0
+material[2]:non-magnetic=keep

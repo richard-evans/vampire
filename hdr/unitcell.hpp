@@ -19,7 +19,6 @@
 
 // Vampire headers
 #include "exchange_types.hpp" // needed for exchange interaction type definition
-#include "unitcell.hpp"
 
 //--------------------------------------------------------------------------------
 // Namespace for variables and functions for unitcell module
@@ -29,8 +28,10 @@ namespace unitcell{
    //---------------------------------------------------------------------------
    // Unit cell atom class definition
    //---------------------------------------------------------------------------
+   extern std::string sw_crystal_structure; // JRH externally visible crystal structure for spinwaves path
+
    class atom_t {
-	public:
+   public:
       double x; /// atom x-coordinate
       double y; /// atom y-coordinate
       double z; /// atom z-coordinate
@@ -39,6 +40,7 @@ namespace unitcell{
       unsigned int hc; /// height category
       unsigned int ni; /// number of interactions
       bool nm; // non-magnetic atom (no interactions are calculated)
+      bool is_surface; // optional per atom surface flag (to override geometric identification in identify_surface_atoms)
 
       // constructor
       atom_t():
@@ -49,17 +51,18 @@ namespace unitcell{
          lc(0),
          hc(0),
          ni(0),
-         nm(false)
+         nm(false),
+         is_surface(false)
       {
       };
 
-	};
+   };
 
    //---------------------------------------------------------------------------
    // Unit cell interaction class definition
    //---------------------------------------------------------------------------
-	class interaction_t {
-	public:
+   class interaction_t {
+   public:
       unsigned int i; /// atom unit cell id
       unsigned int j; /// neighbour atom unit cell id
       unsigned int mat_i; /// atom material category
@@ -70,7 +73,7 @@ namespace unitcell{
       int dz; /// delta z in unit cells
       double rij; // interaction range (unit cells)
       double Jij[3][3]; /// Exchange tensor
-	};
+   };
 
    //------------------------------------------------------------------------
    // Class to hold exchange function parameters
@@ -98,6 +101,7 @@ namespace unitcell{
       exchange::exchange_t exchange_type; // exchange type to use in simulation
       bool use_material_exchange_constants; // flag to enable material exchange parameters
       int num_unit_cell_atoms; // number of atoms in unit cell
+      std::string exchange_type_name; // exchange type as given in the unit cell file (for the log)
 
       // list of interactions in each unit cell
       std::vector <unitcell::interaction_t> interaction;
@@ -140,26 +144,28 @@ namespace unitcell{
    //---------------------------------------------------------------------------
    // Unit cell class definition
    //---------------------------------------------------------------------------
-	class unit_cell_t {
-	public:
+   class unit_cell_t {
+   public:
 
-		double dimensions[3];
-		double shape[3][3];
+      double dimensions[3];
+      double shape[3][3];
       double cutoff_radius; // nearest neighbours
       unsigned int interaction_range; /// maximum range in unit cells
 
-		unsigned int lcsize; /// number of local categories
-		unsigned int hcsize; /// number of height categories
-		unsigned int surface_threshold; /// threshold for surface atoms
+      unsigned int lcsize; /// number of local categories
+      unsigned int hcsize; /// number of height categories
+      unsigned int surface_threshold; /// threshold for surface atoms
 
-		// list of atoms in each unit cell
-		std::vector <unitcell::atom_t> atom;
+      bool surface_flags_present = false; // optional surface flags read from unit cell file (atom[i].is_surface replaces geometric identification)
+
+      // list of atoms in each unit cell
+      std::vector <unitcell::atom_t> atom;
 
       unitcell::exchange_template_t bilinear;
       unitcell::exchange_template_t biquadratic;
       //exchange_template_t fourspin_interaction; // tbc
 
-	};
+   };
 
    //-----------------------------------------------------------------------------
    // Function to initialise unitcell module

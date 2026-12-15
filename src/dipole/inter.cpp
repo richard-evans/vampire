@@ -3,7 +3,8 @@
 //   This file is part of the VAMPIRE open source package under the
 //   Free BSD licence (see licence file for details).
 //
-//   (c) Andrea Meo, Sarah Jenkins and Richard F L Evans 2020. All rights reserved.
+//   (c) Andrea Meo, Sarah Jenkins and Richard F L Evans 2020.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
 //
@@ -59,26 +60,27 @@ namespace dipole{
          const double r2 = rx*rx + ry*ry + rz*rz;
 
          // If distance between macro-cells > cutoff nm => continuum approach (bare macro-cell method)
-         if( r2 > cutoff*cutoff ){
+         // a cell without magnetic atoms (cells:probe-non-magnetic-cells) has no atomistic data, so it is a point dipole at any distance
+         if( r2 > cutoff*cutoff || global_atoms_in_cell_count[celli] == 0 || global_atoms_in_cell_count[cellj] == 0 ){
 
             const double rij = 1.0/sqrt(r2); // Reciprocal of the distance
 
             //std::cout << dipole::atomistic_cutoff <<std::endl;
             // define unitarian distance vectors
-	         const double ex = rx*rij;
-	         const double ey = ry*rij;
-	         const double ez = rz*rij;
+            const double ex = rx*rij;
+            const double ey = ry*rij;
+            const double ez = rz*rij;
 
-	         const double rij3 = (rij*rij*rij); // Angstroms
+            const double rij3 = (rij*rij*rij); // Angstroms
 
             // calculate dipolar matrix for 6 entries because of symmetry
-	         dipole::internal::rij_tensor_xx[lc][cellj] = ((3.0*ex*ex - 1.0)*rij3);
-	         dipole::internal::rij_tensor_xy[lc][cellj] = ( 3.0*ex*ey      )*rij3 ;
-	         dipole::internal::rij_tensor_xz[lc][cellj] = ( 3.0*ex*ez      )*rij3 ;
+            dipole::internal::rij_tensor_xx[lc][cellj] = ((3.0*ex*ex - 1.0)*rij3);
+            dipole::internal::rij_tensor_xy[lc][cellj] = ( 3.0*ex*ey      )*rij3 ;
+            dipole::internal::rij_tensor_xz[lc][cellj] = ( 3.0*ex*ez      )*rij3 ;
 
-	         dipole::internal::rij_tensor_yy[lc][cellj] = ((3.0*ey*ey - 1.0)*rij3);
-	         dipole::internal::rij_tensor_yz[lc][cellj] = ( 3.0*ey*ez      )*rij3 ;
-	         dipole::internal::rij_tensor_zz[lc][cellj] = ((3.0*ez*ez - 1.0)*rij3);
+            dipole::internal::rij_tensor_yy[lc][cellj] = ((3.0*ey*ey - 1.0)*rij3);
+            dipole::internal::rij_tensor_yz[lc][cellj] = ( 3.0*ey*ez      )*rij3 ;
+            dipole::internal::rij_tensor_zz[lc][cellj] = ((3.0*ez*ez - 1.0)*rij3);
 
          }
 

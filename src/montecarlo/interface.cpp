@@ -12,6 +12,7 @@
 
 // C++ standard library headers
 #include <string>
+#include <sstream>
 
 // Vampire headers
 #include "montecarlo.hpp"
@@ -72,6 +73,38 @@ namespace montecarlo{
             err::vexit();
          }
       }
+      //--------------------------------------------------------------------
+      test = "site-order";
+      if( word == test ){
+         test = "random";
+         if( value == test ){
+            internal::site_order = internal::site_order_t::random;
+            return true;
+         }
+         test = "domains";
+         if( value == test ){
+            internal::site_order = internal::site_order_t::domains;
+            return true;
+         }
+         else{
+            terminaltextcolor(RED);
+            std::cerr << "Error - value for \'montecarlo:" << word << "\' must be one of:" << std::endl;
+            std::cerr << "\t\"random\"" << std::endl;
+            std::cerr << "\t\"domains\"" << std::endl;
+            terminaltextcolor(WHITE);
+            err::vexit();
+         }
+      }
+      //--------------------------------------------------------------------
+      test = "domain-size";
+      if( word == test ){
+         double size = atof(value.c_str());
+         // Test for valid range
+         vin::check_for_valid_value(size, word, line, prefix, unit, "length", 0.0, 1.0e7,"input","0.0 Angstroms - 1 millimetre");
+         internal::domain_size = size;
+         return true;
+      }
+      //--------------------------------------------------------------------
       test = "constrain-by-grain";
       if( word == test ){
          // enable cmc with grain level rather than global constraints
@@ -94,6 +127,127 @@ namespace montecarlo{
       // add prefix string
       std::string prefix="material:";
 
+      std::string test="";
+      //--------------------------------------------------------------------
+      test="constraint-angle-theta";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=360.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_theta=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 360.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-theta-minimum";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=360.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_theta_min=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 360.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-theta-maximum";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=360.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_theta_max=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 360.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-theta-increment";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=360.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_theta_delta=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 360.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-phi";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=180.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_phi=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 180.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-phi-minimum";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=180.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_phi_min=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 180.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-phi-maximum";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=180.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_phi_max=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 180.0";
+            err::fatal(message.str());
+         }
+      }
+      //--------------------------------------------------------------------
+      test="constraint-angle-phi-increment";
+      if(word==test){
+         double angle=atof(value.c_str());
+         // Test for valid range
+         if((angle>=0.0) && (angle<=180.0)){
+            montecarlo::cmc::cmc_mat[super_index].constraint_phi_delta=angle;
+            return true;
+         }
+         else{
+            std::ostringstream message;
+            message << "Error on line " << line << " of material file - material[" << super_index+1 << "]:" << word << " is outside of valid range 0.0 - 180.0";
+            err::fatal(message.str());
+         }
+      }
       //--------------------------------------------------------------------
       // Keyword not found
       //--------------------------------------------------------------------

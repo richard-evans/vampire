@@ -57,14 +57,14 @@ namespace create{
 //======================================================================
 int create_system_type(std::vector<cs::catom_t> & catom_array){
 
-	//----------------------------------------------------------
-	// check calling of routine if error checking is activated
-	//----------------------------------------------------------
-	if(err::check==true){std::cout << "cs::create_system_type has been called" << std::endl;}
+   //----------------------------------------------------------
+   // check calling of routine if error checking is activated
+   //----------------------------------------------------------
+   if(err::check==true){std::cout << "cs::create_system_type has been called" << std::endl;}
 
-	//----------------------------------------
-	// Local variables
-	//----------------------------------------
+   //----------------------------------------
+   // Local variables
+   //----------------------------------------
 
    // Check for selection of materials by z-hright
    if(create::internal::select_material_by_z_height){
@@ -81,8 +81,9 @@ int create_system_type(std::vector<cs::catom_t> & catom_array){
          if(mp::material[atom.material].fill) atom.include = true;
       }
 
-      // Delete unneeded atoms from layers for CSG operations
-      internal::clear_atoms(catom_array);
+      // Delete unneeded atoms from layers for CSG operations; non-magnetic atoms to be removed
+      // are kept until the shapes are cut, so that they are cut to the shapes and get their grain
+      internal::clear_atoms(catom_array, false);
 
    }
 
@@ -92,58 +93,63 @@ int create_system_type(std::vector<cs::catom_t> & catom_array){
    //----------------------------------------------------------------------------------
    // Choose which system type to create
    //----------------------------------------------------------------------------------
-	switch(cs::system_creation_flags[2]){
-		case 0: // Isolated particle
-			internal::particle(catom_array);
-			break;
+   switch(cs::system_creation_flags[2]){
+      case 0: // Isolated particle
+         internal::particle(catom_array);
+         break;
 
-		case 1: // Cubic Particle Array
-			internal::particle_array(catom_array);
-			break;
+      case 1: // Cubic Particle Array
+         internal::particle_array(catom_array);
+         break;
 
-		case 2: // Hexagonal Particle Array
-			internal::hex_particle_array(catom_array);
-			break;
+      case 2: // Hexagonal Particle Array
+         internal::hex_particle_array(catom_array);
+         break;
 
-		case 3: // Voronoi Granular Film
-			voronoi_film(catom_array);
-			break;
+      case 3: // Voronoi Granular Film
+         grains::voronoi_film(catom_array);
+         break;
 
-		case 4: // Grain Growth Method
-			//grain_growth(cs_num_atoms,cs_coord_array,particle_include_array,cs_atom_type_array);
-			std::cerr << "Grain growth not yet implemented, exiting" << std::endl;
-			err::vexit();
-			break;
+      case 4: // Grain Growth Method
+         //grain_growth(cs_num_atoms,cs_coord_array,particle_include_array,cs_atom_type_array);
+         std::cerr << "Grain growth not yet implemented, exiting" << std::endl;
+         err::vexit();
+         break;
 
-		default:{
-			std::cerr << "Unknown system type requested, exiting" << std::endl;
-			err::vexit();
-		}
-	}
+      case 5: // Agglomorate
+         internal::agglomorate(catom_array);
+         break;
 
-   // Check for voronoi construction and apply before csg operations
-   if(create::internal::generate_voronoi_substructure) create::internal::voronoi_substructure(catom_array);
+      default:{
+         err::fatal("Unknown system type requested in create module, exiting");
+      }
+   }
 
-	// call fill function to fill in void
-	fill(catom_array);
+   // Apply an optional grain substructure before csg operations; a no-op
+   // unless create:voronoi-grain-substructure was set (see
+   // grains::voronoi_substructure()).
+   grains::voronoi_substructure(catom_array);
 
-	// call geometry function
-	internal::geometry(catom_array);
+   // call fill function to fill in void
+   fill(catom_array);
 
-	// call intermixing function - must be before alloy function
-	intermixing(catom_array);
+   // call geometry function
+   internal::geometry(catom_array);
 
-	// call alloy function
-	create::internal::alloy(catom_array);
+   // call intermixing function - must be before alloy function
+   intermixing(catom_array);
 
-	// call dilution function
-	dilute(catom_array);
+   // call alloy function
+   create::internal::alloy(catom_array);
 
-	// Delete unneeded atoms
-	create::internal::clear_atoms(catom_array);
+   // call dilution function
+   dilute(catom_array);
 
-	// Calculate final atomic composition
-	create::internal::calculate_atomic_composition(catom_array);
+   // Delete unneeded atoms and move non-magnetic atoms to be removed to the non-magnetic atom list
+   create::internal::clear_atoms(catom_array, true);
+
+   // Calculate final atomic composition
+   create::internal::calculate_atomic_composition(catom_array);
 
    // For parallel check which processors have zero atoms
    #ifdef MPICF
@@ -174,55 +180,58 @@ int create_system_type(std::vector<cs::catom_t> & catom_array){
          err::v_parallel_all_exit(message_stream.str());
       }
    #else
-		// Check for zero atoms generated
-		if(catom_array.size()==0){
-			terminaltextcolor(RED);
-			std::cerr << "Error, no atoms generated for requested system shape - increase system dimensions or reduce particle size!" << std::endl;
-			terminaltextcolor(WHITE);
-			err::vexit();
-		}
+      // Check for zero atoms generated
+      if(catom_array.size()==0){
+         err::fatal("Error, no atoms generated for requested system shape - increase system dimensions or reduce particle size!");
+      }
    #endif
 
-	return 0;
+   return 0;
 }
 
 /*
 int pop_template_2D(int** template_array_2D,int cs_num_atoms,int** cs_coord_array,int* particle_include_array,int* template_bounds){
 
-	//====================================================================================
-	//
-	//											pop_template_2D
-	//
-	//					Subroutine to map 2D template onto particles include array
-	//
-	//									Version 0.2 R Evans 16/09/2008
-	//
-	//====================================================================================
+   //====================================================================================
+   //
+   //                               pop_template_2D
+   //
+   //             Subroutine to map 2D template onto particles include array
+   //
+   //                         Version 0.2 R Evans 16/09/2008
+   //
+   //====================================================================================
 
-  	for(int atom=0;atom<cs_num_atoms;atom++){
-		#ifdef MPICF
-		int cx=cs_coord_array[atom][0]+mpi_create_variables::int_mpi_offset[0];
-		int cy=cs_coord_array[atom][1]+mpi_create_variables::int_mpi_offset[1];
-		#else
-		int cx=cs_coord_array[atom][0];
-		int cy=cs_coord_array[atom][1];
-		#endif
+   for(int atom=0;atom<cs_num_atoms;atom++){
+      #ifdef MPICF
+      int cx=cs_coord_array[atom][0]+mpi_create_variables::int_mpi_offset[0];
+      int cy=cs_coord_array[atom][1]+mpi_create_variables::int_mpi_offset[1];
+      #else
+      int cx=cs_coord_array[atom][0];
+      int cy=cs_coord_array[atom][1];
+      #endif
 
-		// Check for coords in template bounds
-		if((cx>0) && (cx<template_bounds[0]) && (cy>0) && (cy<template_bounds[1])){
-			if(template_array_2D[cx][cy]!=-1){
-				particle_include_array[atom]=template_array_2D[cx][cy];
-			}
-		}
-	}
+      // Check for coords in template bounds
+      if((cx>0) && (cx<template_bounds[0]) && (cy>0) && (cy<template_bounds[1])){
+         if(template_array_2D[cx][cy]!=-1){
+            particle_include_array[atom]=template_array_2D[cx][cy];
+         }
+      }
+   }
 
-	return 0;
+   return 0;
 
 }
 */
 namespace internal{
 
-void clear_atoms(std::vector<cs::catom_t> & catom_array){
+//------------------------------------------------------------------------------
+// Function to delete the atoms that are not included. With remove_non_magnetic,
+// included atoms of non-magnetic materials to be removed (non-magnetic = remove)
+// are also deleted and saved to the list of non-magnetic atoms; this must be done
+// only once, after the shapes are cut and the grains assigned
+//------------------------------------------------------------------------------
+void clear_atoms(std::vector<cs::catom_t> & catom_array, const bool remove_non_magnetic){
 
    // check calling of routine if error checking is activated
    if(err::check==true){std::cout << "cs::clear_atoms has been called" << std::endl;}
@@ -231,15 +240,16 @@ void clear_atoms(std::vector<cs::catom_t> & catom_array){
    const int num_atoms=catom_array.size();
    int num_included=0;
    for(int a=0;a<num_atoms;a++){
-      if(catom_array[a].include == true && mp::material[catom_array[a].material].non_magnetic != 1){
-         num_included++;
-      }
+      const bool removed_non_magnetic = remove_non_magnetic && mp::material[catom_array[a].material].non_magnetic == 1;
+      if(catom_array[a].include == true && !removed_non_magnetic) num_included++;
    }
 
-   // Get total number of atoms contributing to the body volume, i.e. all the atoms generated within the body shape
+   // Get total number of atoms contributing to the body volume, i.e. all the atoms generated within the body shape,
+   // whether kept or removed, and magnetic atoms of fill materials, but not non-magnetic fill atoms
    create::num_total_atoms_non_filler = 0;
    for(int a=0;a<num_atoms;a++){
-      if(catom_array[a].include == true && mp::material[catom_array[a].material].fill == false && mp::material[catom_array[a].material].non_magnetic == 1){
+      const cs::catom_t& atom = catom_array[a];
+      if(atom.include == true && (mp::material[atom.material].fill == false || mp::material[atom.material].non_magnetic == 0)){
          create::num_total_atoms_non_filler++;
       }
    }
@@ -252,28 +262,32 @@ void clear_atoms(std::vector<cs::catom_t> & catom_array){
       // resize original array to new number of atoms
       catom_array.resize(num_included);
       int atom=0;
-      // loop over all existing atoms
+      // loop over all existing atoms (read from the copy: the original array is now shorter)
       for(int a=0;a<num_atoms;a++){
-         // if atom is to be included and is non-magnetic copy to new array
-         if(catom_array[a].include==true && mp::material[catom_array[a].material].non_magnetic != 1 ){
-            catom_array[atom]=tmp_catom_array[a];
+         const cs::catom_t& old_atom = tmp_catom_array[a];
+         if(old_atom.include == false) continue;
+         const bool removed_non_magnetic = remove_non_magnetic && mp::material[old_atom.material].non_magnetic == 1;
+         // if atom is to be included and is not removed copy to new array
+         if(!removed_non_magnetic){
+            catom_array[atom]=old_atom;
             atom++;
          }
          // if atom is part of a non-magnetic material to be removed then save to nm array
-         else if(catom_array[a].include == true && mp::material[catom_array[a].material].non_magnetic == 1){
+         else{
             cs::nm_atom_t tmp;
-         	tmp.x = catom_array[a].x;
-         	tmp.y = catom_array[a].y;
-         	tmp.z = catom_array[a].z;
-         	tmp.mat = catom_array[a].material;
-            tmp.cat = catom_array[atom].lh_category;
-         	// save atom to non-magnet array
-         	cs::non_magnetic_atoms_array.push_back(tmp);
+            tmp.x = old_atom.x;
+            tmp.y = old_atom.y;
+            tmp.z = old_atom.z;
+            tmp.mat = old_atom.material;
+            tmp.cat = old_atom.lh_category;
+            tmp.grain = old_atom.grain;
+            // save atom to non-magnet array
+            cs::non_magnetic_atoms_array.push_back(tmp);
          }
       }
       tmp_catom_array.resize(0);
 
-      zlog << zTs() << "Removed " << cs::non_magnetic_atoms_array.size() << " non-magnetic atoms from system" << std::endl;
+      if(remove_non_magnetic) zlog << zTs() << "Removed " << cs::non_magnetic_atoms_array.size() << " non-magnetic atoms from system" << std::endl;
 
    }
 
@@ -283,51 +297,52 @@ void clear_atoms(std::vector<cs::catom_t> & catom_array){
 }
 
 int intermixing(std::vector<cs::catom_t> & catom_array){
-	// check calling of routine if error checking is activated
-	if(err::check==true){std::cout << "cs::intermixing has been called" << std::endl;}
+   // check calling of routine if error checking is activated
+   if(err::check==true){std::cout << "cs::intermixing has been called" << std::endl;}
 
    // re-seed random number generator on each CPU with a different number
-	create::internal::grnd.seed(vmpi::parallel_rng_seed(create::internal::mixing_seed));
+   create::internal::grnd.seed(vmpi::parallel_rng_seed(create::internal::mixing_seed));
+   if(create::internal::decomposition_independent_random) create::internal::check_keyed_random(catom_array);
 
-	// loop over all atoms
-	for(unsigned int atom=0;atom<catom_array.size();atom++){
-		// get current material
-		int current_material=catom_array[atom].material;
-		int final_material=current_material;
+   // loop over all atoms
+   for(unsigned int atom=0;atom<catom_array.size();atom++){
+      // get current material
+      int current_material=catom_array[atom].material;
+      int final_material=current_material;
 
-		//loop over all potential intermixing materials
-		for(int mat=0;mat<mp::num_materials;mat++){
-			if(mp::material[current_material].intermixing[mat]>0.0){
-				// find which region atom is in and test for probability of different material
-				double z=catom_array[atom].z;
-				double min = create::internal::mp[mat].min*cs::system_dimensions[2];
-				double max = create::internal::mp[mat].max*cs::system_dimensions[2];
-				double mean = (min+max)/2.0;
-				if(z<=min){
-					double probability=0.5+0.5*tanh((z-min)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
-					if(create::internal::grnd() < probability) final_material=mat;
-				}
-				else if(z>min && z<=mean){
-					double probability=0.5+0.5*tanh((z-min)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
-					if(create::internal::grnd() < probability) final_material=mat;
-				}
-				else if(z>mean && z<=max){
-					double probability=0.5-0.5*tanh((z-max)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
-					if(create::internal::grnd() < probability) final_material=mat;
-				}
-				else if(z>max){
-					double probability=0.5-0.5*tanh((z-max)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
-					//std::cout << current_material << "\t" << mat << "\t" << atom << "\t" << z << "\t" << max << "\t" << probability << std::endl;
-					if(create::internal::grnd() < probability) final_material=mat;
-				}
-			}
-		}
+      //loop over all potential intermixing materials
+      for(int mat=0;mat<mp::num_materials;mat++){
+         if(mp::material[current_material].intermixing[mat]>0.0){
+            // find which region atom is in and test for probability of different material
+            double z=catom_array[atom].z;
+            double min = create::internal::mp[mat].min*cs::system_dimensions[2];
+            double max = create::internal::mp[mat].max*cs::system_dimensions[2];
+            double mean = (min+max)/2.0;
+            if(z<=min){
+               double probability=0.5+0.5*tanh((z-min)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
+               if(create::internal::draw_uniform(create::internal::mixing_seed, catom_array[atom], mat) < probability) final_material=mat;
+            }
+            else if(z>min && z<=mean){
+               double probability=0.5+0.5*tanh((z-min)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
+               if(create::internal::draw_uniform(create::internal::mixing_seed, catom_array[atom], mat) < probability) final_material=mat;
+            }
+            else if(z>mean && z<=max){
+               double probability=0.5-0.5*tanh((z-max)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
+               if(create::internal::draw_uniform(create::internal::mixing_seed, catom_array[atom], mat) < probability) final_material=mat;
+            }
+            else if(z>max){
+               double probability=0.5-0.5*tanh((z-max)/(mp::material[current_material].intermixing[mat]*cs::system_dimensions[2]));
+               //std::cout << current_material << "\t" << mat << "\t" << atom << "\t" << z << "\t" << max << "\t" << probability << std::endl;
+               if(create::internal::draw_uniform(create::internal::mixing_seed, catom_array[atom], mat) < probability) final_material=mat;
+            }
+         }
+      }
 
-		// set final material
-		catom_array[atom].material=final_material;
-	}
+      // set final material
+      catom_array[atom].material=final_material;
+   }
 
-	return EXIT_SUCCESS;
+   return EXIT_SUCCESS;
 }
 
 void dilute (std::vector<cs::catom_t> & catom_array){
@@ -336,13 +351,14 @@ void dilute (std::vector<cs::catom_t> & catom_array){
 
    // re-seed random number generator on each CPU with a different number
    create::internal::grnd.seed(vmpi::parallel_rng_seed(create::internal::dilute_seed));
+   if(create::internal::decomposition_independent_random) create::internal::check_keyed_random(catom_array);
 
    // loop over all atoms
    for(unsigned int atom=0;atom<catom_array.size();atom++){
       // if atom material is alloy master
       int local_material=catom_array[atom].material;
       double probability = mp::material[local_material].density;
-      if(create::internal::grnd() > probability) catom_array[atom].include=false;
+      if(create::internal::draw_uniform(create::internal::dilute_seed, catom_array[atom], 0) > probability) catom_array[atom].include=false;
    }
 
    return;

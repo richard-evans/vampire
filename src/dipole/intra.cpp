@@ -3,7 +3,8 @@
 //   This file is part of the VAMPIRE open source package under the
 //   Free BSD licence (see licence file for details).
 //
-//   (c) Andrea Meo, Sarah Jenkins and Richard F L Evans 2020. All rights reserved.
+//   (c) Andrea Meo, Sarah Jenkins and Richard F L Evans 2020.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
 //
@@ -51,6 +52,9 @@ namespace dipole{
          double tmp_rij_intra_zz = 0.0;
 
          const int num_atoms = global_atoms_in_cell_count[celli];
+
+         // a cell without magnetic atoms (cells:probe-non-magnetic-cells) has no self term
+         if( num_atoms == 0 ) return;
 
          // search for cells i and j in local atom-cells list
          int cell_with_atoms_index_i = -1;

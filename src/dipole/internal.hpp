@@ -18,6 +18,8 @@
 //---------------------------------------------------------------------
 
 // C++ standard library headers
+#include <cstdint>
+#include <string>
 #include <vector>
 
 // Vampire headers
@@ -25,9 +27,6 @@
 #ifdef FFT
 #include <fftw3.h>
 #endif
-// dipole module headers
-#include "internal.hpp"
-
 namespace dipole{
 
    namespace internal{
@@ -41,6 +40,11 @@ namespace dipole{
       //-------------------------------------------------------------------------
       extern bool initialised;
       extern bool output_atomistic_dipole_field; // flag to toggle output of atomic resolution dipole field
+      extern bool output_dipole_field; // flag to toggle output of dipole field
+      extern bool output_timings; // log the build and update times and memory use (DIPOLE_SCALING, MEMORY_CHECKPOINT)
+
+      // parameters for atomistic calculation
+      extern double atomistic_atomic_volume; // volume of each magnetic moment for atomistic self term
 
       // enumerated list of different dipole solvers
       enum solver_t{
@@ -52,6 +56,7 @@ namespace dipole{
          fft            = 5, // fft method wit tranlational invariance
          atomisticfft   = 6   // atomistic dipole dipole with fft
       };
+
       extern std::vector < int > cell_dx;
       extern std::vector < int > cell_dy;
       extern std::vector < int > cell_dz;
@@ -61,6 +66,8 @@ namespace dipole{
       extern solver_t solver;
 
       extern int update_time; /// last update time
+      extern bool update_rate_set; // dipole:field-update-rate given in the input file
+      extern bool non_magnetic_sensors; // calculate the field at kept non-magnetic atoms (dipole:non-magnetic-sensors)
 
       extern const double prefactor; // 1e-7/1e30
 
@@ -72,15 +79,24 @@ namespace dipole{
       extern std::vector <std::vector < double > > rij_tensor_yz;
       extern std::vector <std::vector < double > > rij_tensor_zz;
 
+      extern bool on_the_fly_tensors;
+      extern double otf_cutoff;
+      extern std::vector<int> otf_global_atoms_in_cell_count;
+      extern std::vector<double> otf_cells_pos_and_mom_array;
+      extern std::vector<int> otf_list_of_cells_with_atoms;
+      extern std::vector< std::vector<double> > otf_atoms_in_cells_array;
+
       extern int num_atoms;
       extern std::vector < int > atom_type_array;
       extern std::vector < int > atom_cell_id_array;
 
-      extern int cells_num_cells;
-      extern int cells_num_local_cells;
+      // aliased functions so existing dipole::internal:: uses keep working
+      using dipole::cells_num_cells;
+      using dipole::cells_num_local_cells;
+      using dipole::cells_volume_array;
+
       extern std::vector <int>  cells_local_cell_array;
       extern std::vector <int>  cells_num_atoms_in_cell;
-      extern std::vector < double > cells_volume_array;
 
       extern std::vector<double> cells_pos_and_mom_array;
       extern std::vector < int > proc_cell_index_array1D;
@@ -160,12 +176,88 @@ namespace dipole{
       #endif
 
       extern void update_field_fft();
-      void initialize_fft_solver();
+      void copy_cell_fields_to_atoms();
+      void initialize_fft_solver(const int num_local_cells,
+                                 const std::vector<int>& local_cell_array,
+                                 const std::vector<int>& num_atoms_in_cell,
+                                 const std::vector<int>& num_atoms_in_cell_global,
+                                 const std::vector < std::vector <int> >& index_atoms_array,
+                                 const std::vector<double>& atom_coords_x,
+                                 const std::vector<double>& atom_coords_y,
+                                 const std::vector<double>& atom_coords_z);
+      void finalize_fft_solver();
 
+      //-------------------------------------------------------------------------
+      // Atomistic FFT solver (fft_atomistic.cpp, with the serial and parallel
+      // versions of the grid decomposition and communication in
+      // fft_atomistic_serial.cpp and fft_atomistic_parallel.cpp)
+      //-------------------------------------------------------------------------
       namespace atomistic_fft{
-          void initialize_atomistic_fft_solver();
-          void update_field_atomistic_fft();
-          void finalize_atomistic_fft_solver();
+
+         #ifdef FFT
+
+            extern bool initialised;
+
+            extern int num_sites;         // number of source sites (holding magnetic atoms)
+            extern int num_sensor_sites;  // number of sensor sites (holding only non-magnetic sensor atoms)
+            extern int num_pairs;         // number of source site pairs s <= t
+            extern int Nx, Ny, Nz;        // grid size in unit cells (padded along open directions)
+            extern int Nz_padded;         // real space size of the last dimension, 2 (Nz/2+1)
+            extern int64_t num_local_real; // number of real space grid points (padded) on this process
+            extern int64_t num_local_k;    // number of wave vectors on this process
+
+            extern double*       M_r; // real space moments, [x][y][z][source site][component]
+            extern double*       H_r; // real space field,   [x][y][z][source site, then sensor site][component]
+            extern fftw_complex* M_k; // k-space moments,    [k][source site][component]
+            extern fftw_complex* H_k; // k-space field,      [k][source site, then sensor site][component]
+            extern fftw_complex* K_k; // k-space source tensors, [k][pair][6 components]
+            extern fftw_complex* S_k; // k-space sensor tensors, [k][sensor site][source site][6 components]
+
+            extern fftw_plan plan_M; // forward transform of the moments
+            extern fftw_plan plan_H; // inverse transform of the fields
+
+            extern std::vector<int>    pair_index;  // index of the stored pair (min(s,t), max(s,t)) for sites s, t
+            extern std::vector<double> atom_moment; // atomic moment (bohr magnetons), zero for non-magnetic materials
+
+            // exchange of moments and fields between the atoms of this process and the grid points
+            // held by each process (in serial a copy)
+            extern std::vector<int>     send_atoms;      // local atoms sent, ordered by the process holding them
+            extern std::vector<int>     atom_send_index; // position of each local atom in send_atoms (-1 if not sent)
+            extern std::vector<int64_t> recv_m_offset;   // offset in M_r of each atom received (-1 for sensors)
+            extern std::vector<int64_t> recv_h_offset;   // offset in H_r of each atom received
+            extern std::vector<double>  send_buffer;     // 3 values per atom sent
+            extern std::vector<double>  recv_buffer;     // 3 values per atom received
+
+            extern int count;         // number of field updates
+            extern double total_time; // total time of the field updates (s)
+
+            //----------------------------------------------------------------------
+            // Grid decomposition and communication, with serial and parallel versions
+            //----------------------------------------------------------------------
+            void initialize_fftw();
+            void finalize_fftw();
+            void stop_on_error(const std::string& message);
+            void combine_site_search(int64_t cmin[3], int64_t cmax[3], std::vector<int>& magnetic_atoms_on_site,
+                                     std::vector<int>& sensor_atoms_on_site);
+            void slab_decomposition(int64_t& local_nx, int64_t& local_x_start);
+            void grid_point_process(const int64_t x, int& process, int64_t& x_local);
+            void setup_exchange(const std::vector<int>& atom_process, const std::vector<int64_t>& atom_m_offset,
+                                const std::vector<int64_t>& atom_h_offset);
+            void exchange_moments();
+            void exchange_fields();
+            double max_over_processes(const double value);
+            int64_t local_complex_size(const int howmany);
+            fftw_plan plan_forward(const int howmany, double* in, fftw_complex* out, const unsigned flags);
+            fftw_plan plan_inverse(const int howmany, fftw_complex* in, double* out, const unsigned flags);
+
+         #endif
+
+         void initialize_atomistic_fft_solver();
+         void update_field_atomistic_fft(const std::vector<double>& x_spin_array, // atomic spin directions
+                                         const std::vector<double>& y_spin_array,
+                                         const std::vector<double>& z_spin_array);
+         void finalize_atomistic_fft_solver();
+
       }
 
 
@@ -177,6 +269,9 @@ namespace dipole{
       extern void update_field();
 
       void allocate_memory(const int cells_num_local_cells, const int cells_num_cells);
+
+      // Human-readable name for the active solver, for scaling-study log output
+      const char* dipole_solver_name();
 
       void initialize_tensor_solver(const int cells_num_atoms_in_unit_cell,
                                     int cells_num_cells, /// number of macrocells
@@ -197,6 +292,15 @@ namespace dipole{
                                     std::vector<double>& atom_coords_y,
                                     std::vector<double>& atom_coords_z,
                                     int num_atoms);
+
+      // tensor row of cell celli (interactions with every cell) stored in rij_tensor_*[row]
+      void compute_tensor_row(const int celli,
+                              const int row,
+                              const double cutoff,
+                              const std::vector<int>& global_atoms_in_cell_count,
+                              const std::vector<double>& cells_pos_and_mom_array,
+                              const std::vector<int>& list_of_cells_with_atoms,
+                              const std::vector< std::vector<double> >& atoms_in_cells_array);
 
       // new version of inter tensor method
       void compute_inter_tensor(const int celli,                                                // global ID of cell i
@@ -312,6 +416,20 @@ namespace dipole{
                                           std::vector<int>& list_of_cells_with_atoms,                  // list of cells to access atoms
                                           std::vector< std::vector<double> >& atoms_in_cells_array     // output array of positions and moments of atoms in cells
                                          );
+      void gather_atomistic_cell_data(const int num_cells,
+                                      const int num_local_cells,
+                                      const std::vector<int>& num_atoms_in_cell,                   // number of atoms in each cell (local CPU)
+                                      const std::vector<int>& list_of_local_cells,                 // numerical list of cells containing atoms on local processor
+                                      const std::vector<int>& global_atoms_in_cell_count,          // number of atoms in each cell (all CPUs)
+                                      const std::vector < std::vector <int> >& index_atoms_array,  // 2D array of [cells][atomID]
+                                      const std::vector<double>& atoms_coords_x,                   // input arrays of atom coordinates
+                                      const std::vector<double>& atoms_coords_y,                   //
+                                      const std::vector<double>& atoms_coords_z,                   //
+                                      const std::vector<double>& atoms_moments,                    // input array of atom moments (Bohr magnetons)
+                                      const std::vector<int>& list_of_cells_i_need,                // cells (with atoms) needed on this process, in increasing order
+                                      std::vector<int>& list_of_cells_with_atoms,                  // output list of the cells in atoms_in_cells_array
+                                      std::vector< std::vector<double> >& atoms_in_cells_array     // output array of positions and moments of atoms in cells
+                                     );
 
       /*--------------------------------------------------------*/
       /*Function to send cells field to be output in cfg file   */
@@ -330,7 +448,7 @@ namespace dipole{
                                         std::vector<double>& moments_array);
 
        //-----------------------------------------------------------------
-       // Function to output atomic resolution dipole field
+       // Functions to output dipole fields
        //-----------------------------------------------------------------
        void output_atomistic_dipole_fields();
 
@@ -338,6 +456,7 @@ namespace dipole{
        // Function to output solver memory information
        //-----------------------------------------------------------------
        void output_dipole_solver_mem_info(int num_cells, int num_local_cells);
+       void check_tensor_solver_memory(int num_cells, int num_local_cells);
 
    } // end of internal namespace
 

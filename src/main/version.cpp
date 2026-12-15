@@ -19,11 +19,11 @@
 namespace vinfo{
 
    // variable string to store version number of code
-   std::string vampire_version = "7.0.0"; // vampire code version
+   std::string vampire_version = "8.0.0"; // vampire code version
 
    // wrapper function to return vampire version
    std::string version(){
-   	return vampire_version;
+      return vampire_version;
    }
 
 } // end of vinfo namespace

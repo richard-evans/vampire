@@ -27,8 +27,7 @@ namespace cells{
    //---------------------------------------------------------------------------
    // Function to process input file parameters for cells module
    //---------------------------------------------------------------------------
-   bool match_input_parameter(string const key, string const word, string const value, string const unit, int const line){
-  // int match_dimension(std::string const word,std::string const value,std::string const unit, int const line){
+   bool match_input_parameter(std::string const key, std::string const word, std::string const value, std::string const unit, int const line){
 
       // Check for valid key, if no match return false
       std::string prefix="cells";
@@ -76,6 +75,15 @@ namespace cells{
          return true;
       }
 
+      //----------------------------------
+      // cells:probe-non-magnetic-cells (bool, default false)
+      // keep cells with only non-magnetic atoms as points where the dipole field is evaluated
+      //----------------------------------
+      test="probe-non-magnetic-cells";
+      if(word==test){
+         cells::probe_non_magnetic_cells = true;
+         return true;
+      }
 
       //--------------------------------------------------------------------
       // Keyword not found

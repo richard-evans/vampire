@@ -26,9 +26,6 @@
 #include "errors.hpp"
 #include "vio.hpp"
 
-// exchange module headers
-#include "internal.hpp"
-
 namespace exchange{
 
    namespace internal{
@@ -147,6 +144,7 @@ namespace exchange{
 
             // variables
             std::vector<double> dmi; // Dzyaloshinskii-Moriya interaction constant
+            double dmi_sublattice_sign; // sign (+/-1) of the coupling of this moment to the DMI-mediating electrons
             std::vector<double> kitaev; // Dzyaloshinskii-Moriya interaction constant
             std::vector<double> fs; //Four-spin interaction constant
 
@@ -155,6 +153,7 @@ namespace exchange{
             {
                // resize arrays to correct size
                dmi.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
+               dmi_sublattice_sign = 1.0; // default: all sublattices couple with the same sign
                kitaev.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
                fs.resize(max_materials, 0.0); // initialise four-spin constants to zero
 
@@ -172,16 +171,15 @@ namespace exchange{
       extern exchange_matrix_4D_t biquadratic_exchange_constants; // array of biquadratic exchange constants
 
       extern bool enable_dmi; // flag to enable dmi calculation
+      extern bool output_dmi_vectors; // flag to write net dmi vectors for each pair to file
       extern bool enable_kitaev; // flag to enable kitaev calculation
-      extern bool enable_fourspin;
 
       extern double dmi_cutoff_range;    // cutoff range for DMI calculation (Ångstroms)
       extern double kitaev_cutoff_range; // cutoff range for Kitaev calculation (Ångstroms)
       extern double exchange_factor;     // scaling factor for exchange constants (usually to correct for ab-initio)
 
-      extern double fs; //fourspin interaction
-      extern double fs_cutoff_1; //First four-spin interaction range
-      extern double fs_cutoff_2;
+      extern double fs_cutoff_1; // four-spin centre-leaf distance (Angstroms)
+      extern double fs_cutoff_2; // four-spin leaf-leaf distance (Angstroms)
 
       extern exchange_t exchange_type; // exchange type to use in simulation
       extern exchange_t biquadratic_exchange_type; // biquadratic exchange type to use in simulation
@@ -193,48 +191,48 @@ namespace exchange{
 
       // simple vector and tensor class definitions
       class value_t{
-      	public:
-      	double Jij;
+         public:
+         double Jij;
 
-      	// constructor
-      	value_t():
-      		Jij(0.0)
-      	{
-      	};
+         // constructor
+         value_t():
+            Jij(0.0)
+         {
+         };
       };
 
       class vector_t{
-      	public:
-      	double Jij[3];
+         public:
+         double Jij[3];
 
-      	// constructor
-      	vector_t()
-      	{
-      		Jij[0] = 0.0;
-      		Jij[1] = 0.0;
-      		Jij[2] = 0.0;
-      	};
+         // constructor
+         vector_t()
+         {
+            Jij[0] = 0.0;
+            Jij[1] = 0.0;
+            Jij[2] = 0.0;
+         };
       };
 
       class tensor_t{
-      	public:
-      	double Jij[3][3];
+         public:
+         double Jij[3][3];
 
-      	// constructor
-      	tensor_t()
-      	{
-      		Jij[0][0] = 0.0;
-      		Jij[0][1] = 0.0;
-      		Jij[0][2] = 0.0;
+         // constructor
+         tensor_t()
+         {
+            Jij[0][0] = 0.0;
+            Jij[0][1] = 0.0;
+            Jij[0][2] = 0.0;
 
-      		Jij[1][0] = 0.0;
-      		Jij[1][1] = 0.0;
-      		Jij[1][2] = 0.0;
+            Jij[1][0] = 0.0;
+            Jij[1][1] = 0.0;
+            Jij[1][2] = 0.0;
 
-      		Jij[2][0] = 0.0;
-      		Jij[2][1] = 0.0;
-      		Jij[2][2] = 0.0;
-      	};
+            Jij[2][0] = 0.0;
+            Jij[2][1] = 0.0;
+            Jij[2][2] = 0.0;
+         };
       };
 
       extern std::vector <int> biquadratic_neighbour_list_array; // 1D list of biquadratic neighbours
@@ -242,13 +240,12 @@ namespace exchange{
       extern std::vector <int> biquadratic_neighbour_list_start_index; // list of first biquadratic neighbour for atom i
       extern std::vector <int> biquadratic_neighbour_list_end_index;   // list of last biquadratic neighbour for atom i
 
-      extern std::vector <int> four_spin_neighbour_list_array_j; // 1D list of j neighbours
-      extern std::vector <int> four_spin_neighbour_list_array_k; // 1D list of k neighnours
-      extern std::vector <int> four_spin_neighbour_list_array_l; // 1D list of l neighbours
-      extern std::vector <int> four_spin_neighbour_list_array_i; // 1D list of l neighbours
-      extern std::vector <int> four_spin_neighbour_list_start_index; // list of first four spin neighbour for atom i
-      extern std::vector <int> four_spin_neighbour_list_end_index;   // list of last four spin neighbours for atom i
-      extern std::vector <double> four_spin_exchange_list;   // value of fourspin
+      // four-spin quartets of each atom i (CSR): entries start_index[i] to start_index[i+1]-1
+      extern std::vector <int> four_spin_start_index; // first entry of atom i (size num_atoms+1)
+      extern std::vector <int> four_spin_j; // other three atoms of the quartet
+      extern std::vector <int> four_spin_k;
+      extern std::vector <int> four_spin_l;
+      extern std::vector <double> four_spin_constant; // D_q / mu_s(i) (Tesla)
 
       extern std::vector <exchange::internal::value_t > bq_i_exchange_list; // list of isotropic biquadratic exchange constants
       extern std::vector <exchange::internal::vector_t> bq_v_exchange_list; // list of vectorial biquadratic exchange constants
@@ -257,8 +254,10 @@ namespace exchange{
       //-------------------------------------------------------------------------
       // Internal function declarations
       //-------------------------------------------------------------------------
-      void calculate_dmi(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist);
-      void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist);
+      void calculate_dmi(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                         std::vector<std::vector <neighbours::vector_t> >& cvectors);
+      void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                            std::vector<std::vector <neighbours::vector_t> >& cvectors);
       void unroll_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
       void unroll_normalised_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
       void unroll_normalised_biquadratic_exchange_interactions();
@@ -303,7 +302,8 @@ namespace exchange{
                                      std::vector<double>& field_array_z);
 
       void initialize_biquadratic_exchange();
-      void initialize_four_spin_exchange(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist);
+      void initialize_four_spin_exchange(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                                         std::vector<std::vector <neighbours::vector_t> >& cvectors);
 
    } // end of internal namespace
 

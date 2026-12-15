@@ -1,15 +1,16 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) R F L Evans and P Chureemart 2014. All rights reserved.
+//   (c) R F L Evans and P Chureemart 2014. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
 //-----------------------------------------------------------------------------
 
 // C++ standard library headers
+#include "constants.hpp"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -57,8 +58,8 @@ namespace st{
          //---------------------------------------------------------------------------------------------------
          //set parameters for TMR calculation
          if(st::internal::TMRenable == true){
-            int FL =	st::internal::free_layer;
-            int RL =	st::internal::reference_layer;
+            int FL = st::internal::free_layer;
+            int RL = st::internal::reference_layer;
             double dot = st::internal::magx_mat[RL]*st::internal::magx_mat[FL]+
                          st::internal::magy_mat[RL]*st::internal::magy_mat[FL]+
                          st::internal::magz_mat[RL]*st::internal::magz_mat[FL];
@@ -115,11 +116,15 @@ namespace st{
 
          //---------------------------------------------------------------------------------------------------
 
-         const double i_muB = 1.0/9.274e-24; // J/T
+         const double i_muB = constants::i_muB; // J/T
          const double i_e = 1.0/1.60217662e-19; // electronic charge (Coulombs)
-         const double microcell_volume = (st::internal::micro_cell_size *
-                                          st::internal::micro_cell_size *
-                                          st::internal::micro_cell_thickness)*1.e-30; // m^3
+
+         //volume unit normalisation needs to be material dependent; hard coding here to make independent of microcell size
+         // (26-04-2026 JLR)
+         const double microcell_volume = 6.783e-29;//(st::internal::micro_cell_size *
+                                          // st::internal::micro_cell_size *
+                                          // st::internal::micro_cell_thickness)*1.e-30; // m^3  20 A x 20 A x 2.69 A = 1.076e-27 m^3
+                                          //Mn muffin tin: 4/3 pi  (2.53 A)^3 = 67.83 A^3 = 6.783e-29 m^3
 
          // loop over all 1D stacks (in parallel)
          for(int stack=0; stack <num_stacks; ++stack){
@@ -249,16 +254,27 @@ namespace st{
                // Step 3 calculate spin accumulation
                //------------------------------------
 
+               // The spin accumulation acting on the cell is evaluated at the cell centre, x = t/2. At the far
+               // side (x = t) the transverse accumulation has precessed by b t relative to the cell average,
+               // which converts adiabatic into nonadiabatic torque and shifts the nonadiabaticity by -b t/2
+               // (-0.016 for Co with t = 1.77 A). The spin current passed to the next cell is still taken at
+               // the far side, x = t (step 4).
                const double x = st::internal::micro_cell_thickness*1.0e-10; // Convert to metres
+               const double xc = 0.5*x; // cell centre
+
+               const double cos_bxc = cos(b*xc);
+               const double sin_bxc = sin(b*xc);
+               const double prefac_c = 2.0*exp(-a*xc);
+
+               const double sa_para  = mp_inf + (mp_0 - mp_inf)*exp(-xc*i_lsdl);
+               const double sa_perp2 = prefac_c*(c*cos_bxc - d*sin_bxc);
+               const double sa_perp3 = prefac_c*(c*sin_bxc + d*cos_bxc);
+
                const double cos_bx = cos(b*x);
                const double sin_bx = sin(b*x);
                const double e_xsdl = exp(-x*i_lsdl);
                const double e_ax   = exp(-a*x);
                const double prefac = (2.0*e_ax);
-
-               const double sa_para  = mp_inf + (mp_0 - mp_inf)*e_xsdl;
-               const double sa_perp2 = prefac*(c*cos_bx - d*sin_bx);
-               const double sa_perp3 = prefac*(c*sin_bx + d*cos_bx);
 
                //convert mp and m_perp
                const double sax = b1.x*sa_para + b2.x*sa_perp2 + b3.x*sa_perp3;
@@ -316,10 +332,11 @@ namespace st{
                   st::internal::j[celly] = st::internal::j[pcelly];
                   st::internal::j[cellz] = st::internal::j[pcellz];
 
-                  // Calculate spin torque energy for cell (Joules)
-                  st::internal::spin_torque[cellx] = st::internal::spin_torque[pcellx];
-                  st::internal::spin_torque[celly] = st::internal::spin_torque[pcelly];
-                  st::internal::spin_torque[cellz] = st::internal::spin_torque[pcellz];
+                  // spin torque should be zero for cells with no atoms
+                  // (26-04-2026 JLR)
+                  st::internal::spin_torque[cellx] = 0.0;//st::internal::spin_torque[pcellx];
+                  st::internal::spin_torque[celly] = 0.0;//st::internal::spin_torque[pcelly];
+                  st::internal::spin_torque[cellz] = 0.0;//st::internal::spin_torque[pcellz];
                }
 
                //--------------------------------------------
@@ -347,7 +364,7 @@ namespace st{
                const double plus_perp =  (pm_b2*pm_b2 + pm_b3*pm_b3);
                // const double minus_perp = (pm_b2*pm_b2 - pm_b3*pm_b3); // unused variable
 
-	            double aj; // the ST parameter describing Slonczewski torque
+               double aj; // the ST parameter describing Slonczewski torque
                double bj; // the ST parameter describing field-like torque
 
 
@@ -389,10 +406,12 @@ namespace st{
             } // end of cell loop
          } // end of stack loop
 
-         // Reduce all microcell spin torques on all nodes
+         // Currently, all ranks process all spin current stacks so no reduction is needed
+         // This needs to be decomposed for future parallelisation
+         // (26-04-2026 JLR)
          #ifdef MPICF
-            MPI_Allreduce(MPI_IN_PLACE, &st::internal::spin_torque[0],st::internal::spin_torque.size(), MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-            MPI_Allreduce(MPI_IN_PLACE, &st::internal::total_ST[0],st::internal::total_ST.size(), MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+            // MPI_Allreduce(MPI_IN_PLACE, &st::internal::spin_torque[0],st::internal::spin_torque.size(), MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+            // MPI_Allreduce(MPI_IN_PLACE, &st::internal::total_ST[0],st::internal::total_ST.size(), MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
          #endif
          st::internal::output_microcell_data();
 

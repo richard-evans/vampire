@@ -11,12 +11,17 @@
 //
 
 // C++ standard library headers
+#include <fstream>
+#include <sstream>
+#include <iomanip>
 
 // Vampire headers
 #include "atoms.hpp"
+#include "errors.hpp"
 #include "exchange.hpp"
 #include "material.hpp"
 #include "vio.hpp"
+#include "vmpi.hpp"
 
 // exchange module headers
 #include "internal.hpp"
@@ -36,20 +41,39 @@ namespace internal{
    //                                i       j
    //
    // For neighbours i and j, the DMI is a mediated interaction between i and j
-   // via k. The strength of the interaction is the sum of Dik and Djk where they
-   // may be different if i and j are of different material types.
+   // via k (Fert and Levy, PRL 44, 1538 (1980)). In the three-site model the
+   // strength scales as Gamma_i Gamma_j xi_k, the product of the couplings of
+   // the two moments to the mediating electrons and the spin-orbit term of the
+   // mediator. The material constant D_ik = dmi-constant[k] of material i gives
+   // |Gamma_i|^2 xi_k, so its sign sets the chirality of the mediator k, and
+   //
+   //    D_ij(k) = sigma_i sigma_j sgn(D_ik) sqrt( |D_ik D_jk| )
+   //
+   // with sigma = material:dmi-sublattice-sign (+/-1, default +1) the sign of
+   // Gamma. For i and j of the same material this is D_ik. Bonds between
+   // sublattices of opposite sigma (e.g. Fe and Gd in GdFe) reverse, so that
+   // antiparallel sublattices favour the same chirality of the Neel vector.
+   // D_ik and D_jk of one mediator must share a sign (the sign of xi_k).
    //
    // The DMI vector is defined as the cross prouct rik x rjk when both are
    // within their respective cutoff ranges for i-k and j-k interactions.
    //
    //------------------------------------------------------------------------------
-   void calculate_dmi(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist){
+   void calculate_dmi(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                      std::vector<std::vector <neighbours::vector_t> >& cvectors){
 
       // if dmi is not needed then do nothing
       if(!internal::enable_dmi) return;
 
       // Print informative message to log file
       zlog << zTs() << "Calculating Dzyaloshinskii-Moriya interactions" << std::endl;
+
+      // log materials with a negative sublattice sign
+      for(size_t m = 0; m < exchange::internal::mp.size() && m < mp::material.size(); m++){
+         if(exchange::internal::mp[m].dmi_sublattice_sign < 0.0){
+            zlog << zTs() << "   Material " << m+1 << " (" << mp::material[m].name << ") has dmi-sublattice-sign -1" << std::endl;
+         }
+      }
 
       // temporary tensor for calculating sum
       std::vector<double> tmp_tensor(9,0.0);
@@ -63,9 +87,24 @@ namespace internal{
       // counter for total number of interactions
       unsigned int total_counter = 0;
 
-      //std::ofstream ofile("dmi.txt");
+      // optionally write net dmi vector for every i-j pair to file (one file per process)
+      std::ofstream ofile;
+      if(internal::output_dmi_vectors){
+         std::stringstream fname;
+         fname << "dmi-vectors";
+         if(vmpi::num_processors > 1) fname << "-" << vmpi::my_rank;
+         fname << ".txt";
+         ofile.open(fname.str().c_str());
+         ofile << "# Net Dzyaloshinskii-Moriya vectors D_ij (J), energy E = sum_ij D_ij . (S_i x S_j)\n";
+         ofile << "# i j mat_i mat_j x_i y_i z_i rij_x rij_y rij_z Dx Dy Dz num_mediators\n";
+         ofile << std::setprecision(10);
+      }
 
-      //	Loop over all atoms i
+      // net dmi vector (J) and number of mediators for each pair
+      double net_dmi[3] = {0.0, 0.0, 0.0};
+      int num_mediators = 0;
+
+      // Loop over all atoms i
       for(unsigned int i=0; i < static_cast<unsigned int>(atoms::num_atoms); i++){
 
          // get material id for atom
@@ -85,9 +124,16 @@ namespace internal{
 
             // reinitialise dmi tensor for each i-j interaction
             for(int idx = 0; idx < 9; idx++) tmp_tensor[idx] = 0.0;
+            net_dmi[0] = 0.0; net_dmi[1] = 0.0; net_dmi[2] = 0.0;
+            num_mediators = 0;
+
+            // DMI acts only between pairs of magnetic atoms - non-magnetic atoms
+            // (e.g. heavy metal atoms kept in the simulation) act only as mediators
+            const bool magnetic_pair = mp::material[imat].non_magnetic == 0 &&
+                                       mp::material[jmat].non_magnetic == 0;
 
             // ignore self interaction
-            if(i != nj){
+            if(i != nj && magnetic_pair){
                // for each interaction j loop over all neighbours k to calculate
                // mediated interactions within cutoff range
                for(unsigned int k = 0; k < cneighbourlist[i].size(); k++){
@@ -102,11 +148,11 @@ namespace internal{
                      const unsigned int kmat = atoms::type_array[nk];
 
                      // get atomic position vector i->k
-                     double eik[3]={cneighbourlist[i][k].vx, cneighbourlist[i][k].vy, cneighbourlist[i][k].vz};
+                     double eik[3]={cvectors[i][k].x, cvectors[i][k].y, cvectors[i][k].z};
                      const double mod_eik_sq = eik[0]*eik[0] + eik[1]*eik[1] + eik[2]*eik[2];
 
                      // get atomic position vector i->j
-                     double eij[3]={cneighbourlist[i][j].vx, cneighbourlist[i][j].vy, cneighbourlist[i][j].vz};
+                     double eij[3]={cvectors[i][j].x, cvectors[i][j].y, cvectors[i][j].z};
 
                      // calculate ejk from vector addition eik - eij
                      double ejk[3]={eik[0] - eij[0], eik[1] - eij[1], eik[2] - eij[2]};
@@ -126,9 +172,20 @@ namespace internal{
                            ejk[idx] = ejk[idx] * inv_rjk;
                         }
 
-                        // Set pair dmi constant average between i=->k and j->k normalised to mu_s_i
-                        const double Dij = 0.5*( exchange::internal::mp[imat].dmi[kmat] +
-                                                 exchange::internal::mp[jmat].dmi[kmat]) * i_mu_s;
+                        // three-site pair constant (see header) normalised to mu_s_i
+                        const double Dik = exchange::internal::mp[imat].dmi[kmat];
+                        const double Djk = exchange::internal::mp[jmat].dmi[kmat];
+                        if(Dik * Djk < 0.0){
+                           std::cerr << "Error: dmi-constant of materials " << imat+1 << " and " << jmat+1 << " for mediator material " << kmat+1
+                                     << " have opposite signs. The sign sets the chirality of the mediator; use material:dmi-sublattice-sign"
+                                     << " for an antiparallel sublattice." << std::endl;
+                           zlog << zTs() << "Error: dmi-constant of materials " << imat+1 << " and " << jmat+1 << " for mediator material " << kmat+1
+                                << " have opposite signs. Use material:dmi-sublattice-sign for an antiparallel sublattice." << std::endl;
+                           err::vexit();
+                        }
+                        const double sigma_ij = exchange::internal::mp[imat].dmi_sublattice_sign *
+                                                exchange::internal::mp[jmat].dmi_sublattice_sign;
+                        const double Dij = sigma_ij * (Dik < 0.0 ? -1.0 : 1.0) * sqrt(fabs(Dik * Djk)) * i_mu_s;
 
                         // compute direction of Dij
                         const double Dx = eik[1]*ejk[2] - eik[2]*ejk[1];
@@ -140,6 +197,15 @@ namespace internal{
                         //           "\t\teij: " << eij[0] << "\t" << eij[1] << "\t" << eij[2] << std::endl <<
                         //           "\t\tejk: " << ejk[0] << "\t" << ejk[1] << "\t" << ejk[2] << std::endl;
                         //ofile << i << "\t" << nj << "\t" << nk << "\t" << sqrt(mod_eik_sq) << "\t" << sqrt(mod_ejk_sq) << "\t" << Dx << "\t" << Dy << "\t" << Dz << std::endl;
+
+                        // accumulate net dmi vector in Joules for output
+                        if(internal::output_dmi_vectors){
+                           const double Dij_J = Dij * mp::material[imat].mu_s_SI;
+                           net_dmi[0] += Dij_J * Dx;
+                           net_dmi[1] += Dij_J * Dy;
+                           net_dmi[2] += Dij_J * Dz;
+                           if(Dij != 0.0) num_mediators++;
+                        }
 
                         // increment total interaction counter
                         total_counter++;
@@ -211,6 +277,14 @@ namespace internal{
             // net DMI vectors for each atom pair
             //ofile << i << "\t" << nj << "\t" << imat << '\t' << jmat << '\t'<< tmp_tensor [5] << "\t" << tmp_tensor [6] << "\t" << tmp_tensor [1] << std::endl;
 
+            // write non-zero net dmi vectors to file
+            if(internal::output_dmi_vectors && num_mediators > 0){
+               ofile << i << "\t" << nj << "\t" << imat << "\t" << jmat << "\t" <<
+                        atoms::x_coord_array[i] << "\t" << atoms::y_coord_array[i] << "\t" << atoms::z_coord_array[i] << "\t" <<
+                        cvectors[i][j].x << "\t" << cvectors[i][j].y << "\t" << cvectors[i][j].z << "\t" <<
+                        net_dmi[0] << "\t" << net_dmi[1] << "\t" << net_dmi[2] << "\t" << num_mediators << "\n";
+            }
+
             // save tensor for interaction i-j
             atoms::t_exchange_list[counter].Jij[0][0] += tmp_tensor [0];
             atoms::t_exchange_list[counter].Jij[0][1] += tmp_tensor [1];
@@ -230,7 +304,7 @@ namespace internal{
 
       } // end of atom loop
 
-      //ofile.close();
+      if(internal::output_dmi_vectors) ofile.close();
 
       zlog << zTs() << "Generated " << total_counter << " dmi interactions with an average of " << double(total_counter) / double(atoms::num_atoms) << " interactions per atom" << std::endl;
 

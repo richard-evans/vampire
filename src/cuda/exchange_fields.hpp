@@ -1,5 +1,13 @@
-#ifndef __CUDA_EXCHANGE_HPP__
-#define __CUDA_EXCHANGE_HPP__
+#ifndef CUDA_EXCHANGE_FIELDS_H_
+#define CUDA_EXCHANGE_FIELDS_H_
+//------------------------------------------------------------------------------
+//
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
+//
+//   (c) M A Ellis 2015. All rights reserved.
+//
+//------------------------------------------------------------------------------
 
 #include "internal.hpp"
 
@@ -18,6 +26,14 @@ namespace vcuda
             extern cu_real_t *d_coo_vals;
 
             extern cu_real_t *d_spin3n;
+
+            extern bool exchange_initialised;
+
+            // neighbour list of each atom for isotropic exchange (used instead of the 3N x 3N matrix for spin fields)
+            extern bool use_isotropic_kernel;
+            extern int *d_nbr_start;
+            extern int *d_nbr_atom;
+            extern cu_real_t *d_nbr_J;
 
 
             int initialise_exchange();

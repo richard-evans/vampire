@@ -1,9 +1,10 @@
 //------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015. All rights reserved.
+//   (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
 
@@ -39,9 +40,13 @@ namespace vcuda{
       // Only compile code if CUDA enabled
 #ifdef CUDA
 
+      vcuda::internal::atomistic_fft::finalize();
+      vcuda::internal::atomistic_dipole::finalize();
+      vcuda::internal::quantum_finalize ();
       vcuda::internal::__finalize ();
 
       vcuda::internal::mc::finalise();
+      vcuda::internal::stats::finalise();
       cudaProfilerStop();
 #endif
 
@@ -59,7 +64,76 @@ namespace vcuda{
          // De-allocate the exchange fields
          cu::exchange::finalise_exchange();
 
+         // De-allocate the llg integration buffers
+         cu::llg::__llg_finalise();
+
          check_cuda_errors (__FILE__, __LINE__);
+         // Free all device memory
+
+         // Free rand states
+         cudaFree(d_rand_state);
+         // Free atom topologies
+         cudaFree(atoms::d_neighbours);
+         cudaFree(atoms::d_limits);
+         // Free material parameters
+         cudaFree(mp::d_material_params_r);
+         cudaFree(mp::d_material_params);
+         // Free dipole variables
+         cudaFree(cells::d_tensor_zz);
+         cudaFree(cells::d_tensor_yz);
+         cudaFree(cells::d_tensor_yy);
+         cudaFree(cells::d_tensor_xz);
+         cudaFree(cells::d_tensor_xy);
+         cudaFree(cells::d_tensor_xx);
+
+         cudaFree(cells::d_num_atoms_in_cell);
+
+         cudaFree(cells::d_z_cell_mu0H_field);
+         cudaFree(cells::d_y_cell_mu0H_field);
+         cudaFree(cells::d_x_cell_mu0H_field);
+         cudaFree(cells::d_z_cell_field);
+         cudaFree(cells::d_y_cell_field);
+         cudaFree(cells::d_x_cell_field);
+         // Free cell variables
+         cudaFree(cells::d_cell_id_array);
+         cudaFree(cells::d_num_atoms);
+         cudaFree(cells::d_volume);
+
+         cudaFree(cells::d_z_mag);
+         cudaFree(cells::d_y_mag);
+         cudaFree(cells::d_x_mag);
+
+         cudaFree(cells::d_z_coord);
+         cudaFree(cells::d_y_coord);
+         cudaFree(cells::d_x_coord);
+         // Free neel tensor
+         cudaFree(d_neel_tensor);
+         // Free field variables
+         cudaFree(d_z_mu0H_dip_field);
+         cudaFree(d_y_mu0H_dip_field);
+         cudaFree(d_x_mu0H_dip_field);
+         cudaFree(d_z_dip_field);
+         cudaFree(d_y_dip_field);
+         cudaFree(d_x_dip_field);
+         cudaFree(d_z_external_field);
+         cudaFree(d_y_external_field);
+         cudaFree(d_x_external_field);
+         // the x, y and z spin field arrays point into d_spin_field
+         cudaFree(d_spin_field);
+         // Free atom variables
+         cudaFree(atoms::d_cells);
+         cudaFree(atoms::d_materials);
+         // Free atom coords
+         cudaFree(atoms::d_z_coord);
+         cudaFree(atoms::d_y_coord);
+         cudaFree(atoms::d_x_coord);
+         // Free spin transfer buffers
+         cudaFreeHost(h_z_spin_transfer_buffer);
+         cudaFreeHost(h_y_spin_transfer_buffer);
+         cudaFreeHost(h_x_spin_transfer_buffer);
+         // Free atom spins
+         // the x, y and z spin arrays point into d_spin
+         cudaFree(atoms::d_spin);
          /*
          cu::atoms::x_spin_array.cu_real_array_t::~cu_real_array_t ();
          cu::atoms::y_spin_array.cu_real_array_t::~cu_real_array_t ();

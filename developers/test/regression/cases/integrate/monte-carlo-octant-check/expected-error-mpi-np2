@@ -1,0 +1,2 @@
+The parallel Monte Carlo needs each process's part of the system to be at least twice the longest interaction
+Please use fewer MPI processes

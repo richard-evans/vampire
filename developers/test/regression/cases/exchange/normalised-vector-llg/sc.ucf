@@ -1,0 +1,19 @@
+# Simple cubic unit cell (3.54 A) with normalised vectorial exchange: relative
+# values Jxx = Jyy = 1, Jzz = 1.15, multiplied by the material exchange matrix
+# Unit cell size:
+3.54 3.54 3.54
+# Unit cell lattice vectors:
+1.0 0.0 0.0
+0.0 1.0 0.0
+0.0 0.0 1.0
+# Atoms: number of atoms; id cx cy cz material lattice-category height-category
+1
+0 0.0 0.0 0.0 0 0 0
+# Interactions: number, type; id i j dx dy dz Jxx Jyy Jzz (normalised)
+6 normalised-vectorial
+0 0 0 1 0 0 1.0 1.0 1.15
+1 0 0 -1 0 0 1.0 1.0 1.15
+2 0 0 0 1 0 1.0 1.0 1.15
+3 0 0 0 -1 0 1.0 1.0 1.15
+4 0 0 0 0 1 1.0 1.0 1.15
+5 0 0 0 0 -1 1.0 1.0 1.15

@@ -1,9 +1,10 @@
 //------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015. All rights reserved.
+//   (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
 
@@ -11,6 +12,7 @@
 
 // Vampire headers
 #include "cuda.hpp"
+#include "gpu.hpp"
 
 // Local cuda headers
 #include "cuda_utils.hpp"
@@ -44,11 +46,11 @@ namespace vcuda{
 
 #ifdef CUDA
 
-	namespace internal {
+   namespace internal {
 
-		//--------------------------------------------------------------
+      //--------------------------------------------------------------
       // device data structures and functions for llg integration
-		//--------------------------------------------------------------
+      //--------------------------------------------------------------
       namespace llg{
 
          // flag to indicate initialization of llg data structures and variables
@@ -93,11 +95,11 @@ namespace vcuda{
             cudaMalloc((void**)&cu::llg::d_z_spin_buffer, ::atoms::num_atoms * sizeof(cu_real_t));
 
             // Initial copy to the buffer
-	    // This is later taken care of inside the corrector step kernel
+       // This is later taken care of inside the corrector step kernel
             cudaMemcpy(cu::llg::d_x_spin_buffer, cu::atoms::d_x_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
             cudaMemcpy(cu::llg::d_y_spin_buffer, cu::atoms::d_y_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
             cudaMemcpy(cu::llg::d_z_spin_buffer, cu::atoms::d_z_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
-            
+
             cudaMalloc((void**)&cu::llg::d_ds_x, ::atoms::num_atoms * sizeof(cu_real_t));
             cudaMalloc((void**)&cu::llg::d_ds_y, ::atoms::num_atoms * sizeof(cu_real_t));
             cudaMalloc((void**)&cu::llg::d_ds_z, ::atoms::num_atoms * sizeof(cu_real_t));
@@ -117,12 +119,13 @@ namespace vcuda{
                // save derived variables to host array
                h_heun_params.at(i).prefactor = -gamma / (1.0 + alpha * alpha);
                h_heun_params.at(i).lambda_times_prefactor = -gamma * alpha / (1.0 + alpha * alpha);
+               h_heun_params.at(i).skip = gpu::skipped_material(i);
 
                #ifdef CUDA_SPIN_DEBUG
-					   // output variables to screen for debugging
+                  // output variables to screen for debugging
                   std::cout << "Heun parameters: "
-									 << h_heun_params.at(i).prefactor << " "
-									 << h_heun_params.at(i).lambda_times_prefactor << std::endl;
+                            << h_heun_params.at(i).prefactor << " "
+                            << h_heun_params.at(i).lambda_times_prefactor << std::endl;
                #endif
 
             }
@@ -137,8 +140,31 @@ namespace vcuda{
             // set flag to indicate data initialization
             initialized=true;
 
-				// check for errors?
-				return;
+            // check for errors?
+            return;
+
+         }
+
+         //-----------------------------------------------------------
+         // Function to free llg data structures
+         //-----------------------------------------------------------
+         void __llg_finalise (){
+
+            if(!initialized) return;
+
+            cudaFree(cu::llg::d_x_spin_buffer);
+            cudaFree(cu::llg::d_y_spin_buffer);
+            cudaFree(cu::llg::d_z_spin_buffer);
+            cudaFree(cu::llg::d_ds_x);
+            cudaFree(cu::llg::d_ds_y);
+            cudaFree(cu::llg::d_ds_z);
+            cudaFree(cu::llg::d_heun_params);
+            cudaFree(cu::d_active_atoms);
+            cu::d_active_atoms = nullptr;
+
+            initialized=false;
+
+            return;
 
          }
 
@@ -159,9 +185,9 @@ namespace vcuda{
 
             #ifdef CUDA_SPIN_DEBUG
                // Output first spin position
-				   // std::cout << cu::atoms::x_spin_array[0] << " "
-					// 			 << cu::atoms::y_spin_array[0] << " "
-					// 			 << cu::atoms::z_spin_array[0] << std::endl;
+               // std::cout << cu::atoms::x_spin_array[0] << " "
+               //           << cu::atoms::y_spin_array[0] << " "
+               //           << cu::atoms::z_spin_array[0] << std::endl;
             #endif
 
             // Cast device pointers for calling kernel function calls
@@ -189,8 +215,11 @@ namespace vcuda{
             cu_real_t * dS_y_dptr = thrust::raw_pointer_cast(cu::llg::dS_y_array.data());
             cu_real_t * dS_z_dptr = thrust::raw_pointer_cast(cu::llg::dS_z_array.data());
             */
+            // Atoms to integrate (HAMR active window)
+            cu::update_active_atoms();
+
             // Calculate spin dependent fields
-            cu::update_spin_fields ();
+            cu::update_spin_fields (::atoms::num_atoms);
 
             // Calculate external fields (fixed for integration step)
             cu::update_external_fields ();
@@ -201,11 +230,11 @@ namespace vcuda{
             // Invoke kernel for heun predictor step
             cu::llg::llg_heun_predictor_step <<< cu::grid_size, cu::block_size >>> (
                cu::atoms::d_materials, cu::llg::d_heun_params,
-					cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin,
+               cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin,
                cu::d_x_spin_field, cu::d_y_spin_field, cu::d_z_spin_field,
                cu::d_x_external_field, cu::d_y_external_field, cu::d_z_external_field,
                cu::llg::d_ds_x, cu::llg::d_ds_y, cu::llg::d_ds_z,
-               ::mp::dt, ::atoms::num_atoms);
+               ::mp::dt, cu::num_integrated_atoms(::atoms::num_atoms), cu::d_active_atoms);
 
             #ifdef CUDA_SPIN_DEBUG
                // std::cout << cu::atoms::x_spin_array[0] << " "
@@ -219,23 +248,23 @@ namespace vcuda{
             check_cuda_errors (__FILE__, __LINE__);
 
             // Recalculate spin dependent fields
-            cu::update_spin_fields ();
+            cu::update_spin_fields (::atoms::num_atoms);
 
             check_cuda_errors (__FILE__, __LINE__);
 
             // Invoke kernel for heun corrector step
             cu::llg::llg_heun_corrector_step <<< cu::grid_size, cu::block_size >>> (
                cu::atoms::d_materials, cu::llg::d_heun_params,
-					cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin,
+               cu::atoms::d_x_spin, cu::atoms::d_y_spin, cu::atoms::d_z_spin,
                cu::d_x_spin_field, cu::d_y_spin_field, cu::d_z_spin_field,
                cu::d_x_external_field, cu::d_y_external_field, cu::d_z_external_field,
                cu::llg::d_x_spin_buffer, cu::llg::d_y_spin_buffer, cu::llg::d_z_spin_buffer,
                cu::llg::d_ds_x, cu::llg::d_ds_y, cu::llg::d_ds_z,
-               ::mp::dt, ::atoms::num_atoms);
+               ::mp::dt, cu::num_integrated_atoms(::atoms::num_atoms), cu::d_active_atoms);
 
             check_cuda_errors (__FILE__, __LINE__);
 
-				return;
+            return;
 
          }
 
@@ -250,16 +279,18 @@ namespace vcuda{
                cu_real_t * x_sp_field, cu_real_t * y_sp_field, cu_real_t * z_sp_field,
                cu_real_t * x_ext_field, cu_real_t * y_ext_field, cu_real_t * z_ext_field,
                cu_real_t * dSx, cu_real_t * dSy, cu_real_t * dSz,
-               cu_real_t dt, size_t num_atoms){
+               cu_real_t dt, size_t num_atoms, const int * active){
 
             // Loop over blocks for large systems > ~100k spins
-            for ( size_t atom = blockIdx.x * blockDim.x + threadIdx.x;
-                  atom < num_atoms;
-                  atom += blockDim.x * gridDim.x)
+            for ( size_t k = blockIdx.x * blockDim.x + threadIdx.x;
+                  k < num_atoms;
+                  k += blockDim.x * gridDim.x)
             {
+               const size_t atom = active ? active[k] : k;
 
                // Determine material id for atom
                size_t mid = material_id[atom];
+               if(heun_parameters[mid].skip) continue;
 
                // prestore prefactors into registers
                const cu_real_t prefactor = heun_parameters[mid].prefactor;
@@ -317,9 +348,9 @@ namespace vcuda{
          }
 
          //-----------------------------------------------------------------------------
-			// CUDA Kernel to calculate the corrector step of the Landau-Lifshitz-Gilbert
-			// (LLG) equation using the Heun scheme
-			//-----------------------------------------------------------------------------
+         // CUDA Kernel to calculate the corrector step of the Landau-Lifshitz-Gilbert
+         // (LLG) equation using the Heun scheme
+         //-----------------------------------------------------------------------------
          __global__ void llg_heun_corrector_step (
                int * material_id,
                cu::heun_parameters_t * heun_parameters,
@@ -328,16 +359,18 @@ namespace vcuda{
                cu_real_t * x_ext_field, cu_real_t * y_ext_field, cu_real_t * z_ext_field,
                cu_real_t * x_spin_buffer, cu_real_t * y_spin_buffer, cu_real_t * z_spin_buffer, // initial spin
                cu_real_t * dSx, cu_real_t * dSy, cu_real_t * dSz,
-               cu_real_t dt, size_t num_atoms
+               cu_real_t dt, size_t num_atoms, const int * active
                )
          {
 
-            for ( size_t atom = blockIdx.x * blockDim.x + threadIdx.x;
-                  atom < num_atoms;
-                  atom += blockDim.x * gridDim.x)
+            for ( size_t k = blockIdx.x * blockDim.x + threadIdx.x;
+                  k < num_atoms;
+                  k += blockDim.x * gridDim.x)
             {
+               const size_t atom = active ? active[k] : k;
 
                size_t mid = material_id[atom];
+               if(heun_parameters[mid].skip) continue;
 
                cu_real_t prefactor = heun_parameters[mid].prefactor;
                cu_real_t lambdatpr = heun_parameters[mid].lambda_times_prefactor;
@@ -378,16 +411,16 @@ namespace vcuda{
                   float mods = __frsqrt_rn(S_x*S_x + S_y*S_y + S_z*S_z);
                #endif
 
-	       cu_real_t sp_x_new = mods * S_x;
-	       cu_real_t sp_y_new = mods * S_y;
-	       cu_real_t sp_z_new = mods * S_z;
+          cu_real_t sp_x_new = mods * S_x;
+          cu_real_t sp_y_new = mods * S_y;
+          cu_real_t sp_z_new = mods * S_z;
 
                // save final spin direction to spin array
                x_spin[atom] = sp_x_new;
                y_spin[atom] = sp_y_new;
                z_spin[atom] = sp_z_new;
 
-	       // Update the spin buffer
+          // Update the spin buffer
                x_spin_buffer[atom] = sp_x_new;
                y_spin_buffer[atom] = sp_y_new;
                z_spin_buffer[atom] = sp_z_new;

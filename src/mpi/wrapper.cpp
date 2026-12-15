@@ -1,14 +1,15 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2016. All rights reserved.
+//   (c) R F L Evans 2016. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 #include <iostream>
+#include <sstream>
 
 // Vampire headers
 #include "errors.hpp"
@@ -63,6 +64,32 @@ double reduce_sum(double local){
    #else
       // set global variable equal to local for serial calls
       global = local;
+   #endif
+
+   return global;
+
+}
+
+double reduce_max(double local){
+
+   double global = local;
+
+   #ifdef MPICF
+      // Perform MPI reduce for MPI code
+      MPI_Reduce(&local, &global, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+   #endif
+
+   return global;
+
+}
+
+double reduce_min(double local){
+
+   double global = local;
+
+   #ifdef MPICF
+      // Perform MPI reduce for MPI code
+      MPI_Reduce(&local, &global, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD);
    #endif
 
    return global;
@@ -152,8 +179,9 @@ void collate(std::vector<double>& input, std::vector<double>& output){
       const int op_size = output.size();
       if( op_size != disp ){
          std::cerr << "Programmer error in vmpi::collate() due to output array being the wrong size." << std::endl;
-         std::cerr << "\t Function call requires " << disp << " elements in output buffer which only has " << output.size() << " elements on master process" << std::endl;
-         err::vexit();
+         std::ostringstream message;
+         message << "\t Function call requires " << disp << " elements in output buffer which only has " << output.size() << " elements on master process";
+         err::fatal(message.str());
       }
    }
 
@@ -172,8 +200,9 @@ void collate(std::vector<double>& input, std::vector<double>& output){
    // Check input and output are the same size
    if( output.size() != input.size() ){
       std::cerr << "Programmer error in serial vmpi::collate() due to output array being the wrong size." << std::endl;
-      std::cerr << "\t Function call requires " << input.size() << " elements in output buffer which only has " << output.size() << " elements on master process" << std::endl;
-      err::vexit();
+      std::ostringstream message;
+      message << "\t Function call requires " << input.size() << " elements in output buffer which only has " << output.size() << " elements on master process";
+      err::fatal(message.str());
    }
 
    // Now hard copy array elements
@@ -219,8 +248,9 @@ void counts_and_displacements(std::vector<double>& input, std::vector<double>& o
       const int op_size = output.size();
       if( op_size != disp ){
          std::cerr << "Programmer error in vmpi::collate() due to output array being the wrong size." << std::endl;
-         std::cerr << "\t Function call requires " << disp << " elements in output buffer which only has " << output.size() << " elements on master process" << std::endl;
-         err::vexit();
+         std::ostringstream message;
+         message << "\t Function call requires " << disp << " elements in output buffer which only has " << output.size() << " elements on master process";
+         err::fatal(message.str());
       }
    }
 
@@ -256,8 +286,9 @@ void fast_collate(std::vector<double>& input, std::vector<double>& output, std::
    // Check input and output are the same size
    if( output.size() != input.size() ){
       std::cerr << "Programmer error in serial vmpi::collate() due to output array being the wrong size." << std::endl;
-      std::cerr << "\t Function call requires " << input.size() << " elements in output buffer which only has " << output.size() << " elements on master process" << std::endl;
-      err::vexit();
+      std::ostringstream message;
+      message << "\t Function call requires " << input.size() << " elements in output buffer which only has " << output.size() << " elements on master process";
+      err::fatal(message.str());
    }
 
    // Now hard copy array elements
@@ -271,7 +302,48 @@ void fast_collate(std::vector<double>& input, std::vector<double>& output, std::
 
 }
 
+//------------------------------------------------------------------------------
+// MPI broadcast with support for large messages
+//------------------------------------------------------------------------------
+void broadcast(std::vector<char>& message, int source_rank){
 
-//MPI_Allreduce(MPI_IN_PLACE,&stats::sublattice_mean_torque_x_array[0],mp::num_materials,MPI_DOUBLE,MPI_SUM, MPI_COMM_WORLD);
+#ifdef MPICF
+   // get message size
+   const uint64_t message_size = message.size();
+
+   // for normal messages (<int max), do a standard broadcast
+   if(message_size < 2000000000UL){
+      MPI_Bcast(message.data(), message_size, MPI_CHAR, source_rank, MPI_COMM_WORLD);
+      return;
+   }
+
+   //----------------------------------------------------
+   // otherwise break into chunks and send in a sequence
+   //----------------------------------------------------
+
+   // assume a large but not too large chunk size 2^31
+   const uint64_t chunk_size = 1073741824UL;
+
+   // determine number of additional chunks (before the last one)
+   const uint64_t num_chunks = ceil(message_size / chunk_size);
+   const uint64_t final_chunk_size = message_size - (num_chunks * chunk_size);
+
+   // define offset for each chunk
+   uint64_t offset = 0;
+
+   // now loop over chunks, broadcasting with offset
+   for(uint64_t i = 0; i < num_chunks; i++){
+      MPI_Bcast(&message[offset], chunk_size, MPI_CHAR, source_rank, MPI_COMM_WORLD);
+      offset += chunk_size;
+   }
+
+   // finally send the last chunk
+   MPI_Bcast(&message[offset], final_chunk_size, MPI_CHAR, source_rank, MPI_COMM_WORLD);
+#endif
+
+   // if not MPI, then do nothing
+   return;
+
+}
 
 }

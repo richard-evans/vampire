@@ -9,10 +9,12 @@
 //
 
 // C++ standard library headers
+#include "constants.hpp"
 #include <cmath>
 #include <iostream>
 
 // Vampire headers
+#include "cells.hpp"
 #include "dipole.hpp"
 #include "vio.hpp"
 #include "vmpi.hpp"
@@ -130,9 +132,6 @@ namespace dipole{
 
       #endif
 
-      // If enabled, output calculated atomistic dipole field coordinates and moments (passing local values)
-      if(dp::output_atomistic_dipole_field) output_atomistic_coordinates(num_atoms, x_coord_array, y_coord_array, z_coord_array, moments_array_copy);
-
       // Inform user of successful initialisation
       zlog << zTs() << "Atomistic dipole field calculation initialised" << std::endl;
       std::cout     << "Atomistic dipole field calculation initialised" << std::endl;
@@ -150,7 +149,9 @@ namespace dipole{
                                          std::vector<double>& y_spin_array,
                                          std::vector<double>& z_spin_array){
 
-       const double prefactor = 0.9274009994; // mu_o_4pi * muB / Angstrom^3 = 1.0e-7 * 9.274009994e-24 / 1.0e-30 = 0.9274009994
+       const double prefactor = constants::dipole_prefactor; // mu_0*muB/(4*pi*Ang^3) — see constants::dipole_prefactor
+       const double eight_pi_o_three = 8.0 * M_PI / 3.0;
+       const double four_pi = 4.0 * M_PI;
 
        // cast number of local atoms to a local constant
        const int num_atoms_on_my_processor = dp::num_local_atoms;
@@ -184,6 +185,22 @@ namespace dipole{
          #else
           int atom_i_in_total_list_j = atom_i;
          #endif
+
+         // non-magnetic atoms have a field only as sensors (dipole:non-magnetic-sensors)
+         if(!dp::non_magnetic_sensors && mp::material[dp::atom_type_array[atom_i]].non_magnetic != 0){
+            dipole::atom_dipolar_field_array_x[atom_i] = 0.0;
+            dipole::atom_dipolar_field_array_y[atom_i] = 0.0;
+            dipole::atom_dipolar_field_array_z[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_x[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_y[atom_i] = 0.0;
+            dipole::atom_mu0demag_field_array_z[atom_i] = 0.0;
+            continue;
+         }
+
+         // self term for atom  i (+2/3 mu_s * V_atom) * mu_0 / 4 pi
+         const double bx_self = eight_pi_o_three * dp::sx[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume;
+         const double by_self = eight_pi_o_three * dp::sy[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume;
+         const double bz_self = eight_pi_o_three * dp::sz[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume;
 
          // get coordinates of atom i
          const double xi = dp::cx[atom_i_in_total_list_j];
@@ -282,17 +299,58 @@ namespace dipole{
          }
 
          // save total dipole field to atomic field array
-         dipole::atom_dipolar_field_array_x[atom_i] = prefactor * bx;
-         dipole::atom_dipolar_field_array_y[atom_i] = prefactor * by;
-         dipole::atom_dipolar_field_array_z[atom_i] = prefactor * bz;
+         dipole::atom_dipolar_field_array_x[atom_i] = prefactor * (bx + bx_self);
+         dipole::atom_dipolar_field_array_y[atom_i] = prefactor * (by + by_self);
+         dipole::atom_dipolar_field_array_z[atom_i] = prefactor * (bz + bz_self);
+
+         // save demagnetising field mu_0 H = B - mu_0 M for the magnetostatic energy (self term -1/3 mu_0 M)
+         dipole::atom_mu0demag_field_array_x[atom_i] = prefactor * (bx + bx_self - four_pi * dp::sx[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume);
+         dipole::atom_mu0demag_field_array_y[atom_i] = prefactor * (by + by_self - four_pi * dp::sy[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume);
+         dipole::atom_mu0demag_field_array_z[atom_i] = prefactor * (bz + bz_self - four_pi * dp::sz[atom_i_in_total_list_j] * dp::sm[atom_i_in_total_list_j] / cells::atomic_volume);
 
       }
-
-      if(dp::output_atomistic_dipole_field) output_atomistic_dipole_fields();
 
       return;
 
    }
 
 } // end of namespace internal
+
+   //------------------------------------------------------------------------
+   // True for dipole:solver = atomistic
+   //------------------------------------------------------------------------
+   bool atomistic_solver(){
+      return dipole::activated && dp::solver == dp::atomistic;
+   }
+
+   //------------------------------------------------------------------------
+   // Data of the atomistic solver for the GPU version: the coordinates and
+   // moments of all atoms and which of them have a field (serial only, as the
+   // GPU version runs on one process). Returns false if the solver is not set up.
+   //------------------------------------------------------------------------
+   bool get_atomistic_data(atomistic_data_t& data){
+
+      if(dp::total_num_atoms == 0 || int(dp::cx.size()) != dp::total_num_atoms) return false;
+
+      const int num_atoms = dp::total_num_atoms;
+
+      data.x.assign(dp::cx.begin(), dp::cx.end());
+      data.y.assign(dp::cy.begin(), dp::cy.end());
+      data.z.assign(dp::cz.begin(), dp::cz.end());
+      data.moment.assign(dp::sm.begin(), dp::sm.end()); // zero for non-magnetic atoms
+
+      // non-magnetic atoms have a field only as sensors (dipole:non-magnetic-sensors)
+      data.has_field.assign(num_atoms, 1);
+      for(int atom = 0; atom < num_atoms; atom++){
+         if(!dp::non_magnetic_sensors && mp::material[dp::atom_type_array[atom]].non_magnetic != 0) data.has_field[atom] = 0;
+      }
+
+      data.prefactor    = constants::dipole_prefactor; // mu_0 muB / (4 pi Ang^3)
+      data.self_factor  = data.prefactor * 8.0 * M_PI / (3.0 * cells::atomic_volume);
+      data.demag_factor = data.prefactor * 4.0 * M_PI / cells::atomic_volume;
+
+      return true;
+
+   }
+
 } // end of namespace dipole

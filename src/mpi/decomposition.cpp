@@ -1,16 +1,17 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2015. All rights reserved.
+//   (c) R F L Evans 2015. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 #include <iomanip>
 
 // Vampire headers
+#include "hamr.hpp"
 #include "vmpi.hpp"
 #include "vio.hpp"
 
@@ -88,8 +89,20 @@ namespace vmpi{
             node_dimensions.maxx << " " << node_dimensions.maxy << " " << node_dimensions.maxz << "nd" << std::endl;
          }*/
 
-         // sub-decompose by number of processes
-         local_dimensions = decompose(node_rank, num_processors_on_my_node, node_dimensions, "Nodes", "processors");
+         // With shared memory regions set by the user, decompose each node by region and then each region by
+         // process, so that the ranks of a region (equal blocks of node ranks, as in initialise_shared_memory)
+         // hold a compact block of the system. A node whose ranks do not divide into the regions is decomposed
+         // by process only.
+         const int regions = vmpi::numa_regions_per_node;
+         if(regions > 1 && num_processors_on_my_node % regions == 0){
+
+            const int ranks_per_region = num_processors_on_my_node / regions;
+            const dim_t region_dimensions = decompose(node_rank / ranks_per_region, regions, node_dimensions, "Nodes", "regions");
+            local_dimensions = decompose(node_rank % ranks_per_region, ranks_per_region, region_dimensions, "Regions", "processors");
+
+         }
+         // otherwise sub-decompose by number of processes
+         else local_dimensions = decompose(node_rank, num_processors_on_my_node, node_dimensions, "Nodes", "processors");
 
       }
 
@@ -240,6 +253,14 @@ namespace vmpi{
                }
             }
          }
+      }
+
+      // HAMR active window: split across the track (y) only, so that every processor holds a part of the
+      // window as it moves along the track (split along x, most processors would have nothing to integrate)
+      if(hamr::active_window_requested()){
+         nx = 1;
+         ny = x;
+         nz = 1;
       }
 
       // Output informative message to screen and log file

@@ -1,11 +1,11 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2014. All rights reserved.
+//   (c) R F L Evans 2014. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 
@@ -13,9 +13,32 @@
 #include "gpu.hpp"
 #include "cuda.hpp"
 #include "errors.hpp"
-#include "vopencl.hpp"
+#include "program.hpp"
 
 namespace gpu{
+
+   //---------------------------------------------------------------------------
+   // Function to determine whether the program may read the spins on the host
+   // directly during the simulation
+   //---------------------------------------------------------------------------
+   bool program_reads_host_spins(){
+
+      // programs which only use statistics of the spins during the simulation
+      switch(::program::program){
+         case ::program::program_t::time_series:
+         case ::program::program_t::hysteresis_loop:
+         case ::program::program_t::curie_temperature:
+         case ::program::program_t::field_cool:
+         case ::program::program_t::laser_pulse:
+         case ::program::program_t::hamr_simulation:
+         case ::program::program_t::partial_hysteresis_loop:
+         case ::program::program_t::fmr:
+            return false;
+         default:
+            return true;
+      }
+
+   }
 
    namespace stats{
 
@@ -26,8 +49,6 @@ namespace gpu{
 
          #ifdef CUDA
             vcuda::stats::update();
-         #elif OPENCL
-            vopencl::stats::update();
          #endif
 
          return;
@@ -46,8 +67,6 @@ namespace gpu{
 
          #ifdef CUDA
             vcuda::stats::get();
-         #elif OPENCL
-            vopencl::stats::get();
          #endif
 
          return;
@@ -60,8 +79,6 @@ namespace gpu{
 
          #ifdef CUDA
             vcuda::stats::reset();
-         #elif OPENCL
-            vopencl::stats::reset();
          #endif
 
          return;

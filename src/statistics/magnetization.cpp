@@ -1,11 +1,11 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2014. All rights reserved.
+//   (c) R F L Evans 2014. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
 // In principle better to use kahan summation for accumulated statistics to
 // avoid accumulated errors, but up to 20% performance loss for unusual edge
@@ -75,11 +75,9 @@ void magnetization_statistic_t::set_mask(const int in_mask_size, std::vector<int
    // Check that mask values never exceed mask_size
    for(unsigned int atom=0; atom<in_mask.size(); ++atom){
       if(in_mask[atom] > in_mask_size-1){
-         terminaltextcolor(RED);
-         std::cerr << "Programmer Error - mask id " << in_mask[atom] << " is greater than number of elements for mask "<< in_mask_size << std::endl;
-         terminaltextcolor(WHITE);
-         zlog << zTs() << "Programmer Error - mask id " << in_mask[atom] << " is greater than number of elements for mask "<< in_mask_size << std::endl;
-         err::vexit();
+         std::ostringstream message;
+         message << "Programmer Error - mask id " << in_mask[atom] << " is greater than number of elements for mask " << in_mask_size;
+         err::fatal(message.str());
       }
    }
 
@@ -159,13 +157,70 @@ void magnetization_statistic_t::calculate_magnetization(const std::vector<double
    std::fill(magnetization.begin(),magnetization.end(),0.0);
 
    // calculate contributions of spins to each magetization category
-   for(int atom=0; atom<num_atoms; ++atom){
-      const int mask_id = mask[atom]; // get mask id
-      magnetization[4*mask_id + 0] += sx[atom]*mm[atom];
-      magnetization[4*mask_id + 1] += sy[atom]*mm[atom];
-      magnetization[4*mask_id + 2] += sz[atom]*mm[atom];
-      magnetization[4*mask_id + 3] += mm[atom];
+   //
+   // Consecutive atoms usually have the same mask id (atoms are ordered by
+   // material and grain), so the sums for the current mask id are kept in local
+   // variables and only written back to the magnetization array when the mask id
+   // changes. This avoids a store and reload of the array for every atom. Each
+   // sum still adds its atoms in the same order, so the result is unchanged.
+   if(num_atoms > 0){
+
+      int mask_id = mask[0];
+      double mx = 0.0, my = 0.0, mz = 0.0, ms = 0.0;
+
+      for(int atom=0; atom<num_atoms; ++atom){
+
+         // write back sums when the mask id changes and continue from the stored sums of the new mask id
+         if(mask[atom] != mask_id){
+            magnetization[4*mask_id + 0] = mx;
+            magnetization[4*mask_id + 1] = my;
+            magnetization[4*mask_id + 2] = mz;
+            magnetization[4*mask_id + 3] = ms;
+            mask_id = mask[atom];
+            mx = magnetization[4*mask_id + 0];
+            my = magnetization[4*mask_id + 1];
+            mz = magnetization[4*mask_id + 2];
+            ms = magnetization[4*mask_id + 3];
+         }
+
+         mx += sx[atom]*mm[atom];
+         my += sy[atom]*mm[atom];
+         mz += sz[atom]*mm[atom];
+         ms += mm[atom];
+
+      }
+
+      // write back sums for the last mask id
+      magnetization[4*mask_id + 0] = mx;
+      magnetization[4*mask_id + 1] = my;
+      magnetization[4*mask_id + 2] = mz;
+      magnetization[4*mask_id + 3] = ms;
+
    }
+
+   normalise_and_accumulate_magnetization();
+
+   return;
+
+}
+
+//------------------------------------------------------------------------------------------------------
+// Function to calculate magnetisation from sums of spin moments (sum mx, my, mz, m for each mask id)
+// computed elsewhere, for example on a GPU
+//------------------------------------------------------------------------------------------------------
+void magnetization_statistic_t::calculate_magnetization_from_sums(const std::vector<double>& sums){
+
+   magnetization = sums;
+   normalise_and_accumulate_magnetization();
+
+   return;
+
+}
+
+//------------------------------------------------------------------------------------------------------
+// Function to normalise summed magnetisation and add it to the mean
+//------------------------------------------------------------------------------------------------------
+void magnetization_statistic_t::normalise_and_accumulate_magnetization(){
 
    // Reduce on all CPUS
    #ifdef MPICF
@@ -478,11 +533,7 @@ std::string magnetization_statistic_t::output_normalized_magnetization_dot_produ
    vout::fixed_width_output result(res,vout::fw_size);
    // check vector has correct size
    if(vec.size()!=3){
-      terminaltextcolor(RED);
-      std::cerr << "Programmer Error - dot product vector in magnetization statistics must have three elements." << std::endl;
-      terminaltextcolor(WHITE);
-      zlog << zTs() << "Programmer Error - dot product vector in magnetization statistics must have three elements." << std::endl;
-      err::vexit();
+      err::fatal("Programmer Error - dot product vector in magnetization statistics must have three elements.");
    }
 
    // loop over all magnetization values

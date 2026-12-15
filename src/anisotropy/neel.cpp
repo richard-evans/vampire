@@ -14,6 +14,7 @@
 
 // Vampire headers
 #include "anisotropy.hpp"
+#include "vectorise.hpp"
 
 // anisotropy module headers
 #include "internal.hpp"
@@ -52,7 +53,10 @@ namespace anisotropy{
       //                                              [  0   1   0  ]
       //                                              [  0   0   0  ]
       //
-      //       Energy (tensor) = S . T . S
+      //       Energy (tensor) = -ks/2 S . T . S
+      //
+      //       The stored tensor neel_tensor includes the factor ks/2 (initialize_neel.cpp),
+      //       so that E = -S . neel_tensor . S and H = -dE/dS = 2 neel_tensor . S
       //
       //                       = [ Sx Sy Sz ] [  2   0   0  ] [ Sx ]
       //                                      [  0   1   0  ] [ Sy ]
@@ -79,6 +83,7 @@ namespace anisotropy{
          if(!internal::enable_neel_anisotropy) return;
 
          // loop over all atoms
+         VECTORISE_ATOM_LOOP
          for(int atom = start_index; atom<end_index; atom++){
 
             const double sx = spin_array_x[atom]; // store spin direction in temporary variables

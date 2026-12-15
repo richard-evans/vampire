@@ -1,0 +1,32 @@
+#------------------------------------------
+# Macrocell fft dipole solver with periodic
+# boundaries along x and y: a film of 4 x 4
+# x 2 cells, each of 4 x 4 x 4 atoms, with
+# an off-centre skyrmion
+#------------------------------------------
+create:crystal-structure = sc
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+dimensions:unit-cell-size = 2.5 !A
+dimensions:system-size-x = 4.0 !nm
+dimensions:system-size-y = 4.0 !nm
+dimensions:system-size-z = 1.9 !nm
+material:file = Fe.mat
+cells:macro-cell-size = 1.0 !nm
+dipole:solver = fft
+dipole:output-dipole-field
+dipole:output-atomistic-dipole-field
+#------------------------------------------
+# fields are calculated and written once
+# at initialisation for the initial spins
+#------------------------------------------
+sim:program = time-series
+sim:integrator = llg-heun
+sim:temperature = 0.0
+sim:equilibration-time-steps = 0
+sim:total-time-steps = 0
+sim:time-step = 1.0e-16
+output:time-steps
+output:magnetisation
+output:magnetostatic-energy
+output:precision = 16

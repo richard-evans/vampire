@@ -14,9 +14,11 @@
 #include <sstream>
 
 #include "create.hpp"
+#include "sld.hpp"
 #include "errors.hpp"
 #include "info.hpp"
 #include "material.hpp"
+#include "quantum.hpp"
 #include "sim.hpp"
 #include "vmpi.hpp"
 #include "vio.hpp"
@@ -59,20 +61,17 @@ int main(int argc, char* argv[]){
       std::cout << std::endl;
       std::cout << "             Git commit: " << vinfo::githash() << std::endl;
       std::cout << std::endl;
-      std::cout << "  Licensed under the GNU Public License(v2). See licence file for details." << std::endl;
+      std::cout << "  Licensed under the GNU Public License(v2). See licence-gpl for details." << std::endl;
       std::cout << std::endl;
-      std::cout << "  Developers:   Richard F L Evans, Sarah Jenkins, Andrea Meo, " << std::endl;
-      std::cout << "                Daniel Meilak, Andrew Naden, Matthew Ellis," << std::endl;
-      std::cout << "                Oscar Arbelaez, Sam Morris, Rory Pond, Weijia Fan," << std::endl;
-      std::cout << "                Phanwadee Chureemart, Pawel Sobieszczyk, Joe Barker, " << std::endl;
-      std::cout << "                Thomas Ostler, Andreas Biternas, Roy W Chantrell," << std::endl;
-      std::cout << "                Wu Hong-Ye, Razvan Ababei, Sam Westmoreland," << std::endl;
-      std::cout << "                Milton Persson" << std::endl;
+      std::cout << "      Main Developers: Richard F L Evans, Sarah Jenkins, Andrea Meo, " << std::endl;
+      std::cout << "                       Matthew Ellis, Mara Strungaru, Sergiu Ruta" << std::endl;
+      std::cout << " " << std::endl;
+      std::cout << "                       See developers/authors.txt for details" << std::endl;
       std::cout << " " << std::endl;
       #ifdef COMP
-      std::cout << "                Compiled with:  " << COMP << std::endl;
+      std::cout << "                       Compiled with:  " << COMP << std::endl;
       #endif
-      std::cout << "                Compiler Flags: ";
+      std::cout << "                       Compiler Flags: ";
       #ifdef CUDA
       std::cout << "CUDA ";
       #endif
@@ -80,9 +79,6 @@ int main(int argc, char* argv[]){
       std::cout << "MPI ";
       #endif
       std::cout << std::endl;
-      std::cout << std::endl;
-      std::cout << "  Vampire includes a copy of the qhull library from C.B. Barber and The "<< std::endl;
-      std::cout << "  Geometry Center and may be obtained via http from www.qhull.org." << std::endl;
       std::cout << std::endl;
       std::cout << "================================================================================" << std::endl;
       time_t rawtime = time(NULL);
@@ -107,9 +103,16 @@ int main(int argc, char* argv[]){
 
    // Create system
    cs::create();
+   vout::log_memory_usage("system creation");
+
+   //test initialise SLD
+   sld::initialize();
 
    // Simulate system
    sim::run();
+
+   // Release persistent resources of the quantum noise module (FFTW plans)
+   quantum::cleanup();
 
    // Finalise MPI
    #ifdef MPICF

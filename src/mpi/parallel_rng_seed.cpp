@@ -1,11 +1,11 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2016. All rights reserved.
+//   (c) R F L Evans 2016. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 
@@ -26,7 +26,7 @@ namespace vmpi{
    //
    // Implementation uses language defined wraparound behaviour of unsigned int.
    //------------------------------------------------------------------------------
-   uint32_t parallel_rng_seed(int seed){
+   uint32_t parallel_rng_seed(uint32_t seed){
 
       // instatiate random number generator class
       MTRand_int32 grnd(seed);

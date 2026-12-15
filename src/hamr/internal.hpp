@@ -1,21 +1,23 @@
 #ifndef HAMR_INTERNAL_H_
 #define HAMR_INTERNAL_H_
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) Andrea Meo 2022. All rights reserved.
+//   (c) Andrea Meo 2022. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
+#include <cstdint>
+#include <iostream>
+
 
 // Vampire headers
 #include "hamr.hpp"
 
 // hamr headers
-#include "internal.hpp"
 
 namespace hamr{
 
@@ -42,25 +44,25 @@ namespace hamr{
       // Function to apply field only to atoms within box around centre of writer coil
       //-----------------------------------------------------------------------------
       void apply_field_spatial_box(const int start_index,
-					                  const int end_index,
-											const double Hloc_parity_field,
-											const double Hvecx,
-											const double Hvecy,
-											const double Hvecz,
-					                  std::vector<double>& x_total_external_field_array,
-					                  std::vector<double>& y_total_external_field_array,
-					                  std::vector<double>& z_total_external_field_array);
+                                 const int end_index,
+                                 const double Hloc_parity_field,
+                                 const double Hvecx,
+                                 const double Hvecy,
+                                 const double Hvecz,
+                                 std::vector<double>& x_total_external_field_array,
+                                 std::vector<double>& y_total_external_field_array,
+                                 std::vector<double>& z_total_external_field_array);
 
       //-----------------------------------------------------------------------------
       // Function to create singletone bit sequence
       //-----------------------------------------------------------------------------
-		void create_singletone_vector();
+      void create_singletone_vector();
 
       //-----------------------------------------------------------------------------
       // Function to check that user defined bit sequence is consistent with system
-		// size and "number-of-bits" parameter
+      // size and "number-of-bits" parameter
       //-----------------------------------------------------------------------------
-		void check_sequence_length();
+      void check_sequence_length();
 
       //-----------------------------------------------------------------------------
       // Shared variables used for hamr calculation
@@ -105,6 +107,28 @@ namespace hamr{
       extern std::vector<double> x_field_array; /// arrays to store atomic hamr field
       extern std::vector<double> y_field_array;
       extern std::vector<double> z_field_array;
+
+      //-----------------------------------------------------------------------------
+      // State for continuing from a checkpoint (checkpoint.cpp): head position and
+      // field strength read from the checkpoint, and the number of steps simulated
+      // before it was saved, which are skipped without simulating them
+      //-----------------------------------------------------------------------------
+      extern bool resume_state_loaded;
+      extern double resume_head_position_x;
+      extern double resume_H_applied;
+      extern uint64_t resume_steps;
+      void skip_simulated_step();
+
+      //-----------------------------------------------------------------------------
+      // Active window (active_window.cpp)
+      //-----------------------------------------------------------------------------
+      extern bool active_window;      /// integrate only the grains near the head
+      extern double active_window_dT; /// laser temperature rise (K) from which a grain is integrated
+      extern bool active_window_full_snapshots; /// write every spin snapshot in full with the window
+      extern bool active_window_options_set;    /// a window sub-option is set in the input file
+      void initialize_active_window();
+      void save_window_state(std::ostream& chkfile);
+      void load_window_state(std::istream& chkfile);
 
    } // end of internal namespace
 } // end of hamr namespace

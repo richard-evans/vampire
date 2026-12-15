@@ -1,0 +1,12 @@
+# Unit cell size:
+3.0 3.0 3.0
+# Unit cell vectors:
+1,0,0
+0,1,0
+0,0,1
+# Atoms num_atoms num_materials; id cx cy cz mat lc hc
+2
+0 0.0 0.0 0.0 0 0 0
+1 0.5 0.5 0.5 1 0 0
+# Interactions n exctype; id i j dx dy dz Jij
+0 isotropic

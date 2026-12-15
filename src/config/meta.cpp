@@ -11,6 +11,7 @@
 //
 
 // C++ standard library headers
+#include "constants.hpp"
 #include <iomanip>
 #include <fstream>
 #include <sstream>
@@ -64,7 +65,7 @@ namespace config{
          scmf << "#--------------------------------------------" << std::endl;
          scmf << "Number of materials: " << mp::num_materials << std::endl;
          for(int mat=0;mat<mp::num_materials;mat++){
-            scmf << mat << "\t" << mp::material[mat].mu_s_SI/9.274e-24 << "\t" << mp::material[mat].element << "\t" <<
+            scmf << mat << "\t" << mp::material[mat].mu_s_SI/constants::muB << "\t" << mp::material[mat].element << "\t" <<
             mp::material[mat].name << std::endl;
          }
          scmf << "#--------------------------------------------" << std::endl;
@@ -80,6 +81,10 @@ namespace config{
             // flush data to disk
             scmf << std::flush;
          }
+
+         // flag presence of grain ID data (appended to data files for backwards compatibility)
+         scmf << "#--------------------------------------------" << std::endl;
+         scmf << "Grain data: true" << std::endl;
 
          // number of cell files + file list
 
@@ -99,7 +104,8 @@ namespace config{
                       const double applied_field_mag,
                       const double magnetization_x, // magnetization components (normalized)
                       const double magnetization_y,
-                      const double magnetization_z){
+                      const double magnetization_z,
+                      const bool window_data){
 
          // determine file name
          std::stringstream filename;
@@ -137,6 +143,8 @@ namespace config{
             // flush data to disk
             ofile << std::flush;
          }
+         // window snapshot (after the file list, which readers find by line position)
+         if(window_data) ofile << "Spin data: window" << "\n";
 
          ofile << "#------------------------------------------------------"<< "\n";
 
@@ -192,6 +200,10 @@ namespace config{
             // flush data to disk
             scmf << std::flush;
          }
+
+         // flag presence of grain ID data (appended to data files for backwards compatibility)
+         scmf << "#--------------------------------------------" << std::endl;
+         scmf << "Grain data: true" << std::endl;
 
          // number of cell files + file list
 

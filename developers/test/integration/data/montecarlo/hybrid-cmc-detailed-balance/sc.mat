@@ -1,0 +1,14 @@
+#===================================================
+# Material file for the hybrid-cmc detailed balance test
+#
+# Simple cubic Heisenberg ferromagnet, T_C about 1210 K.
+# No anisotropy, so the constraint direction (z) does not
+# change the equilibrium magnetisation length.
+#===================================================
+material:num-materials = 1
+material[1]:material-name = Generic
+material[1]:damping-constant = 1.0
+material[1]:exchange-matrix[1] = 11.6e-21
+material[1]:atomic-spin-moment = 1.72 !muB
+material[1]:initial-spin-direction = 0,0,1
+material[1]:constrained = true

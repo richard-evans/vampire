@@ -35,7 +35,7 @@ namespace spin_transport{
       //------------------------------------------------------------------------
       // If spin-transport parameter is requested, then enable module
       //------------------------------------------------------------------------
-      st::internal::enabled = true;
+      spin_transport::internal::enabled = true;
 
       //----------------------------------
       // Now test for all valid options
@@ -87,42 +87,42 @@ namespace spin_transport{
          test = "+x";
          if( value == test ){
           // set current along +x direction
-          st::internal::current_direction = st::internal::px;
+          spin_transport::internal::current_direction = spin_transport::internal::px;
           return true;
          }
          //-------------------------------------
          test = "-x";
          if( value == test ){
           // set current along -x direction
-          st::internal::current_direction = st::internal::mx;
+          spin_transport::internal::current_direction = spin_transport::internal::mx;
           return true;
          }
          //-------------------------------------
          test = "+y";
          if( value == test ){
           // set current along +y direction
-          st::internal::current_direction = st::internal::py;
+          spin_transport::internal::current_direction = spin_transport::internal::py;
           return true;
          }
          //-------------------------------------
          test = "-y";
          if( value == test ){
           // set current along -y direction
-          st::internal::current_direction = st::internal::my;
+          spin_transport::internal::current_direction = spin_transport::internal::my;
           return true;
          }
          //-------------------------------------
          test = "+z";
          if( value == test ){
           // set current along +z direction
-          st::internal::current_direction = st::internal::pz;
+          spin_transport::internal::current_direction = spin_transport::internal::pz;
           return true;
          }
          //-------------------------------------
          test = "-z";
          if( value == test ){
           // set current along -z direction
-          st::internal::current_direction = st::internal::mz;
+          spin_transport::internal::current_direction = spin_transport::internal::mz;
           return true;
          }
          //--------------------------------------------
@@ -160,7 +160,7 @@ namespace spin_transport{
           // Set resistivity for environment (cells with no atoms)
           double rho = vin::str_to_double(value);
           vin::check_for_valid_value(rho, word, line, prefix, unit, "resistivity", 1.0e-10, 1.0e12,"input","1E-10 - 1E12 Ohm metres");
-          internal::environment_resistivity = rho;
+          internal::environment_resistivity = rho * 1.0e10; // save resistivity and convert to Ohm Angstroms
           return true;
       }
       //------------------------------------------------------------------------
@@ -169,9 +169,17 @@ namespace spin_transport{
           // Set resistivity for environment (cells with no atoms)
           uint64_t ur = vin::str_to_uint64(value);
           vin::check_for_valid_int(ur, word, line, prefix, 1,10000000,"input","1 - 1E7 time steps");
-          st::internal::update_rate = ur;
+          spin_transport::internal::update_rate = ur;
           // set time counter to ensure initial calculation at start
-          st::internal::time_counter = ur;
+          spin_transport::internal::time_counter = ur;
+          return true;
+      }
+      //------------------------------------------------------------------------
+      test = "sublattice-resolved";
+      if( word == test ){
+         bool tf = vin::check_for_valid_bool(value, word, line, prefix, "input");
+          // set control flag for sublattice resolved (material specific) calculations
+          spin_transport::internal::sublattice = tf;
           return true;
       }
       // channel length
@@ -204,7 +212,7 @@ namespace spin_transport{
          // Set resistivity for atom type
          double rho = vin::str_to_double(value);
          vin::check_for_valid_value(rho, word, line, prefix, unit, "resistivity", 1.0e-20, 1.0e20,"input","1E-20 - 1E20 Ohm metres");
-         st::internal::mp[super_index].resistivity.set(rho);
+         spin_transport::internal::mp[super_index].resistivity.set(rho * 1.0e10); // save resistivity and convert to Ohm Angstroms
          return true;
       }
       //---------------------------------------------------------------------------
@@ -216,7 +224,7 @@ namespace spin_transport{
          // Set resistivity for atom type
          double rho = vin::str_to_double(value);
          vin::check_for_valid_value(rho, word, line, prefix, unit, "resistivity", 0.0, 1.0e20,"input","0.0 - 1E20 Ohm metres");
-         st::internal::mp[super_index].spin_resistivity.set(rho);
+         spin_transport::internal::mp[super_index].spin_resistivity.set(rho * 1.0e10); // save resistivity and convert to Ohm Angstroms
          return true;
       }
       //---------------------------------------------------------------------------
@@ -225,27 +233,41 @@ namespace spin_transport{
          // Set resistivity for atom type
          double rho = vin::str_to_double(value);
          vin::check_for_valid_bool(rho, word, line, prefix, unit, "resistivity", 1.0e-10, 1.0e12,"input","1E-10 - 1E12 Ohm metres");
-         st::internal::mp[super_index].tunnel_barrier = true;
+         spin_transport::internal::mp[super_index].tunnel_barrier = true;
          return true;
       }*/
       //------------------------------------------------------------
-      test  = "spin-transport-relaxation-torque";
-      // aj parameter for material in slonczewski torque calculation
-      if( word==test ){
-         double aj=atof(value.c_str());
+      test  = "spin-transport-relaxation-torque-efficiency";
+      std::string test2  = "spin-transport-spin-torque-efficiency";
+      std::string test3 = "spin-transport-eta";
+      // eta parameter for material in slonczewski torque calculation
+      if( word == test || word == test2 || word == test3 ){
+         double eta = atof(value.c_str());
          // Test for valid range
-         vin::check_for_valid_value(aj, word, line, prefix, unit, "field", -1.0e-2, 1.0e2,"input","-100 - 100T");
-         st::internal::mp[super_index].stt_rj.set(aj);
+         vin::check_for_valid_value(eta, word, line, prefix, unit, "", -1.0, 1.0,"input","-1.0 - 1.0");
+         spin_transport::internal::mp[super_index].stt_rj.set(eta);
          return true;
       }
       //------------------------------------------------------------
-      test = "spin-transport-precession-torque";
-      // bj parameter for material in slonczewski torque calculation
-      if( word==test ){
-         double bj=atof(value.c_str());
+      test  = "spin-transport-precession-torque-efficiency";
+      test2 = "spin-transport-spin-torque-beta";
+      test3 = "spin-transport-beta";
+      // beta parameter for material in slonczewski torque calculation
+      if( word == test || word == test2 || word == test3 ){
+         double beta = atof(value.c_str());
          // Test for valid range
-         vin::check_for_valid_value(bj, word, line, prefix, unit, "field", -1.0e-2, 1.0e2,"input","-100 - 100T");
-         st::internal::mp[super_index].stt_pj.set(bj);
+         vin::check_for_valid_value(beta, word, line, prefix, unit, "", -1.0, 1.0,"input","-1.0 - 1.0");
+         spin_transport::internal::mp[super_index].stt_pj.set(beta);
+         return true;
+      }
+      //------------------------------------------------------------
+      test = "spin-transport-sublattice";
+      // arbitrary number indicating group (sublattice) of atoms for which spin transport is calculated
+      if( word == test ){
+         int stsl = atoi(value.c_str());
+         // Test for valid range
+         vin::check_for_valid_int(stsl, word, line, prefix,1,100,"input","1 - 100");
+         spin_transport::internal::mp[super_index].stsl = stsl;
          return true;
       }
       //--------------------------------------------------------------------

@@ -4,8 +4,8 @@
 
 # List module object filenames
 create_objects=\
-create.o \
-cs_set_atom_vars2.o \
+agglomorate.o \
+atom_keys.o \
 alloy.o \
 bubble.o \
 bulk.o \
@@ -13,6 +13,8 @@ centre_particle.o \
 cone.o \
 compare_radius.o \
 composition.o \
+create.o \
+cs_set_atom_vars2.o \
 cube.o \
 cylinder.o \
 data.o \
@@ -32,15 +34,12 @@ particle.o \
 roughness.o \
 sort_atoms_by_grain.o \
 sphere.o \
+sphere_size.o \
 square_array.o \
 system_type.o \
+unit_cell_categories.o \
 teardrop.o \
-truncated_octahedron.o \
-voronoi.o \
-voronoi_grain_rounding.o \
-voronoi_substructure.o \
-voronoi_vertex_points.o \
-write_grain_vertices.o
+truncated_octahedron.o
 
 # Append module objects to global tree
 OBJECTS+=$(addprefix obj/create/,$(create_objects))

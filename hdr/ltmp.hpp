@@ -1,11 +1,11 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This header file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2014. All rights reserved.
+//   (c) R F L Evans 2014. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
 //   Functions to calculate dynamic lateral and vertical temperature
 //   profiles with the two temperature model. Laser has gaussian absorption
@@ -45,8 +45,8 @@
 
 // Program headers
 
-#ifndef LOCALTEMPERATURE_H_
-#define LOCALTEMPERATURE_H_
+#ifndef LTMP_H_
+#define LTMP_H_
 
 //--------------------------------------------------------------------------------
 // Namespace for variables and functions to calculate localised temperature pulse
@@ -115,11 +115,11 @@ namespace ltmp{
                   const double Tmax);
 
    //-----------------------------------------------------------------------------
-   // Function to copy localised thermal fields to external field array
+   // Function to set the thermal field array to the localised thermal fields
    //-----------------------------------------------------------------------------
-   void get_localised_thermal_fields(std::vector<double>& x_total_external_field_array,
-                               std::vector<double>& y_total_external_field_array,
-                               std::vector<double>& z_total_external_field_array,
+   void get_localised_thermal_fields(std::vector<double>& x_thermal_field_array,
+                               std::vector<double>& y_thermal_field_array,
+                               std::vector<double>& z_thermal_field_array,
                                const int start_index,
                                const int end_index);
 
@@ -135,4 +135,4 @@ namespace ltmp{
 
 } // end of ltmp namespace
 
-#endif // LOCALTEMPERATURE_H_
+#endif // LTMP_H_

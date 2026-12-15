@@ -1,13 +1,13 @@
 #ifndef CREATE_INTERNAL_H_
 #define CREATE_INTERNAL_H_
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This header file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2016. All rights reserved.
+//   (c) R F L Evans 2016. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 //---------------------------------------------------------------------
 // Defines shared internal data structures and functions for the
@@ -62,7 +62,7 @@ namespace create{
          slave_alloy_d_t slave_alloy_distribution;
          // constructor
          slave_material_t ():
-         	fraction(0.0),
+            fraction(0.0),
             variance(0.1),
             slave_alloy_distribution(native)
             {};
@@ -87,15 +87,16 @@ namespace create{
          bool sub_fill; // flag to determine if material fills voided space in substructure
          double voronoi_grain_substructure_nucleation_height; // value determines start point of nucleated grains
          int unit_cell_category; // association of material to unit cell id
+         bool unit_cell_category_set = false; // unit cell category given explicitly (material:unit-cell-category)
          double min; // minimum material height
          double max; // maximum material height
 
          bool geometry = false; // define geometry for material
-   		std::vector<points_t> geometry_points; // array of geometry coordinates
+         std::vector<points_t> geometry_points; // array of geometry coordinates
 
          // constructor
          mp_t ():
-         	alloy_master(false),
+            alloy_master(false),
             host_alloy_smoothness(2.0),
             host_alloy_scale (50.0),
             save_host_alloy_profile(false),
@@ -119,38 +120,37 @@ namespace create{
       extern MTRand grnd; // general random number generator for create functions
 
       extern int alloy_seed;  // random seed to control alloying of atoms
-      extern int grain_seed;  // random seed to control grain structure generation
+      // create:grain-random-seed - seeds per-atom material selection during
+      // granular ALLOYING (see alloy.cpp). Despite the name, this does NOT
+      // seed the grain tessellation itself; that is grains::internal::grain_structure_seed
+      // (create:grain-structure-random-seed), owned by the grains module.
+      extern int grain_seed;
       extern int dilute_seed; // random seed to control dilution of atoms
       extern int mixing_seed; // random seed to control intermixing of atoms
       extern int spin_init_seed; // random seed to control ranomised spin directions
+      // draw the random choices of alloying, intermixing and dilution from the key of each atom
+      // instead of a random number sequence per process (create:decomposition-independent-random)
+      extern bool decomposition_independent_random;
 
       extern double faceted_particle_100_radius; // 100 facet radius
       extern double faceted_particle_110_radius; // 110 facet radius
       extern double faceted_particle_111_radius; // 111 facet radius
       extern double cone_angle; // angle of cone to truncate cylinder
 
-      extern double voronoi_grain_size;
-      extern double voronoi_grain_spacing;
-
       extern double bubble_radius;
       extern double bubble_nucleation_height;
 
-      extern bool generate_voronoi_substructure;
-      extern double voronoi_grain_substructure_crystallization_radius;
-      extern double voronoi_grain_substructure_overlap_factor;
-
-      extern bool grain_poission;
-
-      extern bool select_material_by_geometry;	// Toggle override of input material type by geometry
+      extern bool select_material_by_geometry;  // Toggle override of input material type by geometry
       extern bool select_material_by_z_height;
-      extern bool output_gv_file; // toggle output of grain positions to file
+      extern bool auto_unit_cell_categories; // create:unit-cell-categories = auto: material n takes unit cell material n
+
+      // function to apply create:unit-cell-categories and log the unit cell materials generated
+      void set_unit_cell_categories(const uc::unit_cell_t& unit_cell);
 
       //-----------------------------------------------------------------------------
       // Internal functions for create module
       //-----------------------------------------------------------------------------
       void set_atom_vars(std::vector<cs::catom_t> &, neighbours::list_t& bilinear, neighbours::list_t& biquadratic);
-
-      bool point_in_polygon2(const create::internal::points_t test, std::vector<create::internal::points_t>& points);
 
       extern void alloy(std::vector<cs::catom_t> & catom_array);
       extern void layers(std::vector<cs::catom_t> & catom_array);
@@ -165,26 +165,17 @@ namespace create{
       extern void faceted(std::vector<double>& particle_origin, std::vector<cs::catom_t> & catom_array, const int grain);
       extern void geometry(std::vector<cs::catom_t>& catom_array);
       extern void sphere(std::vector<double>& particle_origin, std::vector<cs::catom_t> & catom_array, const int grain);
+      extern void sphere_size(std::vector<double>& particle_origin, std::vector<cs::catom_t> & catom_array, const int grain, const double agg_particle_scale);
       extern void teardrop(std::vector<double>& particle_origin, std::vector<cs::catom_t> & catom_array, const int grain);
       extern void truncated_octahedron(std::vector<double>& particle_origin, std::vector<cs::catom_t> & catom_array, const int grain);
 
+      extern void agglomorate(std::vector<cs::catom_t> & catom_array);
       extern void particle(std::vector<cs::catom_t> &);
       extern void particle_array(std::vector<cs::catom_t> &);
       extern void hex_particle_array(std::vector<cs::catom_t> &);
       extern void centre_particle_on_atom(std::vector<double>& particle_origin, std::vector<cs::catom_t>& catom_array);
       extern void sort_atoms_by_grain(std::vector<cs::catom_t> & catom_array);
-      extern void clear_atoms(std::vector<cs::catom_t> &);
-
-      extern void voronoi_substructure(std::vector<cs::catom_t> & catom_array);
-
-      void voronoi_grain_rounding(std::vector <std::vector <double> > & grain_coord_array,
-                                  std::vector <std::vector <std::vector <double> > > &  grain_vertices_array);
-
-      void populate_vertex_points(std::vector <std::vector <double> > & grain_coord_array,
-                                  std::vector <std::vector <std::vector <double> > > &  grain_vertices_array,
-                                  bool include_boundary_grains);
-
-      extern void write_grain_vertices(int id, double dx, double dy, std::ofstream& ofile, std::vector< std::vector <double> >& vertices);
+      extern void clear_atoms(std::vector<cs::catom_t> &, const bool remove_non_magnetic);
 
       extern bool compare_radius(core_radius_t first,core_radius_t second);
       extern void calculate_atomic_composition(std::vector<cs::catom_t> & catom_array);
@@ -195,6 +186,13 @@ namespace create{
       extern void mark_non_interacting_halo(std::vector<cs::catom_t>& catom_array);
       extern void sort_atoms_by_mpi_type(std::vector<cs::catom_t> & catom_array, neighbours::list_t& bilinear, neighbours::list_t& biquadratic);
       extern void init_mpi_comms(std::vector<cs::catom_t> & catom_array);
+
+      // Keys and random numbers independent of the decomposition (atom_keys.cpp)
+      uint64_t atom_key(const cs::catom_t& atom);
+      bool key_limits_ok(const std::vector<cs::catom_t>& catom_array);
+      double keyed_uniform(const uint64_t seed, const uint64_t key, const uint64_t draw);
+      void check_keyed_random(const std::vector<cs::catom_t>& catom_array);
+      double draw_uniform(const int seed, const cs::catom_t& atom, const uint64_t draw);
 
    } // end of internal namespace
 } // end of create namespace

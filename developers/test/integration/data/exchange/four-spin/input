@@ -1,0 +1,28 @@
+#------------------------------------------
+# Four-spin exchange energy, uniform state:
+# periodic simple cubic (343 atoms), quartets
+# of a centre and three nearest neighbours
+# at 90 degrees (d1 = a, d2 = a sqrt 2):
+# 8 quartets per atom, each with
+# E_q = -(D/3) x 3 = -D, so E = -8 N D
+#------------------------------------------
+create:crystal-structure = sc
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+create:periodic-boundaries-z
+dimensions:unit-cell-size = 2.87 !A
+dimensions:system-size-x = 2.009 !nm
+dimensions:system-size-y = 2.009 !nm
+dimensions:system-size-z = 2.009 !nm
+exchange:interaction-range = 1.5
+exchange:four-spin-cutoff-1 = 2.87 !A
+exchange:four-spin-cutoff-2 = 4.058793 !A
+material:file = materials.mat
+sim:temperature = 0.0
+sim:time-steps-increment = 1
+sim:total-time-steps = 0
+sim:time-step = 1.0E-16
+sim:program = benchmark
+sim:integrator = llg-heun
+output:precision = 16
+output:exchange-energy

@@ -14,12 +14,12 @@
 #define SPINTRANSPORT_H_
 
 // C++ standard library headers
+#include <cstdint>
 #include <string>
 #include <vector>
 
 // Vampire headers
 #include "create.hpp"
-#include "spintransport.hpp"
 
 //--------------------------------------------------------------------------------
 // Namespace for variables and functions for spintransport module
@@ -39,7 +39,7 @@ namespace spin_transport{
                    const double system_size_y, // maximum dimensions of system along y-direction (angstroms)
                    const double system_size_z, // maximum dimensions of system along z-direction (angstroms)
                    const int num_materials,    // number of materials
-                   const uint64_t num_atoms,   // number of atoms
+                   const std::uint64_t num_atoms,   // number of atoms
                    const std::vector<int>& atoms_type_array, // material types of atoms
                    const std::vector<double>& atoms_x_coord_array, // x-coordinates of atoms
                    const std::vector<double>& atoms_y_coord_array, // y-coordinates of atoms
@@ -47,15 +47,15 @@ namespace spin_transport{
                    const std::vector<double>& atoms_m_spin_array,  // moments of atoms (muB)
                    const std::vector<double>& material_damping_array, // array of material level damping constants
                    const std::vector<bool>& is_magnetic_material, // array of size num_mat to state whether material is magnetic (true) or not (false)
-                   const std::vector<cs::nm_atom_t> non_magnetic_atoms_array // list of non-magnetic atoms
+                   const std::vector<cs::nm_atom_t>& non_magnetic_atoms_array // list of non-magnetic atoms
    );
 
    //-----------------------------------------------------------------------------
    // Function to update resistance, current and spin transfer torque fields
    //-----------------------------------------------------------------------------
-   void update(const unsigned int num_local_atoms,            // number of local atoms
-               const std::vector<double>& atoms_x_spin_array, // x-spin vector of atoms
-               const std::vector<double>& atoms_y_spin_array, // y-spin vector of atoms
+   void update(const unsigned int num_local_atoms,             // number of local atoms
+               const std::vector<double>& atoms_x_spin_array,  // x-spin vector of atoms
+               const std::vector<double>& atoms_y_spin_array,  // y-spin vector of atoms
                const std::vector<double>& atoms_z_spin_array, // z-spin-vector of atoms
                const std::vector<double>& atoms_m_spin_array);
 
@@ -63,7 +63,8 @@ namespace spin_transport{
                         const unsigned int end_index,              // last atom
                         std::vector<double>& atoms_x_field_array,  // x-field of atoms
                         std::vector<double>& atoms_y_field_array,  // y-field of atoms
-                        std::vector<double>& atoms_z_field_array); // z-field of atoms
+                        std::vector<double>& atoms_z_field_array,  // z-field of atoms
+                        const std::vector<int>& atoms_type_array); // material ID of atom);
 
    //---------------------------------------------------------------------------
    // Function to process input file parameters for spintransport module
@@ -79,6 +80,11 @@ namespace spin_transport{
    // Function to get applied voltage
    //---------------------------------------------------------------------------
    double get_voltage();
+
+   //---------------------------------------------------------------------------
+   // Function to determine whether the spin transport calculation is enabled
+   //---------------------------------------------------------------------------
+   bool is_enabled();
 
 } // end of spin_transport namespace
 

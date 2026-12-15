@@ -40,6 +40,20 @@ E^{\mathrm{BQ}} = \sum_{i<j} \Jij^{\mathrm{BQ}} \left( \sms_i \cdot \sms_j \righ
 \end{equation*}
 
 \noindent where $\Jij^{\mathrm{BQ}}$ is the biquadratic exchange energy.
+
+{\zicf material:four-spin-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:four-spin-constant}
+Defines the four-spin exchange constant $D$ between atoms of type index and neighbour-index. Four-spin exchange acts on
+quartets $q$ of four atoms: a centre atom and three neighbours at distance $d_1$ from it that are at distance $d_2$ from
+each other (set with \textit{exchange:four-spin-cutoff-1} and \textit{-2} in the input file, which are required). The
+Hamiltonian is
+\begin{equation*}
+E^{\mathrm{4s}} = -\sum_{q} \frac{D_q}{3} \left[ (\sms_i \cdot \sms_j)(\sms_k \cdot \sms_l) + (\sms_i \cdot \sms_k)(\sms_j \cdot \sms_l)
++ (\sms_i \cdot \sms_l)(\sms_j \cdot \sms_k) \right]
+\end{equation*}
+\noindent with each quartet $\{i,j,k,l\}$ counted once, so that a fully aligned quartet has energy $-D_q$. $D_q$ is the
+mean of the (symmetrised) constants of the three centre-neighbour pairs of the quartet, or of all six pairs when
+$d_1 = d_2$ and every atom of the quartet is a centre; for one material it is simply $D$. Quartets with $D_q = 0$ are
+left out. The four-spin energy is included in the exchange energy output. Four-spin exchange is not supported on the GPU.
 %{\zicf material:total-exchange-matrix[j] = float [default 12x5.6 J/link]}
 
 {\zicf material:atomic-spin-moment = float [0.01+ \muB, default 1.72 \muB]}\phantomsection\addcontentsline{toc}{subsection}{material:atomic-spin-moment} Defines the local effective spin moment for each atomic site. Atomic moments can be found from ab-initio calculations or derived from low temperature measurements of the saturation magnetisation. The atomic spin moments are related to the macroscopic magnetisation by the expression:
@@ -53,18 +67,79 @@ E^{\mathrm{BQ}} = \sum_{i<j} \Jij^{\mathrm{BQ}} \left( \sms_i \cdot \sms_j \righ
 %--------------------------------
 % Magnetic anisotropy parameters
 %--------------------------------
+\noindent For details on how anisotropy has been implemented into VAMPIRE in the real spherical harmonic (tesseral harmonic) form, consult 10.1103/PhysRevB.107.064413.
+\noindent In general the tesseral harmonic can be added via the following
+
+{\zicf material:()-()-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant for an atomic site. The anisotropy energy is given by the expression
+\begin{equation*}
+  E_{l,m} = -k_{l,m}T_{l,m}(\theta, \phi),
+\end{equation*}
+replace $l$ and $m$ with appropriate values for the desired tesseral harmonic.
+E.g., for the $ l = 2 $, $ m = -2 $ harmonic, use "material[n]:2--2-anisotropy-constant = ".
+
+\noindent The standard orthonormal tesseral harmonics, as opposed to those which have the leading term set to negative one, may be selected via
+
+{\zicf material:()-()-orthonormal-tesseral-harmonic-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant for an atomic site with normalised tesseral harmonics.
+
 {\zicf material:uniaxial-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:uniaxial-anisotropy-constant} Defines the local second order single-ion magnetocrystalline anisotropy constant at each atomic site. The anisotropy energy is given by the expression
 
 \begin{equation*}
-E_i = -\kuu (\sms_i \cdot \ei)^2
+E_{2,0} = -k_{2,0} (\sms_i \cdot \hat{\mathbf{c}}_z )^2
 \end{equation*}
 
-\noindent where $\sms_i$ is the local spin direction and \ei is the easy axis unit vector. Positive values of \kuu give a preferred easy axis orientation, and negative values give a preferred easy plane orientation of the spin perpendicular to the easy axis direction.
+\noindent where $\sms_i$ is the local spin direction and $\hat{\mathbf{c}}_z$ is the easy/hard axis unit vector. Positive values of $k_{2,0}$ give a preferred easy axis orientation, and negative values give a preferred easy plane orientation of the spin perpendicular to the easy axis direction.
 
 {\zicf material:second-order-uniaxial-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:second-order-uniaxial-anisotropy-constant} Has the same meaning and is the preferred form for material:uniaxial-anisotropy-constant.
 
-{\zicf material:fourth-order-uniaxial-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-uniaxial-anisotropy-constant} Implements fourth order uniaxial anisotropy as implemented with spherical
-harmonics.
+{\zicf material:2-0-order-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:2-0-anisotropy-constant} Has the same meaning, but in a form understood in relation to the tesseral harmonic formulation of anisotropy; 2 refers to order in $\theta$, and 0 to order in $\phi$.
+
+{\zicf material:second-order-theta-second-order-phi-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:second-order-theta-second-order-phi-anisotropy-constant} Defines the local second order theta second order phi single-ion magnetocrystalline anisotropy constant at each atomic site.
+
+\begin{equation*}
+E_{2,2} = - k_{2,2} ( ( \sms_i \cdot \hat{\mathbf{c}}_x )^2 - ( \sms_i \cdot \hat{\mathbf{c}}_y )^2 )
+\end{equation*}
+
+\noindent where $\hat{\mathbf{c}}_x$ and $\hat{\mathbf{c}}_y$ are the anisotropic $x$ and $y$ axes respectively.
+
+{\zicf material:2-2-order-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:2-2-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:second-order-rotational-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:second-order-rotational-anisotropy-constant} Has the same meaning.
+
+{\zicf material:fourth-order-uniaxial-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-uniaxial-anisotropy-constant} Implements fourth order uniaxial anisotropy as implemented with spherical harmonics.
+
+\begin{equation*}
+  E_{4,0} = - k_{4,0} [ ( \sms_i \cdot \hat{\mathbf{c}}_z )^4 - \frac{6}{7} ( \sms_i \cdot \hat{\mathbf{c}}_z )^2 ]
+\end{equation*}
+
+{\zicf material:4-0-order-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:4-0-order-anisotropy-constant} Has the same meaning, but in a form understood in relation to the tesseral harmonic formulation of anisotorpy; 4 refers to order in $\theta$, and 0 to order in $\phi$.
+
+{\zicf material:fourth-order-theta-second-order-phi-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-theta-second-order-phi-anisotropy-constant} Sets fourth order $\theta$ second order $\phi$ rotational anisotropy constant.
+
+{\zicf material:4-2-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:4-2-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:fourth-order-theta-fourth-order-phi-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-theta-fourth-order-phi-anisotropy-constant} Sets fourth order $\theta$ fourth order $\phi$ fully rotational anisotropy constant for the tesseral harmonic formalism.
+
+{\zicf material:4-4-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:4-4-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:fourth-order-rotational-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-rotational-anisotropy-constant} Has the same meaning.
+
+{\zicf material:sixth-order-uniaxial-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-uniaxial-anisotropy-constant} Sets the sixth order uniaxial anisotropy constant for materials with single ion anisotropy.
+
+{\zicf material:6-0-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:6-0-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:sixth-order-theta-second-order-phi-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-theta-second-order-phi-anisotropy-constant} Sets the sixth order $\theta$ second order $\phi$ rotational anisotropy constant for single ion anisotropy in the tesseral harmonic formalism.
+
+{\zicf material:6-2-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:6-2-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:sixth-order-theta-fourth-order-phi-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-theta-fourth-order-phi-anisotropy-constant} Sets the sixth order $\theta$ fourth order $\phi$ rotational anisotorpy constant for single ion anisotropy in the teseral harmonic formalism.
+
+{\zicf material:6-4-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:6-4-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:sixth-order-theta-sixth-order-phi-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-theta-sixth-order-phi-anisotropy-constant} Sets the sixth order $theta$ sixth order $phi$ fully rotational anisotropy constant for single ion anisotropy in the tesseral harmonic formalism.
+
+{\zicf material:6-6-order-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:6-6-order-anisotropy-constant} Has the same meaning.
+
+{\zicf material:sixth-order-rotational-anisotropy-constant = float 0.0\newline J/atom}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-rotational-anisotropy-constant} Has the same meaning.
 
 {\zicf material:cubic-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:cubic-anisotropy-constant}
 Defines the local cubic magnetocrystalline anisotropy constant at each atomic site. The anisotropy energy is given by the expression
@@ -106,13 +181,22 @@ anisotropy vector. Both random anisotropies are compatible with higher order uni
 {\zicf material:surface-anisotropy-constant = float default 0.0 (J/atom)}\phantomsection\addcontentsline{toc}{subsection}{material:surface-anisotropy-constant} Describes the surface anisotropy constant in the N\'eel pair anisotropy model. The anisotropy is given by a summation over nearest neighbour atoms given by
 
 \begin{equation*}
-E_i = +\frac{1}{2} \sum_j^{\mathrm{nn}} \ksurf (\sms \cdot \rij )^2
+E_i = -\frac{1}{2} \sum_j^{\mathrm{nn}} \ksurf (\sms \cdot \rij )^2
 \end{equation*}
 
 \noindent where \ksurf is the surface anisotropy constant between atoms $i$ and $j$ and \rij is a unit vector between sites $i$ and $j$.
 
 {\zicf neel-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-anisotropy-constant}
 Has the same meaning and is the preferred form for material:surface-anisotropy-constant.
+
+{\zicf neel-fourth-order-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-fourth-order-anisotropy-constant}
+Defines the quartic pair constant $q_{ij}$ of the fourth order N\'eel pair anisotropy model for collinear spins [P Nieves et al, Phys. Rev. B 103, 094437 (2021)]. Setting this constant for any pair of materials replaces the N\'eel pair anisotropy for all pairs with
+
+\begin{equation*}
+E_i = -\frac{1}{2} \sum_j^{\mathrm{nn}} \left\{ \ell_{ij} \left[ (\sms \cdot \rij )^2 - \frac{1}{3} \right] + q_{ij} \left[ (\sms \cdot \rij )^4 - \frac{6}{7} (\sms \cdot \rij )^2 + \frac{3}{35} \right] \right\}
+\end{equation*}
+
+\noindent where $\ell_{ij}$ is given by \textit{material:neel-anisotropy-constant}.
 
 {\zicf lattice-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:lattice-anisotropy-constant}
 Defines anisotropy arising from temperature dependent lattice expansion such as in RETM alloys. The temperature dependence of the lattice anisotropy is defined with a user defined function specified in the parameter\textit{lattice-anisotropy-file}.
@@ -137,17 +221,107 @@ values in the range $0.1-10 \times 10^{-21}$ J / volt.
 
 {\zicf material:relative-gamma float [default 1]}\phantomsection\addcontentsline{toc}{subsection}{material:relative-gamma} Defines the gyromagnetic ratio of the material relative to that of the electron $\gamma_{\mathrm{e}} = 1.76$ T$^{-1}$s$^{-1}$. Valid values are in the range 0.01 - 100.0. For most materials $\gamma_{\mathrm{r}} = 1$.
 
-{\zicf material:initial-spin-direction float vector /bool [default (001) / false]}\phantomsection\addcontentsline{toc}{subsection}{material:initial-spin-direction} Determines the initial direction of the spins in the material. Value can wither be a unit vector defining a direction in space, or a boolean which initialises each spin to a different random direction (equivalent to infinite temperature). As with other unit vectors, a  normalised value or crystallographic notation (e.g. [110]) may be used.
+{\zicf material:initial-spin-direction = texture-name, parameters... [default (001)]}\phantomsection\addcontentsline{toc}{subsection}{material:initial-spin-direction} Determines the initial spin configuration of the material at the start of the simulation. The simplest option is a unit vector defining a uniform direction in space, given either as a normalised value or in crystallographic notation (e.g. [110]). Alternatively, one of several predefined spin textures can be selected by giving its name followed by a comma-separated list of numerical parameters. The following textures are supported:
+
+Each texture is evaluated independently for every atom of the material, based on the fractional position $(f_x, f_y, f_z)$ of that atom within the overall system bounding box, where each coordinate runs from 0 to 1 across the full size of the system in that direction (regardless of the atom's material). All positional parameters below (centres, widths, radii, wavelengths) are therefore also given as fractions in the range 0-1, making the texture definition independent of the absolute size of the system. Textures are purely geometric: they set the initial direction of each spin before the simulation starts, and have no further effect once the simulation begins. Different materials in the same system may be given different textures (or none, in which case a material defaults to a uniform spin direction along $+z$).
+
+\begin{itemize}
+
+\item \verb|random| \\
+Initialises each spin in the material to an independent random direction, equivalent to an infinite temperature configuration. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = random|
+\end{quote}
+
+\item \verb|domain-wall-x|, \verb|domain-wall-y|, \verb|domain-wall-z|, \emph{centre}, \emph{width} \\
+Initialises a domain wall with a $\tanh$ profile, varying along the chosen axis. \emph{centre} and \emph{width} are given as a fraction of the system size along that axis. By default the wall is a 180$^\circ$ wall from $+$axis to $-$axis, rotating through $+z$ for \verb|domain-wall-x|, $+x$ for \verb|domain-wall-y| and $+y$ for \verb|domain-wall-z|. The magnetisation at each end of the wall and the type of rotation can be set with \textit{material[n]:domain-wall-magnetisation} and \textit{material[n]:domain-wall-type}. Example, for a domain wall centred at the middle of the system along $x$ with a width of half the system size:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = domain-wall-x, 0.5, 0.5|
+\end{quote}
+
+\item \verb|skyrmion|, \emph{cx}, \emph{cy}, \emph{radius} [, \emph{chirality}, \emph{polarity}] \\
+Initialises a skyrmion in the $x$-$y$ plane, with its core centred at fractional coordinates (\emph{cx}, \emph{cy}) and the given \emph{radius}, both as a fraction of the system size. The optional \emph{chirality} and \emph{polarity} parameters take values of $+1$ or $-1$ (the sign of the value given is used) and respectively control the sense of in-plane rotation and the out-of-plane direction of the core, and both default to $+1$. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = skyrmion, 0.5, 0.5, 0.25|
+\end{quote}
+
+\item \verb|spin-spiral-x|, \verb|spin-spiral-y|, \verb|spin-spiral-z|, \emph{wavelength} \\
+Initialises a helical spin spiral (spin wave) propagating along the chosen axis, with the given \emph{wavelength} as a fraction of the system size along that axis. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = spin-spiral-x, 0.5|
+\end{quote}
+
+\item \verb|vortex|, \emph{cx}, \emph{cy}, \emph{core-radius} [, \emph{chirality}, \emph{polarity}] \\
+Initialises an in-plane curling vortex in the $x$-$y$ plane, centred at fractional coordinates (\emph{cx}, \emph{cy}) with the given \emph{core-radius} (as a fraction of the system size) over which the spins rotate out of plane to form the vortex core. The optional \emph{chirality} and \emph{polarity} parameters behave as for \verb|skyrmion| above. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = vortex, 0.5, 0.5, 0.1|
+\end{quote}
+
+\item \verb|vector-field|, \emph{filename} \\
+Initialises the spin direction of each atom by interpolating a user-supplied vector field, using inverse-distance weighting of the nearest defined points. The file named \emph{filename} contains one point per line in the format \verb|x,y,z,mx,my,mz|, where \verb|x,y,z| are the fractional coordinates (in the range 0-1) of the point within the system, and \verb|mx,my,mz| is the (not necessarily normalised) spin direction at that point. Blank lines and lines beginning with \verb|#| are ignored. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = vector-field, vector_field.dat|
+\end{quote}
+
+\end{itemize}
+
+{\zicf material:domain-wall-magnetisation = direction(s) [default +axis]}\phantomsection\addcontentsline{toc}{subsection}{material:domain-wall-magnetisation} Sets the magnetisation at the two ends of a domain wall defined with \textit{material[n]:initial-spin-direction = domain-wall-x/y/z}. The first direction is the magnetisation at the low-coordinate end of the wall along the wall axis. Three forms are accepted:
+\begin{itemize}
+  \item[] \texttt{x}, \texttt{y} or \texttt{z}, optionally preceded by a sign (e.g. \texttt{-z}): a 180$^\circ$ wall from this direction to its reverse.
+  \item[] \emph{mx, my, mz}: a 180$^\circ$ wall from the vector $\mathbf{m}$ to $-\mathbf{m}$.
+  \item[] \emph{mx1, my1, mz1, mx2, my2, mz2}: a wall from $\mathbf{m}_1$ to $\mathbf{m}_2$, rotating smoothly along the shortest path in the plane containing both vectors (e.g. a 90$^\circ$ wall). If the two vectors are antiparallel the wall is treated as a 180$^\circ$ wall.
+\end{itemize}
+Vectors are normalised automatically, and the start and end directions must differ. The rotation path of a 180$^\circ$ wall is set by \textit{material[n]:domain-wall-type}. Example, for a wall along $x$ from $-z$ to $+z$:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = domain-wall-x, 0.5, 0.1| \\
+\verb|material[1]:domain-wall-magnetisation = -z|
+\end{quote}
+
+{\zicf material:domain-wall-type = neel / bloch [, rotation] [default neel, +1]}\phantomsection\addcontentsline{toc}{subsection}{material:domain-wall-type} Sets the rotation type of a 180$^\circ$ domain wall defined with \textit{material[n]:initial-spin-direction = domain-wall-x/y/z}. For a wall varying along the unit axis $\hat{\mathbf{a}}$ with end magnetisation $\mathbf{m}$ and $-\mathbf{m}$, the spin at the wall centre points along $\hat{\mathbf{a}} - (\hat{\mathbf{a}}\cdot\mathbf{m})\mathbf{m}$ for a \texttt{neel} wall (rotation plane contains the wall axis) and along $\hat{\mathbf{a}}\times\mathbf{m}$ for a \texttt{bloch} wall (rotation plane perpendicular to the wall axis). The optional \emph{rotation} is $+1$ or $-1$ (the sign of the value given is used, default $+1$) and reverses the spin direction at the wall centre. For example, a wall along $x$ from $-z$ to $+z$ rotates through $+x$ (\texttt{neel}), $-x$ (\texttt{neel, -1}), $+y$ (\texttt{bloch}) or $-y$ (\texttt{bloch, -1}). If the end magnetisation lies along the wall axis neither type is defined and the wall rotates through the default direction given under \textit{material[n]:initial-spin-direction}, reversed for a rotation of $-1$. The type has no effect on walls whose end states are not antiparallel, which rotate in the plane of the two end states. Example:
+\begin{quote}
+\verb|material[1]:domain-wall-type = bloch, -1|
+\end{quote}
 
 {\zicf material:material-element string [default "Fe"]}\phantomsection\addcontentsline{toc}{subsection}{material:material-element} Defines a purely descriptive chemical element for the material, which gives visual contrast in a range of interactive atomic structure viewers such as jmol, rasmol etc. In rasmol, Fe is a gold colour, H is white, Li is a deep red, O is red, B is green and Ag is a medium grey. This parameter has no relevance to the simulation at all, and only appears when outputting atomic coordinates, which can be post-processed to be viewable in rasmol. The contrast is particularly useful in inspecting the generated structures, particularly ones with a high degree of complexity.
 
-{\zicf material:geometry-file string [default ""]}\phantomsection\addcontentsline{toc}{subsection}{material:geometry-file} Specifies a filename containing a series of connected points in space which is used to cut a specified shape from the material, in a process similar to lithography. The first line defines the total number of points, which must be in the range 3-100 (A minimum of three points is required to define a polygon). The points are normalised to the sample size, and so all points are defined as $x,y$ pairs in the range 0-1, with one point per line. The last point is automatically connected first, so need not be defined twice.
+{\zicf material:geometry-file string [default ""]}\phantomsection\addcontentsline{toc}{subsection}{material:geometry-file} Specifies a filename containing a series of connected points in space which is used to cut a specified shape from the material, in a process similar to lithography. The first line defines the total number of points, which must be in the range 3-1000 (a minimum of three points is required to define a polygon). The points are normalised to the sample size, and so all points are defined as $x,y$ pairs in the range 0-1, with one point per line. The last point is automatically connected first, so need not be defined twice.
 
-{\zicf material:alloy-host flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-host} Scans over all other materials to replace the desired fraction of host atoms with alloy atoms. This is primarily used to create random alloys of materials with different properties (such as FeCo, NiFe) or disordered ferrimagnets (such as GdFeCo).
+{\zicf material:alloy-host flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-host} Designates this material as a host for alloying using a uniform random distribution. Note: this keyword is deprecated and may be removed in a future release. Please use \textit{material[n]:host-alloy} instead.
 
   %alloy-class // determines unit cell category id for ordered alloys
 
-{\zicf material:alloy-fraction[index] = float [ 0-1 : default 0.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-fraction} Defines the fractional number of atoms of the host material to be replaced by atoms of material $index$.
+{\zicf material:host-alloy = string [homogeneous, random, granular; default homogeneous]}\phantomsection\addcontentsline{toc}{subsection}{material:host-alloy} Designates this material as a host for alloying and specifies how the alloy concentration is distributed across the system. When set, the code scans the host material's atoms and probabilistically replaces a fraction of them with atoms of each alloyed material, according to the fractions defined by \textit{material[n]:alloy-fraction[m]}.
+
+Three distribution modes are available:
+\begin{itemize}
+  \item[] \texttt{homogeneous} (default): atoms are replaced with a uniform probability equal to the alloy fraction, giving a statistically uniform alloy with no spatial structure.
+  \item[] \texttt{random}: generates a smooth, spatially-varying concentration map across the $xy$-plane using Gaussian-weighted seed points. The spatial scale is set by \textit{material[n]:host-alloy-scale} and the sharpness of concentration boundaries is controlled by \textit{material[n]:host-alloy-smoothness}. This mode is suited to modelling segregation in thin films.
+  \item[] \texttt{granular}: as for \texttt{random}, but the seed points are correlated with the grain positions from the Voronoi structure, producing concentration variations that follow grain boundaries. This mode requires a Voronoi structure to be defined.
+\end{itemize}
+
+{\zicf material:host-alloy-scale = float [1.0--10,000.0 \AA; default 50.0 \AA]}\phantomsection\addcontentsline{toc}{subsection}{material:host-alloy-scale} Sets the characteristic length scale of the spatial concentration variations when \textit{material[n]:host-alloy} is set to \texttt{random} or \texttt{granular}. Larger values produce broad, slowly varying regions of high and low alloy concentration; smaller values produce fine-grained, rapidly varying concentration fluctuations. The default value of 50~\AA\ is appropriate for typical granular recording media.
+
+{\zicf material:host-alloy-smoothness = string/float [sharp, standard, smooth, 0.0--10.0; default standard (2.0)]}\phantomsection\addcontentsline{toc}{subsection}{material:host-alloy-smoothness} Controls the sharpness of transitions in the spatial concentration map when \textit{material[n]:host-alloy} is set to \texttt{random} or \texttt{granular}. Lower values produce sharper, more abrupt boundaries between concentration-rich and concentration-poor regions; higher values produce more gradual, diffuse transitions. The named options map to the following numeric values:
+\begin{itemize}
+  \item[] \texttt{sharp} = 1.0: abrupt transitions between regions
+  \item[] \texttt{standard} = 2.0 (default): moderate, realistic transitions
+  \item[] \texttt{smooth} = 5.0: highly diffuse transitions
+\end{itemize}
+A floating-point value in the range 0.0--10.0 may also be specified directly.
+
+{\zicf material:save-host-alloy-distribution = string [default alloy-distribution-n.txt]}\phantomsection\addcontentsline{toc}{subsection}{material:save-host-alloy-distribution} Saves the computed spatial alloy concentration map for this material to a plain-text file. The output is in three-column format ($x$-position in \AA, $y$-position in \AA, relative concentration in the range $-1$ to $+1$), suitable for plotting with gnuplot or similar tools. If no filename is given, the file is named \texttt{alloy-distribution-n.txt} where $n$ is the material index. This is useful for inspecting and verifying the generated alloy structure before running a full simulation.
+
+{\zicf material:alloy-fraction[index] = float [ 0-1 : default 0.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-fraction} Defines the fractional number of atoms of the host material to be replaced by atoms of alloyed material $index$.
+
+{\zicf material:alloy-distribution[index] = string [native, reciprocal, homogeneous; default native]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-distribution} Specifies how the spatial concentration of alloyed material $index$ varies relative to the host distribution when \textit{material[n]:host-alloy} is set to \texttt{random} or \texttt{granular}. Three modes are available:
+\begin{itemize}
+  \item[] \texttt{native} (default): the alloyed material concentration follows the same spatial pattern as the host distribution --- regions with high substitution probability in the host also have high probability for this alloyed material.
+  \item[] \texttt{reciprocal}: the alloyed material concentration is the inverse of the host distribution --- regions rich in the host distribution are poor in this alloyed material, and vice versa. This is useful for modelling anti-correlated segregation between two alloying species.
+  \item[] \texttt{homogeneous}: the alloyed material concentration is spatially uniform and equal to its alloy fraction, regardless of the host distribution.
+\end{itemize}
+The amplitude of spatial variation is set by \textit{material[n]:alloy-variance[index]}.
+
+{\zicf material:alloy-variance[index] = float [0.0--1.0; default 0.0]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-variance} Controls the amplitude of spatial concentration variations for alloyed material $index$ when the host uses a \texttt{random} or \texttt{granular} distribution. A value of 0.0 gives a spatially uniform concentration equal to \textit{material[n]:alloy-fraction[index]} everywhere; a value of 1.0 gives maximum spatial variation, with local concentrations deviating by up to the full alloy fraction above or below the mean. Intermediate values scale the variation proportionally. This parameter has no effect when the host distribution is \texttt{homogeneous}.
 
 {\zicf material:minimum-height = float [ 0-1 : default 0.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:minimum-height} Defines the minimum height of the material as a fraction of the total height $z$ of the system. By defining different minimum and maximum heights it is easy to define a multilayer system consisting of different materials, such as FM/AFM, or ECC recording media.
 
@@ -183,7 +357,36 @@ The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, trun
 
 {\zicf material:fill-space = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:fill-space} Defines materials which obey granular CSG operations, such as particles, voronoi media and particle arrays, but in-fill the void created. This is useful for embedded nanoparticles and recording media with dilute interlayer coupling.
 
-{\zicf material:couple-to-phononic-temperature = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:couple-to-phononic-temperature} Couples the spin system of the material to the phonon temperature instead of the electron temperature in pulsed heating simulations utilising the two temperature model. Typically used for rare-earth elements.
+%--------------------------------
+% Spin-transfer and spin-orbit torques
+%--------------------------------
+\noindent The following parameters add spin-transfer torque (STT) and spin-orbit torque (SOT) to the equation of motion of each material. Both act as an extra effective field
+\begin{equation*}
+\mathbf{H}_{\mathrm{torque}} = \frac{f(t)}{1 + \lambda\, \sms \cdot \mathbf{p}} \left[ (a_j - \alpha b_j)\, \sms \times \mathbf{p} + (b_j + \alpha a_j)\, \mathbf{p} \right],
+\end{equation*}
+\noindent where $\mathbf{p}$ is the polarisation direction, $a_j$ the relaxation (damping-like, Slonczewski) torque, $b_j$ the precession (field-like) torque, $\lambda$ the asymmetry, $\alpha$ the Gilbert damping and $f(t)$ the fractional current, which is 1 except during \textit{sim:program = electrical-pulse} and \textit{laser-electrical-pulse}. The torque strengths are fields in Tesla. The polarisation is set for all materials with \textit{sim:spin-transfer-torque-polarization-unit-vector}, or per material with the keywords below.
+
+{\zicf material:spin-transfer-relaxation-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-relaxation-torque} Strength $a_j$ of the damping-like (Slonczewski) spin-transfer torque. Also accepted as \textit{spin-transfer-torque}, \textit{slonczewski-adiabatic-spin-torque} and \textit{antidamping-torque}.
+
+{\zicf material:spin-transfer-precession-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-precession-torque} Strength $b_j$ of the field-like spin-transfer torque. Also accepted as \textit{field-like-torque} and \textit{slonczewski-non-adiabatic-spin-torque}.
+
+{\zicf material:spin-transfer-torque-asymmetry = float [0--100, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-asymmetry} Asymmetry $\lambda$ of the spin-transfer torque, which makes switching towards and away from the polariser different.
+
+{\zicf material:spin-transfer-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-polarization-unit-vector} Spin-transfer polarisation direction $\mathbf{p}$ for this material, overriding \textit{sim:spin-transfer-torque-polarization-unit-vector}.
+
+{\zicf material:spin-transfer-torque-polarization-material = int [1--100]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-polarization-material} Uses the magnetisation of another material (a fixed or free reference layer) as the spin-transfer polariser for this material, updated as that magnetisation changes. Its length is the reduced magnetisation of the polarising material, so the torque falls with temperature.
+
+{\zicf material:spin-orbit-relaxation-torque = float [-100--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-relaxation-torque} Strength of the damping-like spin-orbit torque. Also accepted as \textit{spin-orbit-anti-damping-torque}.
+
+{\zicf material:spin-orbit-precession-torque = float [-100--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-precession-torque} Strength of the field-like spin-orbit torque. Also accepted as \textit{spin-orbit-torque} and \textit{spin-orbit-field-like-torque}.
+
+{\zicf material:spin-orbit-torque-asymmetry = float [0--100, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-asymmetry} Asymmetry $\lambda$ of the spin-orbit torque.
+
+{\zicf material:spin-orbit-torque-polarization-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-polarization-unit-vector} Spin-orbit polarisation direction for this material, overriding \textit{sim:spin-orbit-torque-polarization-unit-vector}.
+
+{\zicf material:spin-orbit-torque-polarization-material = int [1--100]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-polarization-material} Uses the magnetisation of another material as the spin-orbit polariser for this material.
+
+{\zicf material:use-phonon-temperature = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:use-phonon-temperature} Couples the spin system of the material to the phonon temperature instead of the electron temperature in pulsed heating simulations utilising the two temperature model. Typically used for rare-earth elements.
 
 {\zicf material:temperature-rescaling-exponent = float [ 0-10 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:temperature-rescaling-exponent} Defines the exponent when rescaled temperature calculations are used. The higher the exponent the flatter the magnetisation is at low temperature. This parameter must be used with temperature-rescaling-curie-temperature to have any effect.
 
@@ -208,11 +411,36 @@ that material as being non-magnetic. Non-magnetic atoms by default are removed f
 %applied-field-strength
 %applied-field-unit-vector
 
-{\zicf material:unit-cell-category = int [ default 0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-category} Allocates different materials to different atoms in the unit cell. In complex crystals such as spinel and rocksalt, the material allocations of
+{\zicf material:unit-cell-category = int [ 1--100; default 1 ]}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-category} Allocates different materials to different atoms in the unit cell. In complex crystals such as spinel and rocksalt, the material allocations of
 different atoms in the unit cell are defined by the structure. For example, in the rocksalt structure there are two distinct types of atoms. Material 1 could be allocated to this site using \textit{material[1]:unit-cell-category = 1}, and a second material could be allocated to the second site using
-\textit{material[2]:unit-cell-category = 2}. The default value of this variable is 0, and so for complex crystals only a single site is defined and the other sites will not be generated unless a material is attached to it in this way.
+\textit{material[2]:unit-cell-category = 2}. The default value of this variable is 1, and so for complex crystals only a single site is defined and the other sites will not be generated unless a material is attached to it in this way, or \textit{create:unit-cell-categories = auto} is set. The unit cell materials of the built-in crystals are listed in Table~\ref{tab:unit-cell-materials}. Several materials can share one unit cell material when they are chosen by region, for example the layers of a multilayer.
 
 This keyword also works with the \textit{create:crystal-sublattice-materials} flag to allocate different materials to different sites in the simple crystals bcc, fcc, hcp and kagome. This feature is especially useful for simulating simple antiferromagnets and materials with different kinds of defects or site specific alloying.
+
+The following commands are specific for the spin-lattice module and needed to include phonon dynamics.
+
+{\zicf material:mass = float [ 0-1 : default 5.7915e-3 ]}\phantomsection\addcontentsline{toc}{subsection}{material:mass} mass of the atom, for spin-lattice dynamics module; default values for bcc Fe;
+
+{\zicf material:damping-constant-lattice= float [ 0-1 : default 0.6]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant-lattice} damping of the lattice motion in the spin-lattice dynamics module, the lattice counterpart of \textit{material:damping-constant};
+
+{\zicf material:exchange-J0=float [ 0-1 : default 0.904 !eV]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-J0}  prefactor for the exchange function for SLD module;
+
+{\zicf material:harmonic-potential-V0=float [ 0-1 : default 0.15 !eV]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-J0}  prefactor for the harmonic potential for SLD module;
+
+The following parameters define the Lorentzian response of the auxiliary oscillator used by the open-system LLG integrator of the quantum module (\textit{sim:integrator = llg-quantum}). Both are entered without a unit, in the reduced frequency unit of the code $\tilde{\omega}_L = |\gamma_e| \cdot 1\,\mathrm{T} \approx 1.76 \times 10^{11}$ rad/s: a frequency $\omega$ in rad/s is entered as $\tilde{\omega} = \omega/\tilde{\omega}_L$, so that a phonon peak at $f_0$ (in THz) corresponds to $\tilde{\omega}_0 = 2\pi f_0 \times 10^{12}/\tilde{\omega}_L \approx 35.7\, f_0$. The coupling strength $A = \alpha\,\omega_0^4/\Gamma$ follows from \textit{material:damping-constant} and the spin length $S_0 = \mu_s/(\hbar |\gamma_e|)$ from \textit{material:atomic-spin-moment}, so neither is entered separately.
+
+{\zicf material:quantum-lorentzian-central-frequency = float [reduced units]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-lorentzian-central-frequency}
+Centre frequency $\tilde{\omega}_0$ of the Lorentzian, typically obtained from a fit to the phonon density of states of the material. Must be greater than zero.
+
+{\zicf material:quantum-lorentzian-width = float [reduced units]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-lorentzian-width}
+Width $\tilde{\Gamma}$ of the Lorentzian, from the same fit. Must be greater than zero. For $\omega_0 \gg \Gamma$ the oscillator is a narrow resonance; for $\Gamma \gtrsim \omega_0$ the response is broad and the model approaches the Ohmic (frequency-independent damping) limit at low frequencies.
+
+{\zicf material:quantum-ohmic-damping = float [ 0-10 : default 0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:quantum-ohmic-damping}
+Gilbert damping $\alpha_e$ of a second, Ohmic bath acting directly on the spin in the open-system LLG (\textit{sim:integrator = llg-quantum}): the combined thermostat, in which the Lorentzian oscillator plays the phonon bath and the Ohmic bath the electron bath. The spin then obeys $\dot{\mathbf{S}} = \mathbf{S}\times(\mathbf{H}+\mathbf{q}+\mathbf{b}) - \alpha_e\,\mathbf{S}\times\dot{\mathbf{S}}$, where $\mathbf{b}$ is a noise field with the spectral density of \textit{quantum:noise-type}, independent of the oscillator noise and normalised as the coloured bath of \texttt{llg-heun} with $\alpha_e$ in place of $\alpha$. \textit{material:damping-constant} remains the strength of the Lorentzian, so the total low-frequency damping is $\alpha + \alpha_e$, while above $\omega_0$ only the Ohmic bath remains. The default 0 is the plain open-system LLG. Supported with the on-the-fly noise generator only.
+
+
+{\zicf material:coupling-C0=float [ 0-1 : default 0.5]}\phantomsection\addcontentsline{toc}{subsection}{material:coupling-C0}  prefactor for the coupling function for SLD module; various coupling options available such as pseudodipolar or full-neel.
+
 
 %\section*{Example material files}
 %\phantomsection\addcontentsline{toc}{section}{Example material files}

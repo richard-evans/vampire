@@ -1,0 +1,25 @@
+#------------------------------------------------------------------------------
+# The parallel Monte Carlo must refuse a decomposition in which processes would
+# update interacting spins at the same time: exchange to every neighbour within
+# 2.5 a (longest interaction 7.35 A) in a 1.8 nm periodic cube, which on 2
+# processes gives parts 9 A wide, less than twice the longest interaction.
+# Parallel only (expected-error-mpi-np2); the serial version runs normally.
+#------------------------------------------------------------------------------
+material:unit-cell-file = "sc-long-range.ucf"
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+create:periodic-boundaries-z
+dimensions:unit-cell-size = 3.0 !A
+dimensions:system-size-x = 1.8 !nm
+dimensions:system-size-y = 1.8 !nm
+dimensions:system-size-z = 1.8 !nm
+material:file=Fe.mat
+sim:temperature=300.0
+sim:equilibration-time-steps=0
+sim:time-steps-increment=10
+sim:total-time-steps=10
+sim:integrator-random-seed=12345
+sim:program=time-series
+sim:integrator=monte-carlo
+output:time-steps
+output:magnetisation

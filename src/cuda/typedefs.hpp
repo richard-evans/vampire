@@ -1,13 +1,14 @@
 //------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015. All rights reserved.
+//   (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
-#ifndef CUDA_TYPEDEF_HPP_
-#define CUDA_TYPEDEF_HPP_
+#ifndef CUDA_TYPEDEFS_H_
+#define CUDA_TYPEDEFS_H_
 
 // C++ standard library headers
 
@@ -74,11 +75,54 @@ namespace internal{
       cu_real_t applied_field_unit_x;
       cu_real_t applied_field_unit_y;
       cu_real_t applied_field_unit_z;
+      cu_real_t fmr_field_strength;
+      cu_real_t fmr_field_frequency;
+      cu_real_t fmr_field_unit_x;
+      cu_real_t fmr_field_unit_y;
+      cu_real_t fmr_field_unit_z;
       cu_real_t kc4;
+      cu_real_t kc6;
       cu_real_t temperature;
       cu_real_t temperature_rescaling_alpha;
       cu_real_t temperature_rescaling_Tc;
       cu_real_t H_th_sigma;
+      int skip; // atoms of this material are not integrated (gpu:skip-non-magnetic-atoms)
+   };
+
+   // TODO: Add struct for rotational params
+
+   // struct for rotational material parameters
+   struct material_parameters_rotational_t {
+      cu_real_t rotational_anisotropy_unit_x;
+      cu_real_t rotational_anisotropy_unit_y;
+      cu_real_t rotational_anisotropy_unit_z;
+      cu_real_t last_axis_anisotropy_unit_x;
+      cu_real_t last_axis_anisotropy_unit_y;
+      cu_real_t last_axis_anisotropy_unit_z;
+      cu_real_t k2r1;
+      cu_real_t k2r1_odd;
+      cu_real_t k2r2;
+      cu_real_t k2r2_odd;
+      cu_real_t k4r1;
+      cu_real_t k4r1_odd;
+      cu_real_t k4r2;
+      cu_real_t k4r2_odd;
+      cu_real_t k4r3;
+      cu_real_t k4r3_odd;
+      cu_real_t k4r4;
+      cu_real_t k4r4_odd;
+      cu_real_t k6r1;
+      cu_real_t k6r1_odd;
+      cu_real_t k6r2;
+      cu_real_t k6r2_odd;
+      cu_real_t k6r3;
+      cu_real_t k6r3_odd;
+      cu_real_t k6r4;
+      cu_real_t k6r4_odd;
+      cu_real_t k6r5;
+      cu_real_t k6r5_odd;
+      cu_real_t k6r6;
+      cu_real_t k6r6_odd;
    };
 
    // Type definition for array of material parameters

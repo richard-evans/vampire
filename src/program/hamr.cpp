@@ -1,42 +1,26 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-//  Vampire - A code for atomistic simulation of magnetic materials
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-//  Copyright (C) 2009-2012 R.F.L.Evans
+//   (c) R F L Evans 2009-2012. All rights reserved.
 //
-//  Email:richard.evans@york.ac.uk
+//   Email: richard.evans@york.ac.uk
 //
-//  This program is free software; you can redistribute it and/or modify
-//  it under the terms of the GNU General Public License as published by
-//  the Free Software Foundation; either version 2 of the License, or
-//  (at your option) any later version.
-//
-//  This program is distributed in the hope that it will be useful, but
-//  WITHOUT ANY WARRANTY; without even the implied warranty of
-//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-//  General Public License for more details.
-//
-//  You should have received a copy of the GNU General Public License
-//  along with this program; if not, write to the Free Software Foundation,
-//  Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.
-//
-// ----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
 ///
 /// @file
 /// @brief Program to simulate Heat Assisted Magnetic Recording (HAMR)
 ///
-/// @section License
-/// Use of this code, either in source or compiled form, is subject to license from the authors.
-/// Copyright \htmlonly &copy \endhtmlonly Richard Evans, 2009-2011. All Rights Reserved.
 ///
 /// @section info File Information
 /// @author  Richard Evans, richard.evans@nanohpc.com
 /// @version 1.0
 /// @date    10/06/2011
 /// @internal
-///	Created:		10/06/2011
-///	Revision:	Andrea Meo, Feb 2022
+///   Created:    10/06/2011
+///   Revision:   Andrea Meo, Feb 2022
 ///=====================================================================================
 ///
 
@@ -62,9 +46,6 @@ namespace program{
 ///
 /// @details Performs a time series with moving localised head field and temperature pulse
 ///
-/// @section License
-/// Use of this code, either in source or compiled form, is subject to license from the authors.
-/// Copyright \htmlonly &copy \endhtmlonly Richard Evans, 2009-2010. All Rights Reserved.
 ///
 /// @section Information
 /// @author  Richard Evans, richard.evans@york.ac.uk
@@ -72,70 +53,70 @@ namespace program{
 /// @date    10/06/2011
 ///
 /// @internal
-///	Created:		10/06/2011
-///	Revision:	Andrea Meo, 2022
+///   Created:    10/06/2011
+///   Revision:   Andrea Meo, 2022
 ///=====================================================================================
 ///
-	void hamr(){
+   void hamr(){
 
-		// check calling of routine if error checking is activated
-		if(err::check==true){std::cout << "program::hamr has been called" << std::endl;}
+      // check calling of routine if error checking is activated
+      if(err::check==true){std::cout << "program::hamr has been called" << std::endl;}
 
-			// Set partial_time (sim:time-steps-increment) to 1 to ensure good simulation
-			sim::partial_time = 1;
+         // Set partial_time (sim:time-steps-increment) to 1 to ensure good simulation
+         sim::partial_time = 1;
 
-			// Set equilibration temperature and field
-			sim::temperature=sim::Teq;
-		
-			// Disable laser
-			hamr::head_laser_on=false;
+         // Set equilibration temperature and field
+         sim::temperature=sim::Teq;
 
-			// Equilibrate system
-			while(sim::time<sim::equilibration_time){
-			
-				sim::integrate(sim::partial_time);
-			
-				// Calculate magnetisation statistics
-				stats::update();
-			
-				// Output data
-				vout::data();
-			}
+         // Disable laser
+         hamr::head_laser_on=false;
 
-			// now enable laser
-			hamr::head_laser_on=true;
-			std::cout << " Equilibration terminated, enabling laser ..." << std::endl;
-			zlog << zTs() << "Equilibration terminated, enabling laser ..." << std::endl;
+         // Equilibrate system
+         while(sim::time<sim::equilibration_time){
 
-			// Set system temperature as minimum temperature
-			sim::temperature=sim::Tmin;
+            sim::integrate(sim::partial_time);
 
-			// Reset mean magnetisation counters
-			stats::reset();
+            // Calculate magnetisation statistics
+            stats::update();
 
-			// Perform harm continuous simulation
-			hamr::hamr_continuous();
+            // Output data
+            vout::data();
+         }
 
-			// //-------------------------------------------------------------------------//
-			// // force outputting at end of simulation after laser has been switched off
-			// //-------------------------------------------------------------------------//
-			// // Disable laser
-			// hamr::head_laser_on=false;
-			// // Switch off external field 
-			// sim::H_applied = 0.0;
-			// // Set system temperature as minimum temperature
-			// sim::temperature=sim::Tmin;
-			// std::cout << " Disabling laser and external field and integrating system for 1 time-step" << std::endl;
-			// zlog << zTs() << " Disabling laser and external field and integrating system for 1 time-step" << std::endl;
-			// // Integrate
-			// sim::integrate(sim::partial_time);
-			// // Calculate magnetisation statistics
-			// stats::update();
-			// // Output data
-			// vout::data();
-			// std::cout << " Outputting system at the end of HAMR simulations\n" << std::endl;
-			// zlog << zTs() << "Outputting system at the end of HAMR simulations" << std::endl;
+         // now enable laser
+         hamr::head_laser_on=true;
+         std::cout << " Equilibration terminated, enabling laser ..." << std::endl;
+         zlog << zTs() << "Equilibration terminated, enabling laser ..." << std::endl;
 
-	} // end of hamr()
+         // Set system temperature as minimum temperature
+         sim::temperature=sim::Tmin;
+
+         // Reset mean magnetisation counters (unless continuing from a checkpoint saved after the reset)
+         if(!(sim::load_checkpoint_flag && sim::load_checkpoint_continue_flag && sim::time > sim::equilibration_time)) stats::reset();
+
+         // Perform harm continuous simulation
+         hamr::hamr_continuous();
+
+         // //-------------------------------------------------------------------------//
+         // // force outputting at end of simulation after laser has been switched off
+         // //-------------------------------------------------------------------------//
+         // // Disable laser
+         // hamr::head_laser_on=false;
+         // // Switch off external field
+         // sim::H_applied = 0.0;
+         // // Set system temperature as minimum temperature
+         // sim::temperature=sim::Tmin;
+         // std::cout << " Disabling laser and external field and integrating system for 1 time-step" << std::endl;
+         // zlog << zTs() << " Disabling laser and external field and integrating system for 1 time-step" << std::endl;
+         // // Integrate
+         // sim::integrate(sim::partial_time);
+         // // Calculate magnetisation statistics
+         // stats::update();
+         // // Output data
+         // vout::data();
+         // std::cout << " Outputting system at the end of HAMR simulations\n" << std::endl;
+         // zlog << zTs() << "Outputting system at the end of HAMR simulations" << std::endl;
+
+   } // end of hamr()
 
 }//end of namespace program

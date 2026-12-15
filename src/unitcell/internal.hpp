@@ -25,9 +25,6 @@
 // Vampire headers
 #include "unitcell.hpp"
 
-// unitcell module headers
-#include "internal.hpp"
-
 namespace unitcell{
 
    namespace internal{
@@ -40,8 +37,8 @@ namespace unitcell{
       //-------------------------------------------------------------------------
       // Internal shared variables set by input file
       //-------------------------------------------------------------------------
-	   extern std::string crystal_structure;
-	   extern std::string unit_cell_filename;
+      extern std::string crystal_structure;
+      extern std::string unit_cell_filename;
 
       extern double unit_cell_size_x;
       extern double unit_cell_size_y;
@@ -75,8 +72,10 @@ namespace unitcell{
       void build_kagome(unitcell::unit_cell_t& unit_cell);
       void build_heusler(unitcell::unit_cell_t& unit_cell);
       void build_mn2au(unitcell::unit_cell_t& unit_cell);
+      void build_perovskite(unitcell::unit_cell_t& unit_cell);
       void build_NdFeB(unitcell::unit_cell_t& unit_cell);
       void build_rock_salt(unitcell::unit_cell_t& unit_cell);
+      void build_rock_salt_supercell(unitcell::unit_cell_t& unit_cell);
       void build_SmFeN(unitcell::unit_cell_t& unit_cell);
       void build_spinel(unitcell::unit_cell_t& unit_cell);
       void build_spinel_layered(unitcell::unit_cell_t& unit_cell);

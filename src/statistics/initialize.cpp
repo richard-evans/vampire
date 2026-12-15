@@ -1,18 +1,23 @@
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 //
-// This source file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   Free BSD licence (see licence file for details).
 //
-// (c) R F L Evans 2014. All rights reserved.
+//   (c) R F L Evans 2014. All rights reserved.
 //
-//-----------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 // C++ standard library headers
 
 // Vampire headers
+#include "atoms.hpp"
+#include "program.hpp"
 #include "stats.hpp"
 #include "vio.hpp"
 #include "vmpi.hpp"
+
+// statistics module headers
+#include "internal.hpp"
 
 namespace stats{
 
@@ -72,6 +77,45 @@ namespace stats{
             else mask[atom] = material_type_array[atom];
          }
          stats::material_energy.set_mask(num_materials+1,mask);
+      }
+
+      //------------------------------------------------------------------------
+      // system SLD energy
+      //------------------------------------------------------------------------
+      if(stats::calculate_system_sld_energy){
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = 1;
+            // all other atoms are included
+            else mask[atom] = 0;
+         }
+         stats::system_sld_energy.set_mask(1+1,mask);
+      }
+
+      //------------------------------------------------------------------------
+      // SLD grain energy
+      //------------------------------------------------------------------------
+      if(stats::calculate_grain_sld_energy){
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = num_grains;
+            // other atoms assigned to material level masks
+            else mask[atom] = grain_array[atom];
+         }
+         stats::grain_sld_energy.set_mask(num_grains+1,mask);
+      }
+
+      //------------------------------------------------------------------------
+      // SLD material energy
+      //------------------------------------------------------------------------
+      if(stats::calculate_material_sld_energy){
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = num_materials;
+            // other atoms assigned to material level masks
+            else mask[atom] = material_type_array[atom];
+         }
+         stats::material_sld_energy.set_mask(num_materials+1,mask);
       }
 
       //------------------------------------------------------------------------
@@ -261,6 +305,20 @@ namespace stats{
       }
 
       //------------------------------------------------------------------------
+      // warn that spin temperature excludes the HAMR applied field, which is
+      // calculated together with the thermal field in hamr::fields()
+      //------------------------------------------------------------------------
+      if(program::program == program::program_t::hamr_simulation && (stats::calculate_system_spin_temp || stats::calculate_grain_spin_temp || stats::calculate_material_spin_temp)){
+         const std::string message = "Warning - spin temperature in the HAMR program does not include the HAMR applied field (only spin-dependent and non-thermal external fields)";
+         if(vmpi::my_rank == 0){
+            terminaltextcolor(YELLOW);
+            std::cerr << message << std::endl;
+            terminaltextcolor(WHITE);
+         }
+         zlog << zTs() << message << std::endl;
+      }
+
+      //------------------------------------------------------------------------
       // system spin temperature
       //------------------------------------------------------------------------
       if(stats::calculate_system_spin_temp){
@@ -300,6 +358,46 @@ namespace stats{
       }
 
       //------------------------------------------------------------------------
+      // system lattice temperature
+      //------------------------------------------------------------------------
+      if(stats::calculate_system_lattice_temp){
+       for(int atom=0; atom < stats::num_atoms; ++atom){
+
+          // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+          if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = 1;
+          // all other atoms are included
+          else mask[atom] = 0;
+       }
+       stats::system_lattice_temp.set_mask(1+1,mask,magnetic_moment_array);
+      }
+
+      //------------------------------------------------------------------------
+      // grain lattice temp
+      //------------------------------------------------------------------------
+      if(stats::calculate_grain_lattice_temp){
+       for(int atom=0; atom < stats::num_atoms; ++atom){
+          // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+          if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = num_grains;
+          // all other atoms are included
+          else mask[atom] = grain_array[atom];
+       }
+       stats::grain_lattice_temp.set_mask(num_grains+1, mask, magnetic_moment_array);
+      }
+
+      //------------------------------------------------------------------------
+      // material lattice temp
+      //------------------------------------------------------------------------
+      if(stats::calculate_material_lattice_temp){
+       for(int atom=0; atom < stats::num_atoms; ++atom){
+          // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+          if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] =  num_materials;
+          // other atoms assigned to material level masks
+          else mask[atom] = material_type_array[atom];
+       }
+       stats::material_lattice_temp.set_mask(num_materials+1,mask,magnetic_moment_array);
+      }
+
+      //------------------------------------------------------------------------
       // system specific heat
       //------------------------------------------------------------------------
       if(stats::calculate_system_specific_heat)   stats::system_specific_heat.initialize(stats::system_energy);
@@ -319,10 +417,63 @@ namespace stats{
       if(stats::calculate_material_susceptibility) stats::material_susceptibility.initialize(stats::material_magnetization);
 
       //------------------------------------------------------------------------
+      // system spin length
+      //------------------------------------------------------------------------
+      if(stats::calculate_system_spin_length){
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] = 1;
+            // all other atoms are included
+            else mask[atom] = 0;
+         }
+         stats::system_spin_length.set_mask(1+1,mask);
+      }
+
+      //------------------------------------------------------------------------
+      // material spin length
+      //------------------------------------------------------------------------
+      if(stats::calculate_material_spin_length){
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            // ignore non-magnetic atoms in stats calculation by assigning them to last mask
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] =  num_materials;
+            // other atoms assigned to material level masks
+            else mask[atom] = material_type_array[atom];
+         }
+         stats::material_spin_length.set_mask(num_materials+1,mask);
+      }
+
+      //------------------------------------------------------------------------
+      // height spin length
+      //------------------------------------------------------------------------
+      if(stats::calculate_height_spin_length){
+         int max_height=0;
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            mask[atom] = height_category_array[atom];
+            if(mask[atom]>max_height) max_height=mask[atom];
+         }
+         // Reduce maximum height on all CPUS
+         #ifdef MPICF
+            MPI_Allreduce(MPI_IN_PLACE, &max_height, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+         #endif
+
+         // reassign all non-magnetic atoms to last mask
+         for(int atom=0; atom < stats::num_atoms; ++atom){
+            if(non_magnetic_materials_array[material_type_array[atom]]) mask[atom] =  max_height+1;
+         }
+
+         stats::height_spin_length.set_mask(max_height+2,mask);
+      }
+
+      //------------------------------------------------------------------------
       // binder cumulant
       //------------------------------------------------------------------------
       if(stats::calculate_system_binder_cumulant) stats::system_binder_cumulant.initialize(stats::system_magnetization);
       if(stats::calculate_material_binder_cumulant) stats::material_binder_cumulant.initialize(stats::material_magnetization);
+
+      //------------------------------------------------------------------------
+      // geofencing (per-spin geofencing of magnetic atoms only)
+      //------------------------------------------------------------------------
+      stats::internal::initialize_geofencing(stats::num_atoms, num_materials, atoms::magnetic);
 
       return;
 

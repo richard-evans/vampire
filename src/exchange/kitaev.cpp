@@ -39,7 +39,8 @@ namespace internal{
    // limit the interaction range to nearest neighbours.
    //
    //------------------------------------------------------------------------------
-   void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist){
+   void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                         std::vector<std::vector <neighbours::vector_t> >& cvectors){
 
       // if kitaev is not needed then do nothing
       if(!internal::enable_kitaev) return;
@@ -58,7 +59,7 @@ namespace internal{
 
       //std::ofstream ofile("kitaev.txt");
 
-      //	Loop over all atoms i
+      // Loop over all atoms i
       for(uint64_t i=0; i < static_cast<uint64_t>(atoms::num_atoms); i++){
 
          // get material id for atom
@@ -76,11 +77,15 @@ namespace internal{
             // get material id for j atom
             const unsigned int jmat = atoms::type_array[nj];
 
+            // reinitialise Kitaev tensor for each i-j interaction, so that neighbours beyond the
+            // Kitaev cutoff (and self interactions) add nothing
+            for(int idx = 0; idx < 9; idx++) tmp_tensor[idx] = 0.0;
+
             // ignore self interaction
             if(i != nj){
 
                // get atomic position vector i->j
-               double eij[3]={cneighbourlist[i][j].vx, cneighbourlist[i][j].vy, cneighbourlist[i][j].vz};
+               double eij[3]={cvectors[i][j].x, cvectors[i][j].y, cvectors[i][j].z};
 
                // get length of vector
                const double mod_eij_sq = eij[0]*eij[0] + eij[1]*eij[1] + eij[2]*eij[2];
@@ -93,9 +98,6 @@ namespace internal{
 
                   // normalise to unit vector
                   const double inv_rij=1.0/sqrt(mod_eij_sq);
-
-                  // reinitialise exchange tensor for each i-j interaction
-                  for(int idx = 0; idx < 9; idx++) tmp_tensor[idx] = 0.0;
 
                   // normalise components to unit vector
                   for(int idx = 0; idx < 3; idx++){

@@ -1,5 +1,14 @@
+//------------------------------------------------------------------------------
+//
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
+//
+//   (c) M A Ellis & D Meilak 2021. All rights reserved.
+//
+//------------------------------------------------------------------------------
 
 #include "atoms.hpp"
+#include "errors.hpp"
 #include "exchange.hpp"
 #include "vio.hpp"
 #include "cuda_utils.hpp"
@@ -74,6 +83,10 @@ namespace vcuda
             // Arrays for random spin vector and acceptance probability
             cu_real_t *d_rand_spin;
             cu_real_t *d_rand_accept;
+
+            // Variable to ensure length of d_rand_spin is always even no matter the number of atoms
+            // This is a restriction required by the cuRAND pseudorandom number generator
+            int d_rand_spin_length;
 
             int colour_split()
             {
@@ -189,12 +202,14 @@ namespace vcuda
 
             int initialise()
             {
+                //There should be 3 spins per atom with a redundant spin in the case of an odd number of atoms
+                d_rand_spin_length = (3*::atoms::num_atoms) + (::atoms::num_atoms % 2);
 
                 curandCreateGenerator(&gen, CURAND_RNG_PSEUDO_DEFAULT);
                 curandSetPseudoRandomGeneratorSeed(gen, mtrandom::integration_seed);
 
 
-                cudaMalloc((void**)&d_rand_spin, 3*::atoms::num_atoms * sizeof(cu_real_t));
+                cudaMalloc((void**)&d_rand_spin, d_rand_spin_length * sizeof(cu_real_t));
                 cudaMalloc((void**)&d_rand_accept, ::atoms::num_atoms * sizeof(cu_real_t));
 
                 cudaMalloc((void**)&d_sl_atoms, ::atoms::num_atoms * sizeof(int));
@@ -215,18 +230,13 @@ namespace vcuda
 
                 cudaMemcpy(d_sl_atoms, h_sl_atoms.data(), ::atoms::num_atoms * sizeof(int), cudaMemcpyHostToDevice);
 
-                std::cout << "Trying a step..."<< std::endl;
-
-                cudaThreadSynchronize();
+                cudaDeviceSynchronize();
                 cudaError_t error = cudaGetLastError();
                 if(error != cudaSuccess)
                 {
                     printf("CUDA error at %s:%i: %s\n", __FILE__, __LINE__, cudaGetErrorString(error));
-                    exit(-1);
+                    ::err::vexit();
                 }
-
-                __mc_step();
-                std::cout << "Done"<< std::endl;
 
                 initialised = true;
 
@@ -235,6 +245,10 @@ namespace vcuda
 
             void finalise()
             {
+
+                // nothing to free if Monte Carlo was never used
+                if (!initialised) return;
+                initialised = false;
 
                 curandDestroyGenerator(gen);
 
@@ -254,7 +268,7 @@ namespace vcuda
                     cu_real_t *rand_accept,
                     int * accepted,
                     cu_real_t * spin3n,
-                    cu_real_t * x_ext_field, cu_real_t * y_ext_field, cu_real_t * z_ext_field,
+                    const cu_real_t Hx_app, const cu_real_t Hy_app, const cu_real_t Hz_app,
                     int *csr_rows, int* csr_cols, cu_real_t *vals,
                     const cu_real_t step_size, const cu_real_t global_temperature, const int N, const int Natoms,
                     ::montecarlo::algorithm_t algorithm, cu_real_t adaptive_sigma){
@@ -282,7 +296,7 @@ namespace vcuda
                     #else
                         cu_real_t rescaled_temperature = global_temperature < Tc ? Tc* __powf(global_temperature/Tc,alpha) : global_temperature;
                     #endif
-                    cu_real_t rescaled_material_kBTBohr = 9.27400915e-24/(rescaled_temperature*1.3806503e-23);
+                    cu_real_t rescaled_material_kBTBohr = 9.2740100783e-24/(rescaled_temperature*1.380649e-23);
 
                     #ifdef CUDA_DP
                         cu_real_t sigma = rescaled_temperature < 1.0 ? 0.02 : pow(1.0/rescaled_material_kBTBohr,0.2)*0.08;
@@ -306,14 +320,14 @@ namespace vcuda
                         {
                             // TODO add in adaptive_sigma
                             nsx = sx + rand_spin[atom] * adaptive_sigma;
-                            nsy = sy + rand_spin[atom+N] * adaptive_sigma;
-                            nsz = sz + rand_spin[atom+2*N] * adaptive_sigma;
+                            nsy = sy + rand_spin[atom+Natoms] * adaptive_sigma;
+                            nsz = sz + rand_spin[atom+2*Natoms] * adaptive_sigma;
 
                             // find length using appropriate device sqrt function
                             #ifdef CUDA_DP
                                 double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #else
-                                float mod_s  = 1.0 / __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #endif
 
 
@@ -332,14 +346,14 @@ namespace vcuda
                         case ::montecarlo::uniform:
                         {
                             nsx = rand_spin[atom];
-                            nsy = rand_spin[atom+N];
-                            nsz = rand_spin[atom+2*N];
+                            nsy = rand_spin[atom+Natoms];
+                            nsz = rand_spin[atom+2*Natoms];
 
                             // find length using appropriate device sqrt function
                             #ifdef CUDA_DP
                                 double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #else
-                                float mod_s  = 1.0 / __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #endif
 
                             nsx *= mod_s;
@@ -352,14 +366,14 @@ namespace vcuda
                         {
 
                             nsx = sx + rand_spin[atom]     * sigma;
-                            nsy = sy + rand_spin[atom+N]   * sigma;
-                            nsz = sz + rand_spin[atom+2*N] * sigma;
+                            nsy = sy + rand_spin[atom+Natoms]   * sigma;
+                            nsz = sz + rand_spin[atom+2*Natoms] * sigma;
 
                             // find length using appropriate device sqrt function
                             #ifdef CUDA_DP
                                 double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #else
-                                float mod_s  = 1.0 / __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #endif
 
                             nsx *= mod_s;
@@ -383,14 +397,14 @@ namespace vcuda
                                 case 1: // uniform
                                 {
                                     nsx = rand_spin[atom];
-                                    nsy = rand_spin[atom+N];
-                                    nsz = rand_spin[atom+2*N];
+                                    nsy = rand_spin[atom+Natoms];
+                                    nsz = rand_spin[atom+2*Natoms];
 
                                     // find length using appropriate device sqrt function
                                     #ifdef CUDA_DP
                                         double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #else
-                                        float mod_s  = 1.0 / __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                        float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #endif
 
                                     nsx *= mod_s;
@@ -403,14 +417,14 @@ namespace vcuda
                                 {
 
                                     nsx = sx + rand_spin[atom]     * sigma;
-                                    nsy = sy + rand_spin[atom+N]   * sigma;
-                                    nsz = sz + rand_spin[atom+2*N] * sigma;
+                                    nsy = sy + rand_spin[atom+Natoms]   * sigma;
+                                    nsz = sz + rand_spin[atom+2*Natoms] * sigma;
 
                                     // find length using appropriate device sqrt function
                                     #ifdef CUDA_DP
                                         double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #else
-                                        float mod_s  = 1.0 /__frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                        float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #endif
 
                                     nsx *= mod_s;
@@ -422,14 +436,14 @@ namespace vcuda
                                 {
 
                                     nsx = sx + rand_spin[atom]     * sigma;
-                                    nsy = sy + rand_spin[atom+N]   * sigma;
-                                    nsz = sz + rand_spin[atom+2*N] * sigma;
+                                    nsy = sy + rand_spin[atom+Natoms]   * sigma;
+                                    nsz = sz + rand_spin[atom+2*Natoms] * sigma;
 
                                     // find length using appropriate device sqrt function
                                     #ifdef CUDA_DP
                                         double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #else
-                                        float mod_s  = 1.0 / __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                        float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                                     #endif
 
                                     nsx *= mod_s;
@@ -445,14 +459,14 @@ namespace vcuda
 
                             // TODO add in adaptive_sigma
                             nsx = sx + rand_spin[atom] * adaptive_sigma;
-                            nsy = sy + rand_spin[atom+N] * adaptive_sigma;
-                            nsz = sz + rand_spin[atom+2*N] * adaptive_sigma;
+                            nsy = sy + rand_spin[atom+Natoms] * adaptive_sigma;
+                            nsz = sz + rand_spin[atom+2*Natoms] * adaptive_sigma;
 
                             // find length using appropriate device sqrt function
                             #ifdef CUDA_DP
                                 double mod_s = 1.0 / __dsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #else
-                                float mod_s  = 1.0 /__frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
+                                float mod_s  = __frsqrt_rn(nsx*nsx + nsy*nsy + nsz*nsz);
                             #endif
 
                             nsx *= mod_s;
@@ -471,10 +485,11 @@ namespace vcuda
                     cu_real_t hz = ::vcuda::internal::exchange::exchange_field_component(csr_cols, csr_rows, vals, spin3n, atom+2*Natoms);
 
 
-                    cu_real_t dEx = -mat.mu_s_si*((nsx-sx)*hx + (nsy-sy)*hy + (nsz - sz)*hz);
+                    // exchange and applied field (the global field; material specific fields are not supported)
+                    cu_real_t dEx = -mat.mu_s_si*((nsx-sx)*(hx + Hx_app) + (nsy-sy)*(hy + Hy_app) + (nsz - sz)*(hz + Hz_app));
 
-
-                    cu_real_t dE = (Enew - Eold + dEx)/(1.38064852e-23*global_temperature);
+                    // acceptance at the material rescaled temperature, as on the CPU
+                    cu_real_t dE = (Enew - Eold + dEx)/(1.380649e-23*rescaled_temperature);
 
                     cu_real_t r_accept = rand_accept[atom];
 
@@ -488,12 +503,6 @@ namespace vcuda
                         spin3n[atom+2*Natoms] = nsz;
                         accepted[i + sl_start] = 1;
                     }
-                    //x_ext_field[atom] = rand_accept[atom];
-                    //y_ext_field[atom] = rand_spin[atom];
-                    //z_ext_field[atom] = rand_spin[atom+Natoms];
-                    //x_ext_field[atom] = hx;
-                    //y_ext_field[atom] = hy;
-                    //z_ext_field[atom] = hz;
 
 
                 }
@@ -505,17 +514,17 @@ namespace vcuda
                 check_cuda_errors (__FILE__, __LINE__);
 
                 // Load separate spin vectors into single array
-                //cudaMemcpy(cu::exchange::d_spin3n, 				            cu::atoms::d_x_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
-                //cudaMemcpy(cu::exchange::d_spin3n + ::atoms::num_atoms, 	cu::atoms::d_y_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
+                //cudaMemcpy(cu::exchange::d_spin3n,                       cu::atoms::d_x_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
+                //cudaMemcpy(cu::exchange::d_spin3n + ::atoms::num_atoms,  cu::atoms::d_y_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
                 //cudaMemcpy(cu::exchange::d_spin3n + 2 * ::atoms::num_atoms, cu::atoms::d_z_spin, ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
 
 
                 // generate 3 random doubles per atom for the trial spin and 1 for the acceptance
                 #ifdef CUDA_DP
-                    curandGenerateNormalDouble( gen, d_rand_spin, 3*::atoms::num_atoms, 0.0, 1.0);
+                    curandGenerateNormalDouble( gen, d_rand_spin, d_rand_spin_length, 0.0, 1.0);
                     curandGenerateUniformDouble( gen, d_rand_accept, ::atoms::num_atoms);
                 #else
-                    curandGenerateNormal( gen, d_rand_spin, 3*::atoms::num_atoms, 0.0, 1.0);
+                    curandGenerateNormal( gen, d_rand_spin, d_rand_spin_length, 0.0, 1.0);
                     curandGenerateUniform( gen, d_rand_accept, ::atoms::num_atoms);
                 #endif
 
@@ -537,16 +546,16 @@ namespace vcuda
                             d_rand_spin, d_rand_accept,
                             d_accepted,
                             ::cu::atoms::d_spin,
-                            ::cu::d_x_external_field, ::cu::d_y_external_field, ::cu::d_z_external_field,
+                            sim::H_vec[0]*sim::H_applied, sim::H_vec[1]*sim::H_applied, sim::H_vec[2]*sim::H_applied,
                             ::vcuda::internal::exchange::d_csr_rows, ::vcuda::internal::exchange::d_coo_cols, ::vcuda::internal::exchange::d_coo_vals,
                             step_size, sim::temperature, colour_list[i].size(), ::atoms::num_atoms,
                             ::montecarlo::algorithm, (cu_real_t)::montecarlo::internal::adaptive_sigma );
 
                 }
 
-                //cudaMemcpy(cu::atoms::d_x_spin, cu::exchange::d_spin3n, 				            ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
-                //cudaMemcpy(cu::atoms::d_y_spin, cu::exchange::d_spin3n + ::atoms::num_atoms, 		::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
-                //cudaMemcpy(cu::atoms::d_z_spin, cu::exchange::d_spin3n + 2 * ::atoms::num_atoms, 	::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
+                //cudaMemcpy(cu::atoms::d_x_spin, cu::exchange::d_spin3n,                       ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
+                //cudaMemcpy(cu::atoms::d_y_spin, cu::exchange::d_spin3n + ::atoms::num_atoms,     ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
+                //cudaMemcpy(cu::atoms::d_z_spin, cu::exchange::d_spin3n + 2 * ::atoms::num_atoms,    ::atoms::num_atoms * sizeof(cu_real_t), cudaMemcpyDeviceToDevice);
 
 
                 // wrap raw pointer with a device_ptr
@@ -557,7 +566,7 @@ namespace vcuda
 
                 // calculate new adaptive step sigma angle
                 if (::montecarlo::algorithm == ::montecarlo::adaptive){
-                    const cu_real_t last_rejection_rate = rejected_moves/::atoms::num_atoms;
+                    const cu_real_t last_rejection_rate = cu_real_t(rejected_moves)/::atoms::num_atoms;
                     const cu_real_t factor = 0.5 / last_rejection_rate;
                     ::montecarlo::internal::adaptive_sigma *= factor;
                     // check for excessive range (too small angles takes too long to grow, too large doesn't improve performance) and truncate
@@ -568,7 +577,6 @@ namespace vcuda
                 sim::mc_statistics_moves += ::atoms::num_atoms;
                 sim::mc_statistics_reject += rejected_moves;
 
-                vcuda::transfer_spin_positions_from_gpu_to_cpu();
                 //Output debugging
                 //std::vector<double> hx, hy, hz;
                 //hx.resize(::atoms::num_atoms);

@@ -1,13 +1,14 @@
 //------------------------------------------------------------------------------
 //
-// This header file is part of the VAMPIRE open source package under the
-// GNU GPL (version 2) licence (see licence file for details).
+//   This file is part of the VAMPIRE open source package under the
+//   GNU GPL (version 2) licence (see licence file for details).
 //
-// (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015. All rights reserved.
+//   (c) O Arbelaez Echeverri, M A Ellis & R F L Evans 2015.
+//   All rights reserved.
 //
 //------------------------------------------------------------------------------
-#ifndef CUDA_DATA_HPP_
-#define CUDA_DATA_HPP_
+#ifndef CUDA_DATA_H_
+#define CUDA_DATA_H_
 
 #include "typedefs.hpp"
 /*
@@ -119,6 +120,7 @@ namespace vcuda
       namespace mp
       {
          extern material_parameters_t *d_material_params;
+         extern material_parameters_rotational_t *d_material_params_r;
       } /* mp */
 
       extern cu_real_t *d_x_spin_field;
@@ -138,6 +140,8 @@ namespace vcuda
       extern cu_real_t *d_x_mu0H_dip_field;
       extern cu_real_t *d_y_mu0H_dip_field;
       extern cu_real_t *d_z_mu0H_dip_field;
+
+      extern cu_real_t *d_neel_tensor;
 
 
       /*

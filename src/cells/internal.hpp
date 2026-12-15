@@ -28,9 +28,6 @@
 #include "cells.hpp"
 #include "material.hpp"
 
-// cells module headers
-#include "internal.hpp"
-
 namespace cells{
 
    namespace internal{
@@ -45,8 +42,11 @@ namespace cells{
 //      extern bool enabled; // enable localised temperature pulse calculation
       extern bool initialised; /// flag set if initialised
       //extern int num_cells; /// number of macro-cells
-      extern std::vector<double> total_moment_array;
-      extern std::vector<double> cell_position_array; /// position of cells in x,y,z (3*n) MIRRORED on all CPUs // dont need this
+
+      // Number of atoms of any kind (magnetic + non-magnetic) in each cell, used to keep
+      // non-magnetic-only cells when probe_non_magnetic_cells is enabled
+      extern std::vector<int> num_any_atoms_in_cell;
+
 
       extern std::vector<double> spin_array_x;
       extern std::vector<double> spin_array_y;
@@ -54,6 +54,14 @@ namespace cells{
       extern std::vector<int> atom_type_array;
      // extern std::vector<int> atom_cell_id_array;
       extern int num_atoms;
+
+      // shared cell arrays (shared.cpp): from the local cells of each process only (compact), or copied from the full
+      // size replicated arrays
+      void initialise_shared_arrays_compact(const int num_local_atoms, const std::vector<double>& atom_coords_x,
+                                            const std::vector<double>& atom_coords_y, const std::vector<double>& atom_coords_z,
+                                            const int total_atoms_non_filler, const double unit_cell_size_x,
+                                            const double unit_cell_size_y, const double unit_cell_size_z);
+      void copy_full_arrays_to_shared();
       //extern int num_local_atoms;
 
       //-------------------------------------------------------------------------

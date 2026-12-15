@@ -4,9 +4,10 @@
 //   Free BSD licence (see licence file for details).
 //
 //   (c) Andrew J Naden, Richard F L Evans and Rory Pond 2016-2019.
-//       All rights reserved.
+//   All rights reserved.
 //
-//   Email: richard.evans@york.ac.uk and rory.pond@york.ac.uk
+//   Email: richard.evans@york.ac.uk
+//          rory.pond@york.ac.uk
 //
 //------------------------------------------------------------------------------
 //
@@ -22,12 +23,14 @@
 #include "sim.hpp"
 #include "micromagnetic.hpp"
 #include "spintransport.hpp"
-
+#include "sld.hpp"
+#include "atoms.hpp"
+#include "../spinlattice/internal.hpp"
 // vio module headers
 #include "internal.hpp"
 
 namespace vout{
-	// Output Function 0
+   // Output Function 0
    std::string generic_output_int(std::string str,uint64_t i, bool header){
       std::ostringstream res;
       vout::fixed_width_output result(res, vout::fw_size_int);
@@ -39,6 +42,40 @@ namespace vout{
       }
       return result.str();
     }
+
+    // New Output Function for Mean Perpendicular Coupling Field
+
+    void mean_coupling_field_vec(std::ostream& stream, bool header){
+
+      if(header){
+        stream << generic_output_double("Mean_Hc_x(T)", 0.0, header);
+        stream << generic_output_double("Mean_Hc_y(T)", 0.0, header);
+        stream << generic_output_double("Mean_Hc_z(T)", 0.0, header);
+         return;
+      }
+
+      double sum_hx = 0.0, sum_hy = 0.0, sum_hz = 0.0;
+      for (int i = 0; i < atoms::num_atoms; ++i) {
+         sum_hx += sld::internal::coupling_field_x[i];
+         sum_hy += sld::internal::coupling_field_y[i];
+         sum_hz += sld::internal::coupling_field_z[i];
+      }
+
+      double mean_hx = 0.0, mean_hy = 0.0, mean_hz = 0.0;
+      if (atoms::num_atoms > 0) {
+         double n_atoms_double = static_cast<double>(atoms::num_atoms);
+         mean_hx = sum_hx / n_atoms_double;
+         mean_hy = sum_hy / n_atoms_double;
+         mean_hz = sum_hz / n_atoms_double;
+      }
+
+      stream << generic_output_double("", mean_hx, header);
+      stream << generic_output_double("", mean_hy, header);
+      stream << generic_output_double("", mean_hz, header);
+   }
+
+
+
     //--------------------------------------------------------------------------
     // Function to format a standard double variable including a file header
     //--------------------------------------------------------------------------
@@ -46,6 +83,12 @@ namespace vout{
 
       // resuting output stringstream
       std::ostringstream res;
+
+      // set custom precision if enabled
+      if(vout::custom_precision){
+         res.precision(vout::precision);
+         if(vout::fixed) res.setf(std::ios::fixed, std::ios::floatfield);
+      }
 
       // set up fixed width if defined
       vout::fixed_width_output result(res,vout::fw_size);
@@ -137,12 +180,12 @@ namespace vout{
 
    // Output Function 16 - with Header
    void constraint_phi(std::ostream& stream, bool header){
-      stream << generic_output_double("Con_phi",sim::constraint_phi,header);
+      stream << generic_output_double("Con_phi",montecarlo::constraint_phi,header);
    }
 
    // Output Function 17 - with Header
    void constraint_theta(std::ostream& stream, bool header){
-      stream << generic_output_double("Con_theta",sim::constraint_theta,header);
+      stream << generic_output_double("Con_theta",montecarlo::constraint_theta,header);
    }
 
    // Output Function 18 - with Header
@@ -200,7 +243,7 @@ namespace vout{
    }
    // Output Function 22
    void phonon_temperature(std::ostream& stream, bool header){
-     stream << generic_output_double("Phonon_temp",sim::TTTp,header);
+     stream << generic_output_double("Phonon_temp",program::TTTp,header);
    }
 
    // Output Function 23 - with Header
@@ -252,153 +295,163 @@ namespace vout{
       stream << result.str();
    }
 
-	// Output Function 26 - with Header
-	void mat_mdoth(std::ostream& stream, bool header){
-		// initialise vector of H
-		std::vector<double> H(&sim::H_vec[0], &sim::H_vec[0]+3);
-		stream << stats::material_magnetization.output_normalized_magnetization_dot_product(H,header);
-	}
+   // Output Function 26 - with Header
+   void mat_mdoth(std::ostream& stream, bool header){
+      // initialise vector of H
+      std::vector<double> H(&sim::H_vec[0], &sim::H_vec[0]+3);
+      stream << stats::material_magnetization.output_normalized_magnetization_dot_product(H,header);
+   }
 
-	// Output Function 27 - with Header
-	void total_energy(std::ostream& stream, bool header){
+   // Output Function 27 - with Header
+   void total_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_energy(stats::total,header);
-	}
+   }
 
-	// Output Function 28 - with Header
-	void mean_total_energy(std::ostream& stream, bool header){
+   // Output Function 28 - with Header
+   void mean_total_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_mean_energy(stats::total,header);
-	}
+   }
 
-	// Output Function 29 - with Header
-	void total_anisotropy_energy(std::ostream& stream, bool header){
+   // Output Function 29 - with Header
+   void total_anisotropy_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_energy(stats::anisotropy,header);
-	}
+   }
 
-	// Output Function 30 - with Header
-	void mean_total_anisotropy_energy(std::ostream& stream, bool header){
+   // Output Function 30 - with Header
+   void mean_total_anisotropy_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_mean_energy(stats::anisotropy,header);
-	}
+   }
 
-	// Output Function 31
-	/*void total_cubic_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::cubic_anisotropy, stats::total);
-	}
+   // Output Function 31
+   /*void total_cubic_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::cubic_anisotropy, stats::total);
+   }
 
-	// Output Function 32
-	void mean_total_cubic_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::cubic_anisotropy, stats::mean);
-	}
+   // Output Function 32
+   void mean_total_cubic_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::cubic_anisotropy, stats::mean);
+   }
 
-	// Output Function 33
-	void total_surface_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::surface_anisotropy, stats::total);
-	}
+   // Output Function 33
+   void total_surface_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::surface_anisotropy, stats::total);
+   }
 
-	// Output Function 34
-	void mean_total_surface_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::surface_anisotropy, stats::mean);
-	}*/
+   // Output Function 34
+   void mean_total_surface_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::surface_anisotropy, stats::mean);
+   }*/
 
-	// Output Function 35 - with Header
-	void total_exchange_energy(std::ostream& stream, bool header){
+   // Output Function 35 - with Header
+   void total_exchange_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_energy(stats::exchange,header);
-	}
+   }
 
-	// Output Function 36 - with Header
-	void mean_total_exchange_energy(std::ostream& stream, bool header){
+   // Output Function 36 - with Header
+   void mean_total_exchange_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_mean_energy(stats::exchange,header);
-	}
+   }
 
-	// Output Function 37 - with Header
-	void total_applied_field_energy(std::ostream& stream, bool header){
+   // Output Function 37 - with Header
+   void total_applied_field_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_energy(stats::applied_field,header);
-	}
+   }
 
-	// Output Function 38 - with Header
-	void mean_total_applied_field_energy(std::ostream& stream, bool header){
+   // Output Function 38 - with Header
+   void mean_total_applied_field_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_mean_energy(stats::applied_field,header);
-	}
+   }
 
-	// Output Function 39 - with Header
-	void total_magnetostatic_energy(std::ostream& stream, bool header){
+   // Output Function 39 - with Header
+   void total_magnetostatic_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_energy(stats::magnetostatic,header);
-	}
+   }
 
-	// Output Function 40 - with Header
-	void mean_total_magnetostatic_energy(std::ostream& stream, bool header){
+   // Output Function 40 - with Header
+   void mean_total_magnetostatic_energy(std::ostream& stream, bool header){
       stream << stats::system_energy.output_mean_energy(stats::magnetostatic,header);
-	}
+   }
 
-	// Output Function 41
-	/*void total_so_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::second_order_anisotropy, stats::total);
-	}
+   // Output DMI energy - with Header
+   void total_dmi_energy(std::ostream& stream, bool header){
+      stream << stats::system_energy.output_energy(stats::dmi,header);
+   }
 
-	// Output Function 42
-	void mean_total_so_anisotropy_energy(std::ostream& stream,bool header){
-		stats::output_energy(stream, stats::second_order_anisotropy, stats::mean);
-	}*/
+   // Output mean DMI energy - with Header
+   void mean_total_dmi_energy(std::ostream& stream, bool header){
+      stream << stats::system_energy.output_mean_energy(stats::dmi,header);
+   }
 
-	// Output Function 43 - with Header
-	void height_mvec(std::ostream& stream, bool header){
-		stream << stats::height_magnetization.output_normalized_magnetization(header);
-	}
+   // Output Function 41
+   /*void total_so_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::second_order_anisotropy, stats::total);
+   }
 
-	// Output Function 44 - with Header
-	void material_height_mvec(std::ostream& stream, bool header){
-		stream << stats::material_height_magnetization.output_normalized_magnetization(header);
-	}
+   // Output Function 42
+   void mean_total_so_anisotropy_energy(std::ostream& stream,bool header){
+      stats::output_energy(stream, stats::second_order_anisotropy, stats::mean);
+   }*/
 
-	// Output Function 45 - with Header
-	void height_mvec_actual(std::ostream& stream, bool header){
-		stream << stats::height_magnetization.output_magnetization(header);
-	}
+   // Output Function 43 - with Header
+   void height_mvec(std::ostream& stream, bool header){
+      stream << stats::height_magnetization.output_normalized_magnetization(header);
+   }
 
-	// Output Function 46 - with Header
-	void material_height_mvec_actual(std::ostream& stream, bool header){
-		stream << stats::material_height_magnetization.output_magnetization(header);
-	}
+   // Output Function 44 - with Header
+   void material_height_mvec(std::ostream& stream, bool header){
+      stream << stats::material_height_magnetization.output_normalized_magnetization(header);
+   }
 
-	// Output Function 47 - with Header
-	void fmr_field_strength(std::ostream& stream, bool header){
-		stream << sim::fmr_field << "\t";
-	}
+   // Output Function 45 - with Header
+   void height_mvec_actual(std::ostream& stream, bool header){
+      stream << stats::height_magnetization.output_magnetization(header);
+   }
+
+   // Output Function 46 - with Header
+   void material_height_mvec_actual(std::ostream& stream, bool header){
+      stream << stats::material_height_magnetization.output_magnetization(header);
+   }
+
+   // Output Function 47 - with Header
+   void fmr_field_strength(std::ostream& stream, bool header){
+      stream << sim::fmr_field << "\t";
+   }
 
    // Output Function 48 - with Header
-	void mean_mvec(std::ostream& stream, bool header){
-		stream << stats::system_magnetization.output_normalized_mean_magnetization(header);
-	}
+   void mean_mvec(std::ostream& stream, bool header){
+      stream << stats::system_magnetization.output_normalized_mean_magnetization(header);
+   }
 
    // Output Function 49 - with Header
-	void mat_mean_mvec(std::ostream& stream, bool header){
-		stream << stats::material_magnetization.output_normalized_mean_magnetization(header);
-	}
+   void mat_mean_mvec(std::ostream& stream, bool header){
+      stream << stats::material_magnetization.output_normalized_mean_magnetization(header);
+   }
 
    // Output Function 50 - with Header
    void mean_material_susceptibility(std::ostream& stream, bool header){
-		stream << stats::material_susceptibility.output_mean_susceptibility(sim::temperature,header);
-	}
+      stream << stats::material_susceptibility.output_mean_susceptibility(sim::temperature,header);
+   }
 
    // Output Function 997 - with Header
    void material_binder_cumulant(std::ostream& stream, bool header){
-		stream << stats::material_binder_cumulant.output_binder_cumulant(header);
+      stream << stats::material_binder_cumulant.output_binder_cumulant(header);
    }
 
-	// Output Function 51 - with Header
+   // Output Function 51 - with Header
    void mean_height_magnetisation_length(std::ostream& stream, bool header){
-		stream << stats::height_magnetization.output_mean_magnetization_length(header);
-	}
+      stream << stats::height_magnetization.output_mean_magnetization_length(header);
+   }
 
-	// Output Function 51 - with Header
+   // Output Function 51 - with Header
    void mean_height_magnetisation(std::ostream& stream, bool header){
-		stream << stats::height_magnetization.output_mean_magnetization(header);
-	}
+      stream << stats::height_magnetization.output_mean_magnetization(header);
+   }
 
-	// Output Function 60
-	void MPITimings(std::ostream& stream, bool header){
-		stream << vmpi::AverageComputeTime+vmpi::AverageWaitTime << "\t" << vmpi::AverageComputeTime << "\t" << vmpi::AverageWaitTime;
-		stream << "\t" << vmpi::MaximumComputeTime << "\t" << vmpi::MaximumWaitTime << "\t";
-	}
+   // Output Function 60
+   void MPITimings(std::ostream& stream, bool header){
+      stream << vmpi::AverageComputeTime+vmpi::AverageWaitTime << "\t" << vmpi::AverageComputeTime << "\t" << vmpi::AverageWaitTime;
+      stream << "\t" << vmpi::MaximumComputeTime << "\t" << vmpi::MaximumWaitTime << "\t";
+   }
 
    // Output Function 61 - with Header
    void mean_system_specific_heat(std::ostream& stream, bool header){
@@ -420,6 +473,16 @@ namespace vout{
       stream << stats::material_energy.output_mean_energy(stats::total,header);
    }
 
+   // Output material DMI energy - with Header
+   void material_dmi_energy(std::ostream& stream, bool header){
+      stream << stats::material_energy.output_energy(stats::dmi,header);
+   }
+
+   // Output material mean DMI energy - with Header
+   void material_mean_dmi_energy(std::ostream& stream, bool header){
+      stream << stats::material_energy.output_mean_energy(stats::dmi,header);
+   }
+
    // Output Function 65
    void resistance(std::ostream& stream, bool header){
       stream << generic_output_double("resistance", spin_transport::total_resistance, header);
@@ -432,7 +495,7 @@ namespace vout{
 
    // Output Function 67
    void domain_wall_position(std::ostream& stream, bool header){
-      stream << sim::domain_wall_centre;
+      stream << program::domain_wall_centre;
    }
 
    // Output Function 68
@@ -451,7 +514,7 @@ namespace vout{
          stream << "MS" << "\t";
       }
       else{
-         stream << sim::Ms << "\t";
+         stream << program::Ms << "\t";
       }
    }
 
@@ -461,7 +524,7 @@ namespace vout{
          stream << "x-pos" << "\t";
       }
       else{
-         stream << sim::track_pos_x << "\t";
+         stream << program::track_pos_x << "\t";
       }
    }
 
@@ -471,7 +534,7 @@ namespace vout{
          stream << "z pos" << "\t";
       }
       else{
-         stream << sim::track_pos_z << "\t";
+         stream << program::track_pos_z << "\t";
       }
    }
 
@@ -499,4 +562,90 @@ namespace vout{
    void material_spin_temp(std::ostream& stream, bool header){
       stream << stats::material_spin_temp.output_spin_temp(header);
    }
+
+   // Output Function 78 - with Header
+   void mean_system_spin_length(std::ostream& stream, bool header){
+      stream << stats::system_spin_length.output_mean_spin_length(header);
+   }
+
+   // Output Function 79 - with Header
+   void mean_material_spin_length(std::ostream& stream, bool header){
+      stream << stats::material_spin_length.output_mean_spin_length(header);
+   }
+
+   // Output Function 80 - with Header
+   void mean_height_spin_length(std::ostream& stream, bool header){
+      stream << stats::height_spin_length.output_mean_spin_length(header);
+   }
+
+   // Output Function 81
+   void potential_energy(std::ostream& stream, bool header){
+      stream << stats::system_sld_energy.output_sld_energy(stats::potential, header);
+   }
+
+   // Output Function 82
+   void kinetic_energy(std::ostream& stream, bool header){
+      stream << stats::system_sld_energy.output_sld_energy(stats::kinetic, header);
+   }
+
+   // Output Function 83
+   void sld_exchange_energy(std::ostream& stream, bool header){
+      stream << stats::system_sld_energy.output_sld_energy(stats::sld_exchange, header);
+   }
+
+   // Output Function 84
+   void sld_coupling_energy(std::ostream& stream, bool header){
+      stream << stats::system_sld_energy.output_sld_energy(stats::sld_coupling, header);
+   }
+
+   // Output Function 85
+   void sld_total_energy(std::ostream& stream, bool header){
+      stream << stats::system_sld_energy.output_sld_energy(stats::sld_total, header);
+   }
+
+   // Output Function 86
+   //void sld_total_spin_energy(std::ostream& stream, bool header){
+   //   stream << stats::system_sld_energy.output_sld_energy(stats::sld_spin, header);
+   //}
+
+   // Output Function 87 - with Header
+   void syslatticetemp(std::ostream& stream, bool header){
+      stream << stats::system_lattice_temp.output_lattice_temp(header);
+   }
+
+   // Output Function 88 - with Header
+   void mean_syslatticetemp(std::ostream& stream, bool header){
+      stream << stats::system_lattice_temp.output_mean_lattice_temp(header);
+   }
+
+  // Output Function 89
+    void material_lattice_temp(std::ostream& stream, bool header){
+   stream << stats::material_lattice_temp.output_lattice_temp(header);
+   }
+
+  // Output Function 90
+    void material_mean_syslatticetemp(std::ostream& stream, bool header){
+   stream << stats::material_lattice_temp.output_mean_lattice_temp(header);
+    }
+
+   // Cubic geofencing state of the magnetisation - with Header
+   void cubic_geofencing(std::ostream& stream, bool header){
+      stream << stats::output_geofencing_state(stats::cubic_geofencing, header);
+   }
+
+   // Uniaxial geofencing state of the magnetisation - with Header
+   void uniaxial_geofencing(std::ostream& stream, bool header){
+      stream << stats::output_geofencing_state(stats::uniaxial_geofencing, header);
+   }
+
+   // Cubic per-spin geofencing - with Header
+   void cubic_per_spin_geofencing(std::ostream& stream, bool header){
+      stream << stats::output_per_spin_geofencing(stats::cubic_geofencing, header);
+   }
+
+   // Uniaxial per-spin geofencing - with Header
+   void uniaxial_per_spin_geofencing(std::ostream& stream, bool header){
+      stream << stats::output_per_spin_geofencing(stats::uniaxial_geofencing, header);
+   }
+
 }
