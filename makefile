@@ -37,27 +37,27 @@ DEPFLAGS=-MMD -MP
 
 # Specify compiler for MPI compilation with openmpi
 export OMPI_CXX=g++
-#export OMPI_CXX=icc
+#export OMPI_CXX=icpx
 #export OMPI_CXX=pathCC
 
 # Specify compiler for MPI compilation with mpich
 #export MPICH_CXX=g++
 #export MPICH_CXX=bgxlc++
 
-ICC=icc $(CXXSTD) -DCOMP='"Intel C++ Compiler"'
+ICC=icpx $(CXXSTD) -DCOMP='"Intel C++ Compiler"'
 GCC=g++ $(CXXSTD) -DCOMP='"GNU C++ Compiler"'
 LLVM=clang++ $(CXXSTD) -DCOMP='"LLVM C++ Compiler"'
 PCC=pathCC -DCOMP='"Pathscale C++ Compiler"'
 IBM=bgxlc++ -DCOMP='"IBM XLC++ Compiler"'
 MPICC=mpicxx $(CXXSTD) -DMPICF
-MPIICC=mpiicpc $(CXXSTD) -DMPICF
+MPIICC=mpiicpx $(CXXSTD) -DMPICF
 
 export LANG=C
 export LC_ALL=C
 
 # Debug Flags
-ICC_DBCFLAGS= -O0 -C -I./hdr
-ICC_DBLFLAGS= -C -I./hdr
+ICC_DBCFLAGS= -O0 -g -I./hdr
+ICC_DBLFLAGS= -g -I./hdr
 
 GCC_DBCFLAGS= -g -pg -fprofile-arcs -ftest-coverage -Wall -Wextra -O0 -fbounds-check -pedantic -Wno-long-long -I./hdr $(FFTW) -Wsign-compare
 GCC_DBLFLAGS= -g -pg -fprofile-arcs -ftest-coverage -lstdc++ -fbounds-check -I./hdr $(FFTW) -Wsign-compare
@@ -72,10 +72,10 @@ LLVM_DBCFLAGS= -Wall -Wextra -O0 -pedantic -Wno-long-long -I./hdr $(FFTW) -Wsign
 LLVM_DBLFLAGS= -Wall -Wextra -O0 -lstdc++ -I./hdr $(FFTW) -Wsign-compare
 
 # Performance Flags
-ICC_CFLAGS= -O3 -axCORE-AVX2 -fno-alias -align -falign-functions -I./hdr
-ICC_LDFLAGS= -I./hdr -axCORE-AVX2
-#ICC_CFLAGS= -O3 -xT -ipo -static -fno-alias -align -falign-functions -vec-report -I./hdr
-#ICC_LDFLAGS= -lstdc++ -ipo -I./hdr -xT -vec-report
+# Intel oneAPI icpx (the classic icc/icpc have been removed). icpx defaults to -fp-model=fast, which allows
+# value-changing optimisations, so ask for precise floating point as with the other compilers.
+ICC_CFLAGS= -O3 -axCORE-AVX2 -fp-model=precise -I./hdr $(FFTW)
+ICC_LDFLAGS= -I./hdr -axCORE-AVX2 $(FFTW)
 
 # -fno-math-errno: sqrt and other maths functions need not set errno (vampire never reads it), which lets
 # loops containing them vectorise; it does not change any result. Default on macOS clang, not on Linux.
