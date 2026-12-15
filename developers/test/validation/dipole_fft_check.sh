@@ -31,6 +31,9 @@
 #     cells must be within TOL_CELL (default 0.2; measured 0.136) relative rms of the cell
 #     averages of the atomistic field, and hierarchical must equal tensor
 #     within 1e-6
+#   - a film one unit cell thick along z: serially a static case as above; the
+#     parallel solver (FFTW-MPI cannot plan a grid of length 1 along z) must
+#     refuse it with an error
 #   - a unit cell file with two atoms at the same position must be refused
 #
 #    developers/test/validation/dipole_fft_check.sh [vampire binary] [MPI ranks]
@@ -170,6 +173,17 @@ dimensions:system-size-x = 3.0 !nm
 dimensions:system-size-y = 3.0 !nm
 dimensions:system-size-z = 2.0 !nm
 dipole:non-magnetic-sensors" < <(echo "material:num-materials=2"; mat 1 2.2 random "host-alloy" "alloy-fraction[2]=0.3"; mat 2 1.0 random "non-magnetic=keep")
+
+# a film one unit cell thick along z: a static case serially, refused by the parallel solver (below)
+thin_film="create:crystal-structure = sc
+dimensions:unit-cell-size = 2.87 !A
+dimensions:system-size-x = 3.0 !nm
+dimensions:system-size-y = 3.0 !nm
+dimensions:system-size-z = 0.2 !nm"
+if [ -z "$ranks" ]; then
+   static_cases="$static_cases one-cell-film"
+   new_case one-cell-film "$thin_film" < <(echo "material:num-materials=1"; mat 1 2.2 random)
+fi
 
 for case in $static_cases $sensor_cases; do
    simulation llg-heun 0.0 0 >> "$work/$case/input.base"
@@ -364,6 +378,21 @@ elif grep -q "two atoms on the same lattice site" "$work/duplicate/log"; then
    echo "PASS duplicate: two atoms on one lattice site refused"
 else
    echo "FAIL duplicate: vampire stopped without the expected message"; tail -n 5 "$work/duplicate/stdout"; fail=1
+fi
+
+#------------------------------------------------------------------------------
+# The parallel solver must refuse a film one unit cell thick along z
+#------------------------------------------------------------------------------
+if [ -n "$ranks" ]; then
+   new_case one-cell-film "$thin_film" < <(echo "material:num-materials=1"; mat 1 2.2 random)
+   { cat "$work/one-cell-film/input.base"; simulation llg-heun 0.0 0; echo "dipole:solver = atomistic-fft"; } > "$work/one-cell-film/input"
+   if (cd "$work/one-cell-film" && launch); then
+      echo "FAIL one-cell-film: the parallel solver did not refuse a film one unit cell thick"; fail=1
+   elif grep -q "one unit cell thick along z" "$work/one-cell-film/log"; then
+      echo "PASS one-cell-film: refused by the parallel solver"
+   else
+      echo "FAIL one-cell-film: vampire stopped without the expected message"; tail -n 5 "$work/one-cell-film/stdout"; fail=1
+   fi
 fi
 
 [ $fail = 0 ] && echo "OVERALL PASS" || echo "OVERALL FAIL"

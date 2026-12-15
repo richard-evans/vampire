@@ -141,6 +141,14 @@ namespace dipole{
          void slab_decomposition(int64_t& local_nx,      // number of x planes held by this process
                                  int64_t& local_x_start){ // first x plane held by this process
 
+            // FFTW-MPI cannot plan the transforms of a grid one unit cell long along z (the
+            // last dimension); one cell along x or y works. Nz is the same on every process.
+            if(Nz == 1){
+               err::fatal("Error - the parallel atomistic FFT dipole solver cannot be used for a system one unit cell "
+                          "thick along z (FFTW-MPI cannot plan the transforms). Use the serial version of vampire, "
+                          "or another dipole solver (e.g. dipole:solver = atomistic or tensor).");
+            }
+
             const ptrdiff_t n[3] = {Nx, Ny, Nz/2+1};
             ptrdiff_t n0, start0, n1, start1;
             fftw_mpi_local_size_many_transposed(3, n, 1, FFTW_MPI_DEFAULT_BLOCK, FFTW_MPI_DEFAULT_BLOCK,
