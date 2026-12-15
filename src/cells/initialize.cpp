@@ -184,7 +184,8 @@ namespace cells{
 
          cells::num_atoms_in_cell.resize(cells::num_cells,0);
          cells::num_atoms_in_cell_global.resize(0);
-         cells::internal::num_any_atoms_in_cell.resize(cells::num_cells,0);
+         // atoms of any kind in each cell, needed only for cells:probe-non-magnetic-cells
+         if(cells::probe_non_magnetic_cells) cells::internal::num_any_atoms_in_cell.resize(cells::num_cells,0);
          cells::volume_array.resize(cells::num_cells,0.0);
 
          // Now add atoms to each cell as magnetic 'centre of mass'
@@ -200,7 +201,7 @@ namespace cells{
             cells::pos_array[3*local_cell+2] += atom_coords_z[atom];
 
             // count every atom (magnetic or not) in the cell, for cells:probe-non-magnetic-cells
-            cells::internal::num_any_atoms_in_cell[local_cell]++;
+            if(cells::probe_non_magnetic_cells) cells::internal::num_any_atoms_in_cell[local_cell]++;
 
             if(mp::material[type].non_magnetic==0){
 
@@ -232,7 +233,9 @@ namespace cells{
             MPI_Allreduce(MPI_IN_PLACE, &cells::num_atoms_in_cell[0],     cells::num_atoms_in_cell.size(),    MPI_INT,    MPI_SUM, MPI_COMM_WORLD);
             MPI_Allreduce(MPI_IN_PLACE, &cells::pos_and_mom_array[0],     cells::pos_and_mom_array.size(),    MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
             MPI_Allreduce(MPI_IN_PLACE, &cells::pos_array[0],     cells::pos_array.size(),    MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-            MPI_Allreduce(MPI_IN_PLACE, &cells::internal::num_any_atoms_in_cell[0], cells::internal::num_any_atoms_in_cell.size(), MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+            if(cells::probe_non_magnetic_cells){
+               MPI_Allreduce(MPI_IN_PLACE, &cells::internal::num_any_atoms_in_cell[0], cells::internal::num_any_atoms_in_cell.size(), MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+            }
             cells::num_atoms_in_cell_global.resize(cells::num_cells);
             cells::num_atoms_in_cell_global = cells::num_atoms_in_cell;
             MPI_Allreduce(MPI_IN_PLACE, &num_atoms_magnetic, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
@@ -308,8 +311,8 @@ namespace cells{
          //Set number of atoms in cell to zero
          for(int cell=0;cell<cells::num_cells;cell++){
             cells::num_atoms_in_cell[cell]=0;
-            cells::internal::num_any_atoms_in_cell[cell]=0;
          }
+         if(cells::probe_non_magnetic_cells) cells::internal::num_any_atoms_in_cell.assign(cells::num_cells,0);
 
          // Now re-update num_atoms in cell for local atoms only
          for(int atom=0;atom<num_local_atoms;atom++){
@@ -320,7 +323,7 @@ namespace cells{
             // Re-derive the local (this-rank) any-atom count alongside the
             // magnetic-only re-update below, for use in the local_cell_array
             // construction further down.
-            cells::internal::num_any_atoms_in_cell[local_cell]++;
+            if(cells::probe_non_magnetic_cells) cells::internal::num_any_atoms_in_cell[local_cell]++;
 
             // Consider only magnetic elements
             if(mp::material[type].non_magnetic==0){
