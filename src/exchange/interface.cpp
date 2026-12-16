@@ -40,12 +40,12 @@ namespace exchange{
          for(auto& J : Jij) J *= ef;
 
          if(Jij.size() == 1){
-            vin::check_for_valid_value(Jij[0], word, line, prefix, unit, "energy", -1e-18, 1e-18,"material"," < +/- 1.0e18");
+            vin::check_for_valid_value(Jij[0], word, line, prefix, unit, "energy", -1e-18, 1e-18,"material"," < +/- 1.0e-18");
             // set exchange constants
             exchange_matrix.set_exchange_values(material_i, material_j, neighbour, Jij);
          }
          else if(Jij.size() == 3){
-            vin::check_for_valid_vector(Jij, word, line, prefix, unit, "energy", -1e-18, 1e-18,"material"," < +/- 1.0e18");
+            vin::check_for_valid_vector(Jij, word, line, prefix, unit, "energy", -1e-18, 1e-18,"material"," < +/- 1.0e-18");
             // set exchange constants
             exchange_matrix.set_exchange_values(material_i, material_j, neighbour, Jij);
             internal::minimum_needed_exchange_type = exchange::vectorial;
@@ -147,7 +147,7 @@ namespace exchange{
       std::string test2 = "dzyaloshinskii-moriya-interaction-constant"; // long form
       if( (word == test) || (word == test2) ){
          double dmi = atof(value.c_str());
-         vin::check_for_valid_value(dmi, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e17");
+         vin::check_for_valid_value(dmi, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e-17");
          internal::mp[super_index].dmi[sub_index] = dmi;
          internal::enable_dmi = true; // Switch on dmi calculation and fully unrolled tensorial anisotropy
          return true;
@@ -220,7 +220,7 @@ namespace exchange{
       //------------------------------------------------------------------------
       test = "exchange-matrix-8th-nn";
       if( word == test ){
-         read_exchange_values(super_index, sub_index, 6, word, prefix, value, unit, line, internal::bilinear_exchange_constants);
+         read_exchange_values(super_index, sub_index, 7, word, prefix, value, unit, line, internal::bilinear_exchange_constants);
          return true;
       }
       //------------------------------------------------------------------------
@@ -294,7 +294,7 @@ namespace exchange{
       //------------------------------------------------------------------------
       test = "biquadratic-exchange-matrix-8th-nn";
       if( word == test ){
-         read_exchange_values(super_index, sub_index, 6, word, prefix, value, unit, line, internal::biquadratic_exchange_constants);
+         read_exchange_values(super_index, sub_index, 7, word, prefix, value, unit, line, internal::biquadratic_exchange_constants);
          exchange::biquadratic = true; // Switch on biquadratic exchange
          return true;
       }
@@ -316,7 +316,7 @@ namespace exchange{
       test = "kitaev-constant"; // short form
       if( word == test ){
          double k = atof(value.c_str());
-         vin::check_for_valid_value(k, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e17");
+         vin::check_for_valid_value(k, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e-17");
          internal::mp[super_index].kitaev[sub_index] = k;
          internal::enable_kitaev = true; // Switch on kitaev calculation and fully unrolled tensorial anisotropy
          return true;
@@ -325,7 +325,7 @@ namespace exchange{
       test = "four-spin-constant"; // short form
       if( word == test ){
          double fs = atof(value.c_str());
-         vin::check_for_valid_value(fs, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e17");
+         vin::check_for_valid_value(fs, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e-17");
          internal::mp[super_index].fs[sub_index] = fs;
          if(fs != 0.0) exchange::four_spin = true; // Switch on four-spin calc
          return true;

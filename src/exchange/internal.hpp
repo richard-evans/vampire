@@ -145,7 +145,7 @@ namespace exchange{
             // variables
             std::vector<double> dmi; // Dzyaloshinskii-Moriya interaction constant
             double dmi_sublattice_sign; // sign (+/-1) of the coupling of this moment to the DMI-mediating electrons
-            std::vector<double> kitaev; // Dzyaloshinskii-Moriya interaction constant
+            std::vector<double> kitaev; // Kitaev interaction constant
             std::vector<double> fs; //Four-spin interaction constant
 
             // constructor
@@ -260,6 +260,7 @@ namespace exchange{
                             std::vector<std::vector <neighbours::vector_t> >& cvectors);
       void unroll_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
       void unroll_normalised_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
+      void unroll_absolute_exchange_interactions_per_neighbour();
       void unroll_normalised_biquadratic_exchange_interactions();
       void exchange_fields(const int start_index, // first atom for exchange interactions to be calculated
                            const int end_index, // last +1 atom to be calculated

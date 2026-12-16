@@ -31,10 +31,20 @@ namespace exchange{
    //----------------------------------------------------------------------------
    void unroll_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear){
 
-      // if dmi is enabled then set exchange type to force normalised tensor form of exchange
+      //-------------------------------------------------------------------------
+      // The built-in DMI and Kitaev interactions add a tensor to the exchange of
+      // each neighbour pair i-j, and so need the tensorial form of exchange with
+      // one tensor for each neighbour. Normalised exchange is always unrolled
+      // for each neighbour, while exchange given in absolute units in the unit
+      // cell file is unrolled for each neighbour here, keeping all components
+      // of the unit cell exchange tensor.
+      //-------------------------------------------------------------------------
       if(internal::enable_dmi || internal::enable_kitaev){
          internal::exchange_type = exchange::tensorial;
-         internal::use_material_exchange_constants = true;
+         if(!internal::use_material_exchange_constants){
+            unroll_absolute_exchange_interactions_per_neighbour();
+            return;
+         }
       }
 
       // if normalised exchange is to be used (taking values from exchange matrix
@@ -111,6 +121,53 @@ namespace exchange{
             break;
 
       }
+
+      return;
+
+   }
+
+   //----------------------------------------------------------------------------
+   // Function to unroll exchange interactions given in absolute units (Joules)
+   // in the unit cell file into the tensorial exchange list, with one tensor for
+   // each neighbour. This is needed when the built-in DMI or Kitaev
+   // interactions add a tensor to each neighbour pair. All nine components of
+   // the unit cell exchange tensor are kept, normalised to mu_s^i.
+   //----------------------------------------------------------------------------
+   void unroll_absolute_exchange_interactions_per_neighbour(){
+
+      // the material exchange matrix is not used for exchange in absolute units
+      if(internal::bilinear_exchange_constants.get_max_materials() > 0){
+         err::warning("Warning! The unit cell file gives exchange in absolute units (Joules), so material:exchange-matrix is ignored. "
+                      "Use a normalised-* exchange type in the unit cell file for the exchange to be multiplied by the material exchange-matrix.");
+      }
+
+      std::cout << "Using tensorial form of exchange interaction with " << cs::unit_cell.bilinear.interaction.size() << " total interactions, unrolled for each neighbour." << std::endl;
+      zlog << zTs() << "Unrolled exchange template requires " << 9.0*double(atoms::neighbour_list_array.size())*double(sizeof(double))*1.0e-6 << "MB RAM" << std::endl;
+
+      // one zeroed tensor for each neighbour
+      atoms::t_exchange_list.resize(atoms::neighbour_list_array.size());
+
+      // loop over all interactions
+      for(int atom = 0; atom < atoms::num_atoms; atom++){
+         const int imaterial = atoms::type_array[atom];
+         const double imus = 1.0 / mp::material[imaterial].mu_s_SI; // get inverse spin moment
+         for(int nn = atoms::neighbour_list_start_index[atom]; nn <= atoms::neighbour_list_end_index[atom]; nn++){
+
+            // get unit cell interaction id
+            const int i = atoms::neighbour_interaction_type_array[nn];
+
+            // set exchange tensor, normalising to mu_s^i
+            for(int a = 0; a < 3; a++){
+               for(int b = 0; b < 3; b++){
+                  atoms::t_exchange_list[nn].Jij[a][b] = cs::unit_cell.bilinear.interaction[i].Jij[a][b] * imus;
+               }
+            }
+
+            // reset interaction id to neighbour number
+            atoms::neighbour_interaction_type_array[nn] = nn;
+
+         } // end of neighbour loop
+      } // end of atom loop
 
       return;
 

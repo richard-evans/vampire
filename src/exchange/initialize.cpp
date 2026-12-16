@@ -11,6 +11,8 @@
 //
 
 // C++ standard library headers
+#include <algorithm>
+#include <sstream>
 
 // Vampire headers
 #include "atoms.hpp"
@@ -149,6 +151,28 @@ namespace exchange{
                      // Jji is zero, now check for Jij == 0.0+tolerance
                      if(fabs( Jij[v] ) > 1.0e-200) exchange_error(i, j, s, Jij, Jji, "biquadratic");
                   }
+               }
+            }
+         }
+      }
+
+      //-----------------------------------------------------------------------------
+      // Check that Kitaev constants are symmetric for i->j and j->i interactions
+      //-----------------------------------------------------------------------------
+      if(exchange::internal::enable_kitaev){
+         const int num_kitaev_materials = exchange::internal::mp.size();
+         for(int i = 0; i < num_kitaev_materials; i++){
+            for(int j = 0; j < i; j++){
+               const double Kij = exchange::internal::mp[i].kitaev[j];
+               const double Kji = exchange::internal::mp[j].kitaev[i];
+               // allow for rounding when the two values are given in different units
+               if(fabs(Kij - Kji) > 1.0e-5 * std::max(fabs(Kij), fabs(Kji))){
+                  std::stringstream message;
+                  message << "Error! Non-symmetric Kitaev interactions for materials " << i+1 << " and " << j+1 << ": "
+                          << "material[" << i+1 << "]:kitaev-constant[" << j+1 << "] = " << Kij << " and "
+                          << "material[" << j+1 << "]:kitaev-constant[" << i+1 << "] = " << Kji << ". "
+                          << "The Kitaev constant must be the same for both directions of the interaction. Exiting.";
+                  err::fatal(message.str());
                }
             }
          }

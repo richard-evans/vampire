@@ -186,6 +186,14 @@ int main(int argc, char* argv[]){
       // the same chain with extra A-A and B-B bonds at 6 A (J = 0) beyond the 3.5 A Kitaev cutoff: they must add no Kitaev
       // term, so the energy is unchanged (these bonds used to get the previous neighbour's Kitaev tensor, -7.4156e-19 J)
       if( !final_values_test("exchange/kitaev-cutoff", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // the same chain with exchange in absolute units in the unit cell file (J = 1e-21 J, no exchange-matrix): the
+      // exchange must be kept with Kitaev enabled (it used to be multiplied by the unset exchange-matrix, giving zero)
+      if( !final_values_test("exchange/kitaev-absolute", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // and with K = 0 the energy must equal that without Kitaev, E = -N J (S_A.S_B)
+      if( !final_values_test("exchange/kitaev-absolute-zero", { {"exchange energy", 0, -1.086090160499898e-18, 1.0e-10} }, exe ) ) fail += 1;
+      // Kitaev acts only between magnetic atoms: with material B non-magnetic (kept) K = 0.5e-21 J must add nothing,
+      // leaving the bilinear exchange of the A spins, E = -N/2 J (S_A.S_B)
+      if( !final_values_test("exchange/kitaev-non-magnetic", { {"exchange energy", 0, -5.430450802499443e-19, 1.0e-10} }, exe ) ) fail += 1;
       // four-spin exchange, E_q = -(D/3)[(Si.Sj)(Sk.Sl) + (Si.Sk)(Sj.Sl) + (Si.Sl)(Sj.Sk)] per quartet
       // simple cubic, centre and three nearest neighbours at 90 degrees: 8 quartets per atom, uniform state
       // E = -8 N D, D = 2e-22 J, for N = 343 spins

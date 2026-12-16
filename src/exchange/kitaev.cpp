@@ -11,12 +11,15 @@
 //
 
 // C++ standard library headers
+#include <sstream>
 
 // Vampire headers
 #include "atoms.hpp"
+#include "errors.hpp"
 #include "exchange.hpp"
 #include "material.hpp"
 #include "vio.hpp"
+#include "vmpi.hpp"
 
 // exchange module headers
 #include "internal.hpp"
@@ -32,11 +35,17 @@ namespace internal{
    //                                O --------- O
    //                                i    e_ij   j
    //
-   // For neighbours i and j, the Kitaev interaction is reflected as an
-   // anisotropy with an easy axis along e_ij. This is done by computing the
-   // direction vector between neighbour atoms and then adding an appropriate
-   // contribution to the exchange tensor. A standard cutoff range is applied to
-   // limit the interaction range to nearest neighbours.
+   // For neighbours i and j the energy is
+   //
+   //       E_ij = + K_ij (S_i . e_ij)(S_j . e_ij)
+   //
+   // where K_ij = material[i]:kitaev-constant[j] (Joules), so that K_ij > 0
+   // favours antiparallel components of the spins along the bond, and K_ij < 0
+   // parallel ones. This is the opposite sign to the bilinear exchange,
+   // E = - J_ij S_i . S_j. The term is added to the exchange tensor of each
+   // neighbour pair, which gives E = - S_i . J_ij . S_j, and so
+   // J_ij -= K_ij e_ij e_ij^T / mu_s^i. Only bonds between magnetic atoms
+   // within exchange:kitaev-cutoff-range are included.
    //
    //------------------------------------------------------------------------------
    void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
@@ -56,6 +65,9 @@ namespace internal{
       const double cutoff_sq = kcor * kcor;
 
       unsigned int counter = 0;
+
+      // number of i-j interactions with a non-zero Kitaev constant
+      uint64_t num_kitaev_interactions = 0;
 
       //std::ofstream ofile("kitaev.txt");
 
@@ -81,8 +93,12 @@ namespace internal{
             // Kitaev cutoff (and self interactions) add nothing
             for(int idx = 0; idx < 9; idx++) tmp_tensor[idx] = 0.0;
 
+            // Kitaev acts only between pairs of magnetic atoms
+            const bool magnetic_pair = mp::material[imat].non_magnetic == 0 &&
+                                       mp::material[jmat].non_magnetic == 0;
+
             // ignore self interaction
-            if(i != nj){
+            if(i != nj && magnetic_pair){
 
                // get atomic position vector i->j
                double eij[3]={cvectors[i][j].x, cvectors[i][j].y, cvectors[i][j].z};
@@ -106,6 +122,7 @@ namespace internal{
 
                   // Set pair Kitaev constant normalised to mu_s_i
                   const double Kij = exchange::internal::mp[imat].kitaev[jmat] * i_mu_s;
+                  if(Kij != 0.0) num_kitaev_interactions++;
 
                   //---------------------------------------------------------------
                   //        Expression of Kitaev within the exchange tensor
@@ -116,9 +133,9 @@ namespace internal{
                   //       Si . e_ij = Si[0]*eij[0] + Si[1]*eij[1] + Si[2]*eij[2]
                   //       Sj . e_ij = Sj[0]*eij[0] + Sj[1]*eij[1] + Sj[2]*eij[2]
                   //
-                  // Exchange tensor format
+                  // Exchange tensor format, E = - Si . J . Sj
                   //
-                  //     E = Si eijT Sj = eijx*eijx + ...
+                  //       Jab -= Kij * eij[a] * eij[b]
                   //
                   //---------------------------------------------------------------
                   //
@@ -126,11 +143,11 @@ namespace internal{
                   tmp_tensor[1] -= Kij * eij[0]*eij[1]; // Kxy
                   tmp_tensor[2] -= Kij * eij[0]*eij[2]; // Kxz
                   tmp_tensor[3] -= Kij * eij[1]*eij[0]; // Kyx
-                  tmp_tensor[4] -= Kij * eij[1]*eij[1]; // Kyx
+                  tmp_tensor[4] -= Kij * eij[1]*eij[1]; // Kyy
                   tmp_tensor[5] -= Kij * eij[1]*eij[2]; // Kyz
                   tmp_tensor[6] -= Kij * eij[2]*eij[0]; // Kzx
                   tmp_tensor[7] -= Kij * eij[2]*eij[1]; // Kzy
-                  tmp_tensor[8] -= Kij * eij[2]*eij[2]; // Kzy
+                  tmp_tensor[8] -= Kij * eij[2]*eij[2]; // Kzz
 
                } // end of cutoff range if
 
@@ -162,6 +179,17 @@ namespace internal{
       } // end of atom loop
 
       //ofile.close();
+
+      // report the number of Kitaev interactions over all processors
+      num_kitaev_interactions = vmpi::all_reduce_sum(num_kitaev_interactions);
+      zlog << zTs() << "Generated " << num_kitaev_interactions << " Kitaev i-j interactions within the cutoff range of " << kcor << " A" << std::endl;
+
+      if(num_kitaev_interactions == 0){
+         std::stringstream message;
+         message << "Warning! Kitaev exchange is enabled but no interactions were found within exchange:kitaev-cutoff-range = " << kcor
+                 << " A, or every bond has a zero material:kitaev-constant. The Kitaev exchange is therefore not working - try increasing the kitaev cutoff range.";
+         err::warning(message.str());
+      }
 
       return;
 
