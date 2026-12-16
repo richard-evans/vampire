@@ -408,8 +408,9 @@ uninstall:
 	rm -rf /opt/vampire
 	rm -f /etc/paths.d/vampire_path
 
+.PHONY: manual manual-clean
 manual:
-	cd manual && xelatex vampire-manual.tex && xelatex vampire-manual.tex
+	cd manual && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex
 
 manual-clean:
 	cd manual && rm -f vampire-manual.aux vampire-manual.log vampire-manual.out \

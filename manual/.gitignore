@@ -6,3 +6,7 @@
 vampire-manual.pdf
 *.bak
 *~
+*.fdb_latexmk
+*.fls
+*.out
+*.xdv
