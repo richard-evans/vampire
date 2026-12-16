@@ -32,14 +32,14 @@ namespace exchange{
    void unroll_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear){
 
       //-------------------------------------------------------------------------
-      // The built-in DMI and Kitaev interactions add a tensor to the exchange of
+      // The built-in DMI, Kitaev and bond anisotropy interactions add a tensor to the exchange of
       // each neighbour pair i-j, and so need the tensorial form of exchange with
       // one tensor for each neighbour. Normalised exchange is always unrolled
       // for each neighbour, while exchange given in absolute units in the unit
       // cell file is unrolled for each neighbour here, keeping all components
       // of the unit cell exchange tensor.
       //-------------------------------------------------------------------------
-      if(internal::enable_dmi || internal::enable_kitaev){
+      if(internal::enable_dmi || internal::enable_kitaev || internal::enable_bond_anisotropy){
          internal::exchange_type = exchange::tensorial;
          if(!internal::use_material_exchange_constants){
             unroll_absolute_exchange_interactions_per_neighbour();
@@ -129,7 +129,7 @@ namespace exchange{
    //----------------------------------------------------------------------------
    // Function to unroll exchange interactions given in absolute units (Joules)
    // in the unit cell file into the tensorial exchange list, with one tensor for
-   // each neighbour. This is needed when the built-in DMI or Kitaev
+   // each neighbour. This is needed when the built-in DMI, Kitaev or bond anisotropy
    // interactions add a tensor to each neighbour pair. All nine components of
    // the unit cell exchange tensor are kept, normalised to mu_s^i.
    //----------------------------------------------------------------------------

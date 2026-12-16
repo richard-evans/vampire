@@ -38,10 +38,13 @@ namespace exchange{
 
       bool enable_dmi = false; // flag to enable dmi calculation
       bool output_dmi_vectors = false; // flag to write net dmi vectors for each pair to file
-      bool enable_kitaev = false; // flag to enable Kitaev calculation
+      bool enable_kitaev = false; // flag to enable mediated Kitaev calculation
+      bool output_kitaev_axes = false; // flag to write Kitaev axes for each mediator to file
+      bool enable_bond_anisotropy = false; // flag to enable bond anisotropy calculation
 
       double dmi_cutoff_range = 2.6; // cutoff range for DMI calculation (Ångstroms)
-      double kitaev_cutoff_range = 2.6; // cutoff range for Kitaev calculation (Ångstroms)
+      double kitaev_cutoff_range = 2.6; // cutoff range for i-k and j-k distances in Kitaev calculation (Ångstroms)
+      double bond_anisotropy_cutoff_range = 2.6; // cutoff range for i-j distance in bond anisotropy calculation (Ångstroms)
       double exchange_factor = 1.0; // scaling factor for exchange constants (usually to correct for ab-initio)
       double fs_cutoff_1 = 0.0; // four-spin centre-leaf distance (Angstroms, required)
       double fs_cutoff_2 = 0.0; // four-spin leaf-leaf distance (Angstroms, required)

@@ -31,7 +31,7 @@ namespace exchange{
    //
    // This includes both the built-in DMI and any antisymmetric components of
    // user-defined tensorial interactions, but excludes symmetric anisotropic
-   // terms such as Kitaev exchange. The DMI energy is a component of the
+   // terms such as bond anisotropy and Kitaev exchange. The DMI energy is a component of the
    // exchange energy and is not added separately to the total energy.
    //---------------------------------------------------------------------------
    double single_spin_dmi_energy(const int atom, const double sx, const double sy, const double sz){

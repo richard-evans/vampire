@@ -74,12 +74,14 @@ Version 8 corrects the following, which change results compared with version 7:
 \item Two-temperature model: the laser pump fluence was 100 times too small.
 \item Output energies now include material specific applied fields and four-spin exchange, and energies calculated with MPI no longer use the halo spins of the previous time step.
 \item Four-spin exchange is set up from the neighbour vectors of each atom; it was not correctly initialised before.
-\item Kitaev exchange: bonds beyond the Kitaev cutoff no longer receive the Kitaev tensor of the previous neighbour.
+\item Bond anisotropy (called Kitaev exchange in version 8.0, see below): bonds beyond the cutoff no longer receive the tensor of the previous neighbour, exchange given in absolute units in the unit cell file is no longer lost when it is enabled, and it acts only between magnetic atoms.
 \item Constrained Monte Carlo: downhill pair moves include the Jacobian, as detailed balance requires.
 \item HAMR simulations: the head field rises and falls over an exact number of time steps, the number of bits written per track is corrected, and the laser and head no longer drift apart on the GPU.
 \item The double precision CUDA version draws the random numbers of the thermal field in single precision (as the single precision version does); results are statistically equivalent to drawing them in double precision.
 \item \textit{output:precision} now also applies to the time, temperature and other columns written in fixed format.
 \end{itemize}
+
+\noindent The interaction set by \textit{material:kitaev-constant} in version 8.0, $E = K_{ij}(\sms_i\cdot\hat{\mathbf{e}}_{ij})(\sms_j\cdot\hat{\mathbf{e}}_{ij})$ along the bond direction, is a bond-directional anisotropy and not the Kitaev interaction of honeycomb materials, whose axis is normal to the bond. It is now called bond anisotropy, set with \textit{material:bond-anisotropy-constant} and \textit{exchange:bond-anisotropy-cutoff-range}, with unchanged results. \textit{material:kitaev-constant} now sets the true Kitaev interaction mediated by ligand atoms, and its index names the \textbf{mediator} material rather than the partner material, so an existing input that uses it gives different results: replace \textit{kitaev-constant} by \textit{bond-anisotropy-constant} (and \textit{kitaev-cutoff-range} by \textit{bond-anisotropy-cutoff-range}) to reproduce them.
 
 %------------------------------------------------------------------------
 %

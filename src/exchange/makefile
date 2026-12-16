@@ -6,6 +6,7 @@
 exchange_objects =\
 biquadratic_energy.o \
 biquadratic_fields.o \
+bond_anisotropy.o \
 data.o \
 dmi.o \
 dmi_energy.o \

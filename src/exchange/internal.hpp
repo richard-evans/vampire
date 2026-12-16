@@ -145,7 +145,8 @@ namespace exchange{
             // variables
             std::vector<double> dmi; // Dzyaloshinskii-Moriya interaction constant
             double dmi_sublattice_sign; // sign (+/-1) of the coupling of this moment to the DMI-mediating electrons
-            std::vector<double> kitaev; // Kitaev interaction constant
+            std::vector<double> kitaev; // Kitaev interaction constant, indexed by mediator material
+            std::vector<double> bond_anisotropy; // bond anisotropy constant, indexed by partner material
             std::vector<double> fs; //Four-spin interaction constant
 
             // constructor
@@ -154,7 +155,8 @@ namespace exchange{
                // resize arrays to correct size
                dmi.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
                dmi_sublattice_sign = 1.0; // default: all sublattices couple with the same sign
-               kitaev.resize(max_materials, 0.0); // initialise pair anisotropy constants to zero
+               kitaev.resize(max_materials, 0.0); // initialise mediated Kitaev constants to zero
+               bond_anisotropy.resize(max_materials, 0.0); // initialise bond anisotropy constants to zero
                fs.resize(max_materials, 0.0); // initialise four-spin constants to zero
 
 
@@ -172,10 +174,13 @@ namespace exchange{
 
       extern bool enable_dmi; // flag to enable dmi calculation
       extern bool output_dmi_vectors; // flag to write net dmi vectors for each pair to file
-      extern bool enable_kitaev; // flag to enable kitaev calculation
+      extern bool enable_kitaev; // flag to enable mediated Kitaev calculation
+      extern bool output_kitaev_axes; // flag to write Kitaev axes for each mediator to file
+      extern bool enable_bond_anisotropy; // flag to enable bond anisotropy calculation
 
       extern double dmi_cutoff_range;    // cutoff range for DMI calculation (Ångstroms)
-      extern double kitaev_cutoff_range; // cutoff range for Kitaev calculation (Ångstroms)
+      extern double kitaev_cutoff_range; // cutoff range for i-k and j-k distances in Kitaev calculation (Ångstroms)
+      extern double bond_anisotropy_cutoff_range; // cutoff range for i-j distance in bond anisotropy calculation (Ångstroms)
       extern double exchange_factor;     // scaling factor for exchange constants (usually to correct for ab-initio)
 
       extern double fs_cutoff_1; // four-spin centre-leaf distance (Angstroms)
@@ -258,6 +263,8 @@ namespace exchange{
                          std::vector<std::vector <neighbours::vector_t> >& cvectors);
       void calculate_kitaev(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
                             std::vector<std::vector <neighbours::vector_t> >& cvectors);
+      void calculate_bond_anisotropy(std::vector<std::vector <neighbours::neighbour_t> >& cneighbourlist,
+                                     std::vector<std::vector <neighbours::vector_t> >& cvectors);
       void unroll_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
       void unroll_normalised_exchange_interactions(std::vector<std::vector <neighbours::neighbour_t> >& bilinear);
       void unroll_absolute_exchange_interactions_per_neighbour();

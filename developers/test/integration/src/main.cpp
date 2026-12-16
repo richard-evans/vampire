@@ -180,20 +180,29 @@ int main(int argc, char* argv[]){
       if( !final_values_test("exchange/tensorial", { {"exchange energy", 0, -2.606616385199755e-18, 1.0e-10} }, exe ) ) fail += 1;
       // biquadratic exchange: E = -N Jbq (S_A.S_B)^2, Jbq = 1e-21 J, bilinear J = 0, for N = 2000 spins
       if( !final_values_test("exchange/biquadratic", { {"exchange energy", 0, -5.897959183673468e-19, 1.0e-10} }, exe ) ) fail += 1;
-      // kitaev exchange: E = -N J (S_A.S_B) + N K S_A,x S_B,x for bonds along x, J = 1e-21 J, K = 0.5e-21 J,
-      // for N = 2000 spins (nearest neighbour bonds only, all within the Kitaev cutoff)
-      if( !final_values_test("exchange/kitaev", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
-      // the same chain with extra A-A and B-B bonds at 6 A (J = 0) beyond the 3.5 A Kitaev cutoff: they must add no Kitaev
-      // term, so the energy is unchanged (these bonds used to get the previous neighbour's Kitaev tensor, -7.4156e-19 J)
-      if( !final_values_test("exchange/kitaev-cutoff", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // bond anisotropy: E = -N J (S_A.S_B) + N K S_A,x S_B,x for bonds along x, J = 1e-21 J, K = 0.5e-21 J,
+      // for N = 2000 spins (nearest neighbour bonds only, all within the bond anisotropy cutoff)
+      if( !final_values_test("exchange/bond-anisotropy", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // the same chain with extra A-A and B-B bonds at 6 A (J = 0) beyond the 3.5 A bond anisotropy cutoff: they must add
+      // no bond anisotropy, so the energy is unchanged (these bonds used to get the previous neighbour's tensor, -7.4156e-19 J)
+      if( !final_values_test("exchange/bond-anisotropy-cutoff", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
       // the same chain with exchange in absolute units in the unit cell file (J = 1e-21 J, no exchange-matrix): the
-      // exchange must be kept with Kitaev enabled (it used to be multiplied by the unset exchange-matrix, giving zero)
-      if( !final_values_test("exchange/kitaev-absolute", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
-      // and with K = 0 the energy must equal that without Kitaev, E = -N J (S_A.S_B)
-      if( !final_values_test("exchange/kitaev-absolute-zero", { {"exchange energy", 0, -1.086090160499898e-18, 1.0e-10} }, exe ) ) fail += 1;
-      // Kitaev acts only between magnetic atoms: with material B non-magnetic (kept) K = 0.5e-21 J must add nothing,
+      // exchange must be kept with bond anisotropy enabled (it used to be multiplied by the unset exchange-matrix, giving zero)
+      if( !final_values_test("exchange/bond-anisotropy-absolute", { {"exchange energy", 0, -9.263710192499127e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // and with K = 0 the energy must equal that without bond anisotropy, E = -N J (S_A.S_B)
+      if( !final_values_test("exchange/bond-anisotropy-absolute-zero", { {"exchange energy", 0, -1.086090160499898e-18, 1.0e-10} }, exe ) ) fail += 1;
+      // bond anisotropy acts only between magnetic atoms: with material B non-magnetic (kept) K = 0.5e-21 J must add nothing,
       // leaving the bilinear exchange of the A spins, E = -N/2 J (S_A.S_B)
-      if( !final_values_test("exchange/kitaev-non-magnetic", { {"exchange energy", 0, -5.430450802499443e-19, 1.0e-10} }, exe ) ) fail += 1;
+      if( !final_values_test("exchange/bond-anisotropy-non-magnetic", { {"exchange energy", 0, -5.430450802499443e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // mediated Kitaev exchange: the chain with two non-magnetic ligands X per A-B bond at y = +/-0.75 A, so that the
+      // Kitaev axis is the plaquette normal z, not the bond: E = -N J (S_A.S_B) + N K S_A,z S_B,z, K = 0.5e-21 J
+      if( !final_values_test("exchange/kitaev", { {"exchange energy", 0, -4.898053664999537e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // one ligand per bond: each mediator contributes K/2, E = -N J (S_A.S_B) + N K/2 S_A,z S_B,z
+      if( !final_values_test("exchange/kitaev-one-ligand", { {"exchange energy", 0, -7.879477634999256e-19, 1.0e-10} }, exe ) ) fail += 1;
+      // ligands on the bond (180 degrees) define no Kitaev axis and are skipped, E = -N J (S_A.S_B)
+      if( !final_values_test("exchange/kitaev-collinear", { {"exchange energy", 0, -1.0860901604998976e-18, 1.0e-10} }, exe ) ) fail += 1;
+      // Kitaev and bond anisotropy add independently: E = -N J (S_A.S_B) + N K (S_A,x S_B,x + S_A,z S_B,z)
+      if( !final_values_test("exchange/kitaev-plus-bond-anisotropy", { {"exchange energy", 0, -3.300862252499688e-19, 1.0e-10} }, exe ) ) fail += 1;
       // four-spin exchange, E_q = -(D/3)[(Si.Sj)(Sk.Sl) + (Si.Sk)(Sj.Sl) + (Si.Sl)(Sj.Sk)] per quartet
       // simple cubic, centre and three nearest neighbours at 90 degrees: 8 quartets per atom, uniform state
       // E = -8 N D, D = 2e-22 J, for N = 343 spins

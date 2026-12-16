@@ -14,4 +14,5 @@ sim:program=benchmark
 sim:integrator=llg-heun
 output:precision=16
 output:exchange-energy
-exchange:kitaev-cutoff-range=3.5 !A
+exchange:kitaev-cutoff-range=2.0 !A
+exchange:bond-anisotropy-cutoff-range=3.5 !A

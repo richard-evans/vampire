@@ -54,6 +54,49 @@ E^{\mathrm{4s}} = -\sum_{q} \frac{D_q}{3} \left[ (\sms_i \cdot \sms_j)(\sms_k \c
 mean of the (symmetrised) constants of the three centre-neighbour pairs of the quartet, or of all six pairs when
 $d_1 = d_2$ and every atom of the quartet is a centre; for one material it is simply $D$. Quartets with $D_q = 0$ are
 left out. The four-spin energy is included in the exchange energy output. Four-spin exchange is not supported on the GPU.
+
+{\zicf material:dmi-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:dmi-constant}
+Defines the constant $D_{ik}$ of the three-site Dzyaloshinskii-Moriya interaction between magnetic atoms $i$ and $j$
+mediated by an atom $k$ of material index (Fert and Levy). For each mediator within \textit{exchange:dmi-cutoff-range}
+of both $i$ and $j$ the DMI vector is $D_{ij}(k)\,\hat{\mathbf{r}}_{ik}\times\hat{\mathbf{r}}_{jk}$, with
+$D_{ij}(k) = \sigma_i\sigma_j\,\mathrm{sgn}(D_{ik})\sqrt{|D_{ik}D_{jk}|}$ and $\sigma$ = \textit{material:dmi-sublattice-sign}
+($\pm1$, default $+1$). The energy is $E = \sum_{ij} \mathbf{D}_{ij}\cdot(\sms_i\times\sms_j)$. The mediator may be
+magnetic or non-magnetic (\textit{material:non-magnetic = keep}), and the constants of one mediator must have the same
+sign for $i$ and $j$.
+
+{\zicf material:kitaev-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:kitaev-constant}
+Defines the constant $K_{ik}$ of the Kitaev interaction between magnetic atoms $i$ and $j$ mediated by a ligand $k$ of
+material index, as in edge-sharing octahedra of the Kitaev materials ($\alpha$-RuCl$_3$, Na$_2$IrO$_3$, CrI$_3$). For
+each mediator $k$ within \textit{exchange:kitaev-cutoff-range} of both $i$ and $j$ the Kitaev axis is the normal to the
+$i$-$k$-$j$ exchange plane, $\mathbf{g}_k = \hat{\mathbf{r}}_{ik}\times\hat{\mathbf{r}}_{jk}/|\hat{\mathbf{r}}_{ik}\times\hat{\mathbf{r}}_{jk}|$,
+and the energy is
+\begin{equation*}
+E^{\mathrm{K}} = \sum_{i<j} \sum_k \frac{1}{2} K_{ij}(k) \left( \sms_i \cdot \mathbf{g}_k \right) \left( \sms_j \cdot \mathbf{g}_k \right),
+\qquad K_{ij}(k) = \mathrm{sgn}(K_{ik})\sqrt{|K_{ik}K_{jk}|}.
+\end{equation*}
+\noindent Each mediator contributes one half, so that an ideal edge-sharing bond, whose two ligands give the same axis
+$\gamma$, has the energy $K S_i^{\gamma} S_j^{\gamma}$ with $K$ the bond Kitaev constant quoted in the literature. Note
+the sign: as in the literature, $K>0$ is antiferromagnetic, opposite to the bilinear exchange $E = -J_{ij}\,\sms_i\cdot\sms_j$.
+The constants of one mediator must have the same sign for $i$ and $j$. Mediators on the line joining $i$ and $j$
+(a 180$^{\circ}$ bond) define no axis and are skipped with a warning. Only pairs of magnetic atoms are coupled; ligands
+that should not carry a spin are set with \textit{material:non-magnetic = keep}. A mediator is found only through the
+neighbour list, so a unit cell file must contain the interactions between each ligand and every magnetic atom that
+touches it, in both directions (with zero exchange if needed); otherwise the interactions $i \to j$ and $j \to i$ differ.
+\textit{exchange:output-kitaev-axes} writes the axis of each mediator to a file, and the log file reports the number of
+bonds and mediators found. In version 8.0 and earlier this keyword set the bond anisotropy and named the partner
+material; use \textit{material:bond-anisotropy-constant} to reproduce those results.
+
+{\zicf material:bond-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:bond-anisotropy-constant}
+Defines the constant $K_{ij}$ of a two-ion (compass or pseudo-dipolar) anisotropy along the bond direction
+$\hat{\mathbf{e}}_{ij}$ between magnetic atoms of type $i$ and neighbour-index $j$ within
+\textit{exchange:bond-anisotropy-cutoff-range}:
+\begin{equation*}
+E^{\mathrm{BA}} = \sum_{i<j} K_{ij} \left( \sms_i \cdot \hat{\mathbf{e}}_{ij} \right) \left( \sms_j \cdot \hat{\mathbf{e}}_{ij} \right).
+\end{equation*}
+\noindent $K_{ij} > 0$ favours antiparallel spin components along the bond. The constant must be the same for both
+directions of the interaction, $K_{ij} = K_{ji}$. This interaction was called Kitaev exchange (\textit{kitaev-constant})
+in version 8.0 and earlier; on a honeycomb lattice it is not the Kitaev interaction, whose axis is normal to the bond
+(see \textit{material:kitaev-constant}).
 %{\zicf material:total-exchange-matrix[j] = float [default 12x5.6 J/link]}
 
 {\zicf material:atomic-spin-moment = float [0.01+ \muB, default 1.72 \muB]}\phantomsection\addcontentsline{toc}{subsection}{material:atomic-spin-moment} Defines the local effective spin moment for each atomic site. Atomic moments can be found from ab-initio calculations or derived from low temperature measurements of the saturation magnetisation. The atomic spin moments are related to the macroscopic magnetisation by the expression:

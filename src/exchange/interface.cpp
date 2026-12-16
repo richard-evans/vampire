@@ -87,12 +87,29 @@ namespace exchange{
           return true;
       }
       //-------------------------------------------------------------------
+      // maximum i-k and j-k distance for the mediator k of a Kitaev interaction
       test="kitaev-cutoff-range";
       if(word==test){
           double cr = atof(value.c_str());
           // Test for valid range
           vin::check_for_valid_value(cr, word, line, prefix, unit, "length", 0.0, 1e3,"input","0.0 - 1e3");
           internal::kitaev_cutoff_range = cr;
+          return true;
+      }
+      //-------------------------------------------------------------------
+      test="output-kitaev-axes";
+      if(word==test){
+          internal::output_kitaev_axes = vin::check_for_valid_bool(value, word, line, prefix,"input");
+          return true;
+      }
+      //-------------------------------------------------------------------
+      // maximum i-j distance for bond anisotropy
+      test="bond-anisotropy-cutoff-range";
+      if(word==test){
+          double cr = atof(value.c_str());
+          // Test for valid range
+          vin::check_for_valid_value(cr, word, line, prefix, unit, "length", 0.0, 1e3,"input","0.0 - 1e3");
+          internal::bond_anisotropy_cutoff_range = cr;
           return true;
       }
       //--------------------------------------------------------------------
@@ -313,12 +330,23 @@ namespace exchange{
          return true;
       }
       //--------------------------------------------------------------------
+      // Kitaev constant K_ik of material i for the mediator (ligand) material k
       test = "kitaev-constant"; // short form
       if( word == test ){
          double k = atof(value.c_str());
          vin::check_for_valid_value(k, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e-17");
          internal::mp[super_index].kitaev[sub_index] = k;
          internal::enable_kitaev = true; // Switch on kitaev calculation and fully unrolled tensorial anisotropy
+         return true;
+      }
+      //--------------------------------------------------------------------
+      // bond anisotropy constant K_ij of material i for the partner material j
+      test = "bond-anisotropy-constant"; // short form
+      if( word == test ){
+         double k = atof(value.c_str());
+         vin::check_for_valid_value(k, word, line, prefix, unit, "energy", -1e-17, 1e-17,"material"," < +/- 1.0e-17");
+         internal::mp[super_index].bond_anisotropy[sub_index] = k;
+         internal::enable_bond_anisotropy = true; // Switch on bond anisotropy calculation and fully unrolled tensorial anisotropy
          return true;
       }
       //----------------------------------------------------------

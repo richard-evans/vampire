@@ -157,21 +157,22 @@ namespace exchange{
       }
 
       //-----------------------------------------------------------------------------
-      // Check that Kitaev constants are symmetric for i->j and j->i interactions
+      // Check that bond anisotropy constants are symmetric for i->j and j->i
+      // interactions (the mediated Kitaev constant is symmetric by construction)
       //-----------------------------------------------------------------------------
-      if(exchange::internal::enable_kitaev){
-         const int num_kitaev_materials = exchange::internal::mp.size();
-         for(int i = 0; i < num_kitaev_materials; i++){
+      if(exchange::internal::enable_bond_anisotropy){
+         const int num_ba_materials = exchange::internal::mp.size();
+         for(int i = 0; i < num_ba_materials; i++){
             for(int j = 0; j < i; j++){
-               const double Kij = exchange::internal::mp[i].kitaev[j];
-               const double Kji = exchange::internal::mp[j].kitaev[i];
+               const double Kij = exchange::internal::mp[i].bond_anisotropy[j];
+               const double Kji = exchange::internal::mp[j].bond_anisotropy[i];
                // allow for rounding when the two values are given in different units
                if(fabs(Kij - Kji) > 1.0e-5 * std::max(fabs(Kij), fabs(Kji))){
                   std::stringstream message;
-                  message << "Error! Non-symmetric Kitaev interactions for materials " << i+1 << " and " << j+1 << ": "
-                          << "material[" << i+1 << "]:kitaev-constant[" << j+1 << "] = " << Kij << " and "
-                          << "material[" << j+1 << "]:kitaev-constant[" << i+1 << "] = " << Kji << ". "
-                          << "The Kitaev constant must be the same for both directions of the interaction. Exiting.";
+                  message << "Error! Non-symmetric bond anisotropy interactions for materials " << i+1 << " and " << j+1 << ": "
+                          << "material[" << i+1 << "]:bond-anisotropy-constant[" << j+1 << "] = " << Kij << " and "
+                          << "material[" << j+1 << "]:bond-anisotropy-constant[" << i+1 << "] = " << Kji << ". "
+                          << "The bond anisotropy constant must be the same for both directions of the interaction. Exiting.";
                   err::fatal(message.str());
                }
             }
@@ -310,7 +311,10 @@ namespace exchange{
       // Calculate Dzyaloshinskii-Moriya interactions (must be done after exchange unrolling)
       exchange::internal::calculate_dmi(bilinear, bilinear_vectors);
 
-      // Calculate Kitaev interactions (must be done after exchange unrolling)
+      // Calculate bond anisotropy interactions (must be done after exchange unrolling)
+      exchange::internal::calculate_bond_anisotropy(bilinear, bilinear_vectors);
+
+      // Calculate mediated Kitaev interactions (must be done after exchange unrolling)
       exchange::internal::calculate_kitaev(bilinear, bilinear_vectors);
 
       return;
