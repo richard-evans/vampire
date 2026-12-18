@@ -1,11 +1,11 @@
 \chapter{Background theory}\label{chap:theory}
-While the underlying theory behind the atomistic spin model is well known in the scientific literature, in the following a very brief overview of the fundamental theory is presented for the benefit of those who do not wish to study the methods in great detail. If more information is required then a comprehensive review of the methods implemented in \vampire is available from the project website.
+While the underlying theory behind the atomistic spin model is well known in the scientific literature, in the following a very brief overview of the fundamental theory is presented for the benefit of those who do not wish to study the methods in great detail. If more information is required then a comprehensive review of the methods implemented in \vampire is given in Ref.~\cite{Evans2014}.
 
 \section*{Atomistic Spin Models}
 \phantomsection\addcontentsline{toc}{section}{Atomistic Spin Models}
 Atomistic spin models form the natural limit of two distinct approaches, namely micromagnetics and \textit{ab-initio} models of the electronic structure. In micromagnetics a material is discretized into small domains where the magnetization is assumed to be fully ordered within it. If the micromagnetic cell size is reduced to less than 1 nm, then the magnetization is no longer a true continuum, but a discrete entity considering localized moments on individual atoms. Similarly, when the electronic properties of the system are considered, the quantum mechanical properties can be mapped onto atomic cores in a manner similar to molecular dynamics, where the effective properties can often be treated with a classical approximation.
 
-The advantage of the atomistic model over micromagnetics is that it naturally deals with atomic ordering and variation of local properties seen in real materials, such as interfaces, defects, roughness etc. The discrete formulation also allows the simulation of high temperatures above and beyond the Curie temperature, where the usual continuum micromagnetic approach breaks down. Such effects or often central to current problems in magnetism such as materials for spin electronics, heat assisted magnetic recording or ultrafast laser processes. Similarly for \textit{ab-initio} calculations, mapping onto an effective spin model allows apply the full quantum mechanical deal of the properties to much larger systems and the consideration of dynamic effects on much longer timescales.
+The advantage of the atomistic model over micromagnetics is that it naturally deals with atomic ordering and variation of local properties seen in real materials, such as interfaces, defects, roughness etc. The discrete formulation also allows the simulation of high temperatures above and beyond the Curie temperature, where the usual continuum micromagnetic approach breaks down. Such effects are often central to current problems in magnetism such as materials for spin electronics, heat assisted magnetic recording or ultrafast laser processes. Similarly for \textit{ab-initio} calculations, mapping onto an effective spin model allows the quantum mechanical details of the properties to be applied to much larger systems and the consideration of dynamic effects on much longer timescales.
 
 \section*{The Spin Hamiltonian}
 \phantomsection\addcontentsline{toc}{section}{The spin Hamiltonian}
@@ -15,7 +15,7 @@ The basis of the atomistic spin model is the spin Hamiltonian, which describes t
 \end{equation*}
 describing exchange, uniaxial anisotropy and applied field contributions respectively. Important parameters are the Heisenberg exchange \Jij, the anisotropy constant $\kuu$ and the atomic spin moment, \smmu. $\sms_i$ is a \textit{unit} vector which describes the orientation of the local spin moment. In most magnetic materials the exchange interactions are the dominant contribution, usually by two orders of magnitude, and gives rise to the atomic ordering of the spin directions. For ferromagnetic materials (parallel alignment of spins) $\Jij > 0$, while for anti-ferromagnetic materials (antiparallel alignment of spins), $\Jij < 0$. 
 
-While the exchange interaction determines the ordering of the spins, it is usually isotropic, and so there is no preferential orientation of all the spins in the system. Most magnetic materials are anisotropic, that is the spins have a preferred orientation in space, which arises at the atomic level due to the local crystal environment, hence its full name of \textit{magnetocrystalline anisotropy}. In the model this is most commonly uniaxial anisotropy, where the spins prefer to lie along a single preferred axis, known as the easy axis. The strength of the anisotropy is determined by the anisotropy constant, in our case \kuu, where positive value prefer alignment along the $z$-axis, while negative values prefer alignment around the $x-y$ plane. 
+While the exchange interaction determines the ordering of the spins, it is usually isotropic, and so there is no preferential orientation of all the spins in the system. Most magnetic materials are anisotropic, that is the spins have a preferred orientation in space, which arises at the atomic level due to the local crystal environment, hence its full name of \textit{magnetocrystalline anisotropy}. In the model this is most commonly uniaxial anisotropy, where the spins prefer to lie along a single preferred axis, known as the easy axis. The strength of the anisotropy is determined by the anisotropy constant, in our case \kuu, where positive values prefer alignment along the $z$-axis, while negative values prefer alignment around the $x-y$ plane. 
 
 The last term describes the coupling of the spin system to an externally applied field, \Happ, or Zeeman field. The applied field is used to reverse the orientation of the spins, and can be used in the simulation to calculate hysteresis loops, for example.
 
@@ -34,11 +34,26 @@ where $\sms_i$ is a unit vector representing the direction of the magnetic spin 
 \end{equation}
 where $\smmu$ is the local spin moment. The inclusion of the spin moment within the effective field is significant, in that the field is then expressed in units of Tesla, given a Hamiltonian in Joules. The LLG is integrated numerically using the Heun numerical scheme, which allows the time evolution of the spin system to be simulated.
 
-%\section*{Langevin Dynamics}
-%\phantomsection\addcontentsline{toc}{section}{Langevin Dynamics}
-%\section*{Monte Carlo Methods}
-%\phantomsection\addcontentsline{toc}{section}{Monte Carlo Methods}
-%Dynamic simulations are 
+\section*{Temperature effects: Langevin dynamics}
+\phantomsection\addcontentsline{toc}{section}{Langevin Dynamics}
+Temperature is included in the LLG equation by adding a random thermal field to the effective field of every spin, following Langevin dynamics~\cite{GarciaPalacios1998}. The thermal field on each spin is a Gaussian random vector, uncorrelated between spins, components and time steps, with standard deviation
+\begin{equation*}
+\sigma = \sqrt{\frac{2 \lambda \kB T}{\gamma \smmu \Delta t}}
+\end{equation*}
+where $\lambda$ is the Gilbert damping, $T$ the temperature, $\gamma$ the gyromagnetic ratio and $\Delta t$ the time step. The strength of the noise is set by the fluctuation-dissipation theorem, so that in equilibrium the spins sample the Boltzmann distribution of classical spins at temperature $T$. Classical spins give a magnetisation that falls linearly at low temperature, rather than following Bloch's law; the temperature rescaling method~\cite{Evans2015} (\textit{material:temperature-rescaling-exponent}) and quantum (coloured) thermal noise correct for this.
+
+The stochastic LLG equation is integrated by default with the Heun scheme~\cite{GarciaPalacios1998}, a predictor-corrector method which converges to the Stratonovich solution of the stochastic equation. Typical time steps are of order 1~fs. Other integrators are available and are described with \textit{sim:integrator} in Chapter~\ref{chap:InputFileCommandReference}.
+
+\section*{Monte Carlo methods}
+\phantomsection\addcontentsline{toc}{section}{Monte Carlo Methods}
+Equilibrium properties do not depend on the dynamics, and are often calculated more efficiently by Monte Carlo sampling. In the Metropolis algorithm a trial move changes the direction of a randomly chosen spin, the change in energy $\Delta E$ is calculated, and the move is accepted with probability $P = \min[1, \exp(-\Delta E/\kB T)]$. One Monte Carlo step consists of $N$ trial moves for a system of $N$ spins. By default \vampire uses an adaptive trial move, whose size is tuned during the simulation to keep the acceptance rate near 50\%, which samples phase space efficiently at all temperatures~\cite{AlzateCardona2019}. Monte Carlo simulations have no time scale and do not use the damping constant.
+
+The constrained Monte Carlo method fixes the direction of the total magnetisation while allowing the spins to fluctuate, so that the free energy, and hence the anisotropy and the torque, can be calculated as a function of the magnetisation direction at any temperature~\cite{Asselin2010}.
+
+\section*{Units}
+\phantomsection\addcontentsline{toc}{section}{Units}
+\vampire uses SI units internally, with lengths in \AA ngstr\"oms: exchange and anisotropy energies in joules (per link and per atom), moments in Bohr magnetons, fields in tesla, times in seconds and temperatures in kelvin. Values can be given in other units with a unit suffix (see Chapter~\ref{chap:InputFileCommandReference}).
+
 \section*{Citations}
 \phantomsection\addcontentsline{toc}{section}{Citations}
 If you use \vampire for your research, it is helpful to acknowledge the authors of the code by citing relevant papers and include a statement in the paper such as the following:
@@ -47,11 +62,11 @@ If you use \vampire for your research, it is helpful to acknowledge the authors 
 
 \noindent and add a footnote reading:
 
-\indent \textit{[1] \vampire software package version 5.0 available from https://vampire.york.ac.uk}
+\indent \textit{[1] \vampire software package version 8.0 available from https://vampire.york.ac.uk}
 
-\noindent In addition, it is recommended for reproducibility that you include the githash for the specific version of the code, which enables someone to checkout the specific version of the code used for the simulations. 
+\noindent In addition, it is recommended for reproducibility that you include the git hash for the specific version of the code, which enables someone to check out the specific version of the code used for the simulations. The git hash is printed at the start of every simulation and recorded in the \textit{output} and \textit{log} files. 
 
-\indent \textit{[1] \vampire software package version 5.0 available from https://vampire.york.ac.uk (Version aa842a409c68d6724e156df6cab0bcaa172f5f41)}
+\indent \textit{[1] \vampire software package version 8.0 available from https://vampire.york.ac.uk (git commit bf4a0d06737c1935d80ced008593d265a76e98cf)}
 
 \noindent If you use the code, please cite the following article:
 
@@ -71,3 +86,14 @@ If you use \vampire for your research, it is helpful to acknowledge the authors 
 \noindent {\small R. F. L. Evans, U. Atxitia, and R. W. Chantrell} \newline
 {\small Phys. Rev. B \textbf{91}, 144425 (2015)}
 
+\noindent If you use Monte Carlo simulations with the adaptive move (the default), please cite:
+
+\noindent \textit{\small Optimal phase space sampling for Monte Carlo simulations of Heisenberg spin systems} \newline
+\noindent {\small J. D. Alzate-Cardona, D. Sabogal-Su\'arez, R. F. L. Evans and E. Restrepo-Parra} \newline
+{\small J. Phys.: Condens. Matter \textbf{31}, 095802 (2019)}
+
+\noindent If you use the spin-transfer or spin-orbit torque features please cite:
+
+\noindent \textit{\small Spin-transfer and spin-orbit torques in the Landau--Lifshitz--Gilbert equation} \newline
+\noindent {\small A. Meo, C. E. Cronshaw, S. Jenkins, A. Lees and R. F. L. Evans} \newline
+{\small J. Phys.: Condens. Matter \textbf{35}, 025801 (2023)}

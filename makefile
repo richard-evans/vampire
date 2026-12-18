@@ -410,11 +410,12 @@ uninstall:
 
 .PHONY: manual manual-clean
 manual:
-	cd manual && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex
+	cd manual && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex && bibtex vampire-manual && \
+	    xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex && xelatex -interaction=nonstopmode -halt-on-error vampire-manual.tex
 
 manual-clean:
 	cd manual && rm -f vampire-manual.aux vampire-manual.log vampire-manual.out \
-	    vampire-manual.toc vampire-manual.lof vampire-manual.lot vampire-manual.pdf
+	    vampire-manual.toc vampire-manual.lof vampire-manual.lot vampire-manual.bbl vampire-manual.blg vampire-manual.pdf
 
 # header dependencies written by previous compiles (see DEPFLAGS); last, so that no
 # dependency rule becomes the default target

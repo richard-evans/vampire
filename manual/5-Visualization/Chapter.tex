@@ -28,11 +28,11 @@ Note that all command line parameters passed to vdc are not case sensitive.
 To generate the positions of your atoms, \textit{config:atoms} must be set in
 the input file. This will produce .data and .meta files containing the atomic
 and spin configuration of your system. Their frequency can be adjusted using the
-\textit{config:atoms-output-rate} paramter or they can be set to be output at
+\textit{config:atoms-output-rate} parameter or they can be set to be output at
 the end of the simulation solely.
 
 In addition, the format of the output can be text or binary format, the latter
-can help with particulary large systems. Files written in binary format are
+can help with particularly large systems. Files written in binary format are
 system specific and usually cannot be read by \vdc compiled on separate
 hardware.
 
@@ -77,7 +77,7 @@ palette depending on the users requirements.
 \section*{Atomic visualization with POV-Ray}
 \phantomsection\addcontentsline{toc}{section}{Atomic visualization with POV-Ray}
 
-To produce pictures of your material of punishable quality and high
+To produce pictures of your material of publishable quality and high
 configurability, it is also possible to use POV-Ray. After running \vdc, the
 file "spins.pov" contains all the necessary information and an image may be
 produced by using:
@@ -393,15 +393,39 @@ spins. To remedy this, it is possible to define materials as antiferromagnetic.
 These materials will have their colours flipped so that they match neighbouring
 spins while their spin direction remains antiferromagnetic.
 
-\section*{Micromagnetic visualization with POV-Ray}
-\phantomsection\addcontentsline{toc}{section}{Micromagnetic visualization with POV-Ray}
-cell2povray
+{\zicf cell-size = float vector(3) [default \{10,10,10\}]}
+\phantomsection\addcontentsline{toc}{subsection}{cell-size} Sets the size in \AA ngstr\"oms of the cells used by the \textit{-{}-cells} and \textit{-{}-povray-cells} outputs, along $x$, $y$ and $z$.
 
-%macros
+\section*{Other output formats}
+\phantomsection\addcontentsline{toc}{section}{Other output formats}
+Besides the Rasmol and POV-Ray files described above, \vdc converts the configuration files to several other formats, chosen with command line options. Several options can be given together.
 
-%customization
-
-%colouring options
+\begin{itemize}
+\item[] \textit{-{}-vtk}: writes \textit{spins-}\textit{nnnnnnnn}\textit{.vtu} for each snapshot, in the VTK unstructured grid format, with the position, spin vector, moment and material of every atom. These files can be opened in ParaView or VisIt, which can render large systems interactively and make animations.
+\item[] \textit{-{}-text}: writes \textit{atoms.txt}, with the index, position, material and category of every atom, and \textit{spins-}\textit{nnnnnnnn}\textit{.txt} for each snapshot, with the position (relative to the centre of the system) and spin vector of every atom (zero for non-magnetic atoms), as plain text for analysis with other programs.
+\item[] \textit{-{}-grains}: with \textit{-{}-text}, adds the grain number of each atom to \textit{atoms.txt}. It needs the file \textit{grain\_shapes.txt} written by \vampire for granular structures.
+\item[] \textit{-{}-cells}: divides the system into cells of size \textit{cell-size} and writes \textit{cells-}\textit{nnnnnnnn}\textit{.txt} for each snapshot, with the position of each cell and the magnetisation of each material in it, for coarse grained analysis of domain structures.
+\item[] \textit{-{}-povray-cells}: writes the cell magnetisations as arrows for POV-Ray (\textit{cells.pov} and \textit{cells-}\textit{nnnnnnnn}\textit{.inc}), which shows the magnetisation of large systems more clearly than individual atoms.
+\item[] \textit{-{}-ssc} or \textit{-{}-spin-spin-correlation}: calculates the radial spin-spin correlation function $C(r)$, binned in steps of 1~\AA, and writes \textit{ssc-}\textit{nnnnnnnn}\textit{.txt} for each snapshot and the average over snapshots in \textit{ssc-average.txt}.
+\item[] \textit{-{}-verbose} or \textit{-v}: prints more information about the conversion.
+\end{itemize}
 
 \section*{Visualization Movies}
 \phantomsection\addcontentsline{toc}{section}{Visualization Movies}
+A sequence of snapshots, written by \vampire every \textit{config:atoms-output-rate} statistics updates, can be turned into a movie. Run \vdc \textit{-{}-povray} to convert all snapshots, then render every frame with
+
+\noindent
+\begin{minipage}[c]{\textwidth}
+\centering
+\textit{povray spins.ini}
+\end{minipage}
+
+\noindent The file \textit{spins.ini} written by \vdc sets the image size (800$\times$600 pixels by default) and the first and last frames, and can be edited to change them; frames can also be chosen with \textit{frame-start} and \textit{frame-final}. POV-Ray writes one numbered PNG image per frame, which can be combined into a movie with a program such as ffmpeg, for example
+
+\noindent
+\begin{minipage}[c]{\textwidth}
+\centering
+\textit{ffmpeg -framerate 10 -pattern\_type glob -i 'spins*.png' -pix\_fmt yuv420p movie.mp4}
+\end{minipage}
+
+\noindent For large systems, VTK files (\textit{-{}-vtk}) loaded into ParaView are an alternative: ParaView reads the numbered files as a time series and can save the animation directly.

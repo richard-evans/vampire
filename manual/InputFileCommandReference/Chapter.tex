@@ -1,6 +1,49 @@
 \chapter{Input File Command Reference}\label{chap:InputFileCommandReference}
 The \textit{input} file can accept a large number of commands, and this chapter gives a comprehensive list of all the options and what they do. Commands are in the form \textit{category}:\textit{keyword}=\textit{value}, where \textit{value} can be optional depending on the keyword.
 
+\section*{Input file syntax}
+\phantomsection\addcontentsline{toc}{section}{Input file syntax}
+The \textit{input} file is read line by line, with one command per line. Everything after a \texttt{\#} character is a comment and is ignored, so a line can be commented out by starting it with \texttt{\#}, and comments can follow a command on the same line. Spaces and tabs are removed from every line before it is read, so \texttt{sim:temperature = 300} and \texttt{sim:temperature=300} are equivalent; as a result no value, including a file name, can contain spaces. Keywords and values are case sensitive.
+
+Some keywords are flags that take no value, for example \texttt{create:periodic-boundaries-x}; writing the keyword alone switches the option on. Most flags also accept \texttt{true} or \texttt{false} as a value. The file names given to \textit{material:file} and \textit{material:unit-cell-file} may be enclosed in double quotes, which are removed, for example \texttt{material:file = "Co.mat"}.
+
+A numerical value may be followed by a unit, separated from it by an exclamation mark, for example
+\begin{verbatim}
+dimensions:system-size-x = 7.7 !nm
+sim:time-step = 1.0 !fs
+sim:applied-field-strength = 500 !mT
+\end{verbatim}
+The value is converted to the internal unit of its quantity (Table~\ref{tab:input-units}). Without a unit the value is read in the default unit of the keyword, which is usually the internal unit; entries in this chapter give the default unit where it differs. Each keyword checks that the unit belongs to the quantity it expects: a unit that is not in the table, or a unit of the wrong quantity (for example \texttt{!nm} for a time), stops the run with an error giving the line number. Unit names are case sensitive. Temperatures (K), angles (degrees) and dimensionless numbers take no unit.
+
+{\footnotesize
+\begin{longtable}{ l l p{0.55\linewidth} }
+\caption{Units accepted after \texttt{!} in the \textit{input} file, grouped by quantity. Each value is converted to the internal unit of its quantity.}\label{tab:input-units}\\
+\hline
+quantity & internal unit & accepted units \\
+\hline
+length & \AA & \texttt{A} (\AA), \texttt{pm}, \texttt{nm}, \texttt{um} ($\mu$m), \texttt{mm}, \texttt{cm}, \texttt{m}, \texttt{in}, \texttt{feet} \\
+time & s & \texttt{zs}, \texttt{as}, \texttt{fs}, \texttt{ps}, \texttt{ns}, \texttt{us} ($\mu$s), \texttt{ms}, \texttt{s} \\
+magnetic field & T & \texttt{T}, \texttt{mT}, \texttt{uT} ($\mu$T), \texttt{Oe}, \texttt{kOe} (1~Oe = $10^{-4}$~T) \\
+energy & J & \texttt{J}, \texttt{zJ}, \texttt{eV}, \texttt{meV}, \texttt{erg}, \texttt{Ryd}, \texttt{mRyd} (Rydberg), \texttt{Ht} (Hartree) \\
+magnetic moment & J/T & \texttt{J/T}, \texttt{Amm} (A\,m$^2$), \texttt{muB} ($\mu_{\mathrm{B}}$), \texttt{eV/T}, \texttt{erg/G}, \texttt{erg/Oe}, \texttt{abAcmcm} (abA\,cm$^2$) \\
+magnetisation & J/T/\AA$^3$ & \texttt{A/m}, \texttt{emu/cc}, \texttt{J/T/AAA} \\
+anisotropy & J/atom & \texttt{J/atom}, \texttt{J/mmm} (J/m$^3$), \texttt{erg/cc} (erg/cm$^3$) \\
+exchange stiffness & J/\AA & \texttt{J/m}, \texttt{erg/cm} \\
+frequency & Hz & \texttt{Hz}, \texttt{kHz}, \texttt{MHz}, \texttt{GHz}, \texttt{THz} \\
+velocity & \AA/s & \texttt{A/s}, \texttt{pm/s}, \texttt{nm/s}, \texttt{um/s}, \texttt{mm/s}, \texttt{cm/s}, \texttt{m/s}, \texttt{in/s}, \texttt{feet/s}, \texttt{A/ms}, \texttt{A/us}, \texttt{A/ns}, \texttt{A/ps}, \texttt{nm/ns} \\
+electric potential & V & \texttt{V}, \texttt{mV}, \texttt{uV}, \texttt{nV} \\
+resistivity & $\Omega$\,m & \texttt{Ohm-m} \\
+\hline
+\end{longtable}
+}
+
+The internal units are \AA{} for lengths, s for times, T for fields and J for energies. Atomic moments are given in $\mu_{\mathrm{B}}$ in the material file (see the Material File Command Reference).
+
+Every line must hold a command that \vampire recognises. An unknown or misspelt keyword stops the run before the system is generated, with a message of the form
+\begin{verbatim}
+Error - Unknown control statement 'sim:tempreature' on line 12 of input file
+\end{verbatim}
+
 \section*{Material and unit cell files}
 \phantomsection\addcontentsline{toc}{section}{Material and unit cell files}
 These commands name the other files a simulation reads. File names are relative to the directory vampire is run in, and may be given in quotes.
@@ -15,41 +58,91 @@ The following commands control generation of the simulated system, including dim
 
 {\zicf create:full}\phantomsection\addcontentsline{toc}{subsection}{create:full}
 Uses the entire generated system without any truncation or consideration of the
-\textit{create:particle-size} parameter. \textit{create:full} should be used when
+\textit{dimensions:particle-size} parameter. \textit{create:full} should be used when
 importing a complete system, such as a complete nanoparticle and where a further
 definition of the system shape is not required. This is the default if no system
 truncation is defined.
 
 {\zicf create:cube}\phantomsection\addcontentsline{toc}{subsection}{create:cube}
-Cuts a cuboid particle of size \textit{$l_x$ = $l_y$ = $l_z$ = create:particle-size}
+Cuts a cuboid particle of size \textit{$l_x$ = $l_y$ = $l_z$ = dimensions:particle-size}
 from the defined crystal lattice.
 
 {\zicf create:cylinder}\phantomsection\addcontentsline{toc}{subsection}{create:cylinder}
-Cuts a cylindrical particle of diameter \textit{create:particle-size} from the
+Cuts a cylindrical particle of diameter \textit{dimensions:particle-size} from the
 defined crystal lattice. The height of the cylinder extends to the whole extent
-of the system size \textit{create:system-size-z} in the $z$-direction.
+of the system size \textit{dimensions:system-size-z} in the $z$-direction.
 
 {\zicf create:ellipsoid}\phantomsection\addcontentsline{toc}{subsection}{create:ellipsoid}
-Cuts an ellipsoid particle of diameter \textit{create:particle-size} with fractional
-diameters of \textit{dimensions:particle-shape- factor-x},
+Cuts an ellipsoid particle of diameter \textit{dimensions:particle-size} with fractional
+diameters of \textit{dimensions:particle-shape-factor-x},
 \textit{dimensions:particle-shape-factor-y},
 \textit{dimensions:particle-shape-factor-z} from the defined crystal lattice.
 
 {\zicf create:sphere}\phantomsection\addcontentsline{toc}{subsection}{create:sphere}
-Cuts a spherical particle of diameter \textit{create:particle-size} from the
+Cuts a spherical particle of diameter \textit{dimensions:particle-size} from the
 defined crystal lattice.
 
 {\zicf create:truncated-octahedron}\phantomsection\addcontentsline{toc}{subsection}{create:truncated-octahedron}
-Cuts a truncated octahedron particle of diameter \textit{create:particle-size}
+Cuts a truncated octahedron particle of diameter \textit{dimensions:particle-size}
 from the defined crystal lattice.
 
-% tear drop
+{\zicf create:faceted-particle = float vector(3) [1--1000; default 1,1,1]}\phantomsection\addcontentsline{toc}{subsection}{create:faceted-particle}
+Cuts a faceted (Wulff construction) particle bounded by \{100\}, \{110\} and \{111\} planes from the defined crystal
+lattice. The three comma-separated values set the relative distances of the \{100\}, \{110\} and \{111\} facets from the
+particle centre. With $r$ = \textit{dimensions:particle-size}/2 and the default values 1,1,1, the particle is the intersection
+of a cube of half-width $r$ ($|x|, |y|, |z| \le r$), the \{110\} planes $|x|+|y| \le \sqrt{2}r$ (and likewise for the
+other pairs of axes) and the \{111\} planes $|x|+|y|+|z| < 1.5r$. A larger value moves that family of facets outwards,
+so that it is cut back by the others and becomes smaller. The keyword may be given without a value to use the defaults.
+The shape factors \textit{dimensions:particle-shape-factor-x}, \textit{-y} and \textit{-z} elongate the particle along
+each axis.
 
-{\zicf create:particle}\phantomsection\addcontentsline{toc}{subsection}{create:particle} Defines the creation of a single particle at the centre of the defined system. If \textit{create:particle-size} is greater than the system dimensions then the outer boundary of the particle is truncated by the system dimensions.
+{\zicf create:cone}\phantomsection\addcontentsline{toc}{subsection}{create:cone}
+Cuts a cone with its base on the bottom ($z = 0$) of the system, with a base diameter of \textit{dimensions:particle-size}
+and an angle between the sides and the vertical axis of \textit{create:cone-angle}. The radius decreases linearly with
+height to zero at the apex, at a height $r \tan(90^{\circ} - \textit{cone-angle})$ above the base, where $r$ is half
+the particle size; if the system is lower than this the cone is truncated by the top of the system. The system should
+not be taller than the apex height: above the apex the shape widens again as an inverted cone.
 
-{\zicf create:particle-array}\phantomsection\addcontentsline{toc}{subsection}{create:particle-array} Defines the creation of a two-dimensional array of particles on a square lattice. The particles are separated by a distance \textit{create:particle-spacing}. If the system size is insufficient to contain at least a single entire particle of size \textit{create:particle-size} then no atoms will be generated and the program will terminate with an error.
+{\zicf create:cone-angle = float [0.1--44.9 degrees, default 10]}\phantomsection\addcontentsline{toc}{subsection}{create:cone-angle}
+Sets the angle between the sides of the cone and the vertical ($z$) axis for \textit{create:cone}. Small angles give a
+tall, narrow cone.
 
-%{\zicf create:hexagonal-particle-array}\phantomsection\addcontentsline{toc}{subsection}{create:hexagonal-particle-array} Defines the creation of a two-dimensional array of particles on a hexagonal lattice. The particles are separated by a distance \textit{create:particle-spacing}. If the system size is insufficient to contain at least a single entire particle of size \textit{create:particle-size} then no atoms will be generated and the program will terminate.\\ \par
+{\zicf create:bubble}\phantomsection\addcontentsline{toc}{subsection}{create:bubble}
+Cuts a column whose circular cross-section varies with height, giving a barrel or bubble-shaped particle. The
+cross-section is widest, with a diameter of about 1.04 times \textit{dimensions:particle-size}, at the height
+\textit{create:bubble-nucleation-height}, and narrows towards the top and bottom of the system: at a fraction $d$ of the
+way from the nucleation height to the top or bottom surface the radius is reduced by the factor $(1-d)^p$, where $p$ is
+\textit{create:bubble-radius}. The surfaces are taken 1\,\% of the system height beyond the top and bottom of the system,
+so that the radius stays finite there.
+
+{\zicf create:bubble-radius = float [0--1, default 0.3333]}\phantomsection\addcontentsline{toc}{subsection}{create:bubble-radius}
+The exponent $p$ that sets how the radius of \textit{create:bubble} falls away from the nucleation height. A value of 0
+gives a straight-sided cylinder, 1 a double cone with straight tapering sides, and intermediate values rounded,
+bubble-like sides. Despite its name it is not a length.
+
+{\zicf create:bubble-nucleation-height = float [0--1, default 0]}\phantomsection\addcontentsline{toc}{subsection}{create:bubble-nucleation-height}
+Height of the widest cross-section of \textit{create:bubble}, as a fraction of \textit{dimensions:system-size-z}. The
+default of 0 places it at the bottom of the system, so the particle narrows only towards the top.
+
+{\zicf create:ellipse}\phantomsection\addcontentsline{toc}{subsection}{create:ellipse}
+Cuts a column with an elliptical cross-section that extends through the whole height of the system. The semi-axes are
+\textit{dimensions:particle-size}/2 multiplied by \textit{dimensions:particle-shape-factor-x} along $x$ and by
+\textit{dimensions:particle-shape-factor-y} along $y$.
+
+{\zicf create:tear-drop}\phantomsection\addcontentsline{toc}{subsection}{create:tear-drop}
+Cuts a specialised shape of fixed proportions: a square column of side \textit{dimensions:particle-size} whose bottom and
+top 1.24\,\% of the system height are filled completely, joined by a waist of circular cross-section whose radius decays
+exponentially away from each end, with a decay length of 1.24\,\% of the system height and a minimum radius of
+1.5~\AA. The proportions are fixed in the code (6~nm end layers in a 512~nm tall system) and cannot be changed from the
+input file.
+
+{\zicf create:particle}\phantomsection\addcontentsline{toc}{subsection}{create:particle} Defines the creation of a single particle at the centre of the defined system. If \textit{dimensions:particle-size} is greater than the system dimensions then the outer boundary of the particle is truncated by the system dimensions.
+
+{\zicf create:particle-array}\phantomsection\addcontentsline{toc}{subsection}{create:particle-array} Defines the creation of a two-dimensional array of particles on a square lattice. The particles are separated by a distance \textit{dimensions:particle-spacing}. If the system size is insufficient to contain at least a single entire particle of size \textit{dimensions:particle-size} then no atoms will be generated and the program will terminate with an error.
+
+{\zicf create:agglomorate}\phantomsection\addcontentsline{toc}{subsection}{create:agglomorate} Generates an agglomerate of spherical particles at positions read from the file \textit{agglomorate.txt} in the working directory (the keyword and the file name keep this spelling). The first entry of the file is the number of particles, followed by one line per particle giving its centre $x$, $y$, $z$ as fractions of the system dimensions and its diameter as a fraction of \textit{dimensions:particle-size}, separated by spaces. Particles that do not lie wholly inside the system are left out, and each remaining particle is a separate grain; overlapping particles share atoms, which belong to the particle listed last. The run stops if the number of lines differs from the stated number of particles, or if no particle fits in the system. The shape keywords (\textit{create:cube} etc.) are ignored: every particle is a sphere.
+
+%{\zicf create:hexagonal-particle-array}\phantomsection\addcontentsline{toc}{subsection}{create:hexagonal-particle-array} Defines the creation of a two-dimensional array of particles on a hexagonal lattice. The particles are separated by a distance \textit{dimensions:particle-spacing}. If the system size is insufficient to contain at least a single entire particle of size \textit{dimensions:particle-size} then no atoms will be generated and the program will terminate.\\ \par
 
 {\zicf create:granular-film}\phantomsection\addcontentsline{toc}{subsection}{create:granular-film} Generates a two-dimensional granular thin-film structure by partitioning the film footprint into convex grain cells and filling each with atoms from the defined crystal lattice. Grain cells are built as a power (Laguerre) tessellation: every grain seed point carries a weight related to its target size, and the boundary between two neighbouring cells is the radical axis of the two weighted seeds rather than the plain perpendicular bisector of an ordinary Voronoi diagram (the two constructions coincide when every seed has the same weight). This is what allows a requested grain-size distribution to be realised as genuine grain areas rather than only biasing the local density of seed points, and it is controlled by \textit{create:grain-tessellation}. Before the tessellation is built, grain seed positions are found by settling a random packing of discs sized to the requested grain diameters until they come to rest close to their own maximum packing density, rather than being scattered independently of their eventual size; this gives the tessellation a realistic starting point close to the tightly packed appearance of real granular films, so only small corrections are needed to match the requested sizes exactly (see \textit{create:grain-regularity} for an optional further polishing step). This disc-packing relaxation always settles under periodic (minimum-image) boundary conditions internally, regardless of \textit{create:grain-periodic-boundaries}: packing discs against the straight, non-periodic edges of a finite box reliably crystallises a close-to-monodisperse packing into a hexagonal lattice pinned to the box axes, an unphysical wall-ordering artefact unrelated to the requested film shape. Whether the \emph{final} tessellated grain shapes wrap across the film edges or are clipped to a genuinely finite box is controlled separately by \textit{create:grain-periodic-boundaries}, applied only after seed positions are already settled. The mean grain diameter is set by \textit{create:grain-size} (falling back to \textit{dimensions:particle-size} if unset) and the gap left between neighbouring grains by \textit{create:grain-spacing} (falling back to \textit{dimensions:particle-spacing} if unset); this gap is a true constant-width offset of every grain boundary, so it does not scale with grain size. \textit{create:voronoi-film} and \textit{create:grains} are accepted as equivalent, older names for this keyword. Further keywords control the size distribution (\textit{create:grain-size-distribution} and its parameters), corner rounding (\textit{create:grain-rounding}), faceted Wulff-construction grain shapes (\textit{create:grain-facet-symmetry} and related keywords), and periodic wrapping of the grain structure across the film edges (\textit{create:grain-periodic-boundaries}).
 
@@ -109,7 +202,7 @@ from the defined crystal lattice.
 
 {\zicf create:voronoi-rounded-grains-area = float [0.0-1.0, default 0.9]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-rounded-grains-area} Deprecated; also accepted as \textit{create:rounded-grains-area}. Sets \textit{create:grain-rounding} directly to the given value.
 
-{\zicf create:voronoi-include-boundary-grains flag}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-include-boundary-grains} Deprecated and has no effect. Grain cells touching the boundary of a non-periodic film are always removed (leaving a void margin) rather than clipped and kept, so there is no separate boundary-grain policy left to control; a warning is printed and the keyword is ignored.
+{\zicf create:voronoi-include-boundary-grains flag}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-include-boundary-grains} Deprecated and has no effect; also accepted as \textit{create:include-boundary-grains}. Grain cells touching the boundary of a non-periodic film are always removed (leaving a void margin) rather than clipped and kept, so there is no separate boundary-grain policy left to control; a warning is printed and the keyword is ignored.
 
 {\zicf create:voronoi-bimodal-grains flag}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-bimodal-grains} Deprecated; sets \textit{create:grain-size-distribution} = \textbf{bimodal}. The companion keywords below set the corresponding \textit{create:grain-size-second-*} values.
 
@@ -120,39 +213,57 @@ from the defined crystal lattice.
 {\zicf create:voronoi-small-grain-size-variance = float [0.0-1.0]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-small-grain-size-variance} Deprecated; use \textit{create:grain-size-second-sd} instead, which it sets directly.
 
 {\zicf create:voronoi-elliptical-rounding = float [0.0-1.0, default 0.0]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-elliptical-rounding}
-Controls the degree of elliptical rounding applied to voronoi grains in the direction normal
-to the film. In the standard voronoi construction the grain boundaries are vertical, so that
-each grain has the same cross-section at every height. This parameter progressively tapers the
-grain cross-section away from a chosen height, generating grains which are ellipsoidal in three
-dimensions while preserving the granular structure in the plane. A value of 0.0 gives the
-standard voronoi structure with vertical grain boundaries, while a value of 1.0 gives fully
-ellipsoidal grains which taper to a point at the top and bottom surfaces of the film.
-Intermediate values interpolate smoothly between these limits, generating the wider grain
-boundaries towards the film surfaces which are typical of sputtered granular media. The
-in-plane grain shape at the widest cross-section is always the full voronoi cell, and so
-increasing the rounding reduces the total magnetic volume of the system. The height of the
-widest cross-section is set by \textit{create:voronoi-elliptical-rounding-height}. This
-parameter may be combined with \textit{create:voronoi-rounded-grains}, which rounds the grain
-shape within the plane.
+Rounds the top of the grains of a granular film, giving the columnar grains with domed caps
+typical of sputtered granular media. In the standard construction the grain boundaries are
+vertical, so that each grain has the same cross-section at every height. With this parameter
+each grain keeps its full cross-section up to the height $z_0$ set by
+\textit{create:voronoi-elliptical-rounding-height}, and above it the in-plane size of the grain
+is scaled by $1 - \lambda\left(1 - \sqrt{1 - ((z - z_0)/c)^2}\right)$ up to the top of the
+grains, where $\lambda$ is the value of this parameter and $c$ the height of the cap. A value of
+0.0 leaves the grains unchanged, while a value of 1.0 gives a fully rounded, elliptical dome
+that closes to a point at the top of the grains; intermediate values give a partly rounded cap
+whose top keeps a fraction $1-\lambda$ of the grain size. The bottom of the grains is not
+rounded. Rounding reduces the magnetic volume of the system. The top of the grains is
+\textit{create:grain-height} if set, and otherwise the top of the system, so that a layer above
+the grains (for example a layer of \textit{dipole:non-magnetic-sensors}) is not rounded. The
+parameter may be combined with \textit{create:grain-rounding}, which rounds the grain shape
+within the plane. Also accepted as \textit{create:elliptical-rounding}.
 
 {\zicf create:voronoi-elliptical-rounding-height = float [0.0-1.0, default 0.5]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-elliptical-rounding-height}
-Defines the height of the widest grain cross-section when using
-\textit{create:voronoi-elliptical-rounding}, expressed as a fraction of the total system height
-\textit{dimensions:system-size-z}. The default value of 0.5 places the widest cross-section at
-the centre of the system, generating grains which are symmetric about the mid-plane. Smaller
-values move the widest cross-section towards the substrate and larger values towards the free
-surface, in both cases generating asymmetric grains which still taper to the top and bottom
-surfaces of the film.
+Height $z_0$ at which the rounded cap of \textit{create:voronoi-elliptical-rounding} begins,
+expressed as a fraction of the height of the grains (\textit{create:grain-height}, or
+\textit{dimensions:system-size-z} if that is not set). Below this height the grains have their
+full cross-section. The default of 0.5 rounds the upper half of the grains; smaller values give
+a taller cap and larger values a shorter one. Also accepted as
+\textit{create:elliptical-rounding-height}.
+
+{\zicf create:grain-height = float [0.1~\AA--1~mm, default system height]}\phantomsection\addcontentsline{toc}{subsection}{create:grain-height}
+Height of the top of the grains, with default units of \AA, used by
+\textit{create:voronoi-elliptical-rounding} and
+\textit{create:voronoi-elliptical-rounding-height}. Set it when a layer that should not be
+rounded, such as a layer of non-magnetic sensor atoms, lies above the grains; atoms above this
+height are not affected by the rounding. If it is not set, the top of the system
+(\textit{dimensions:system-size-z}) is used.
 
 {\zicf create:grain-magnetisation-direction = material / alternating [default material]}\phantomsection\addcontentsline{toc}{subsection}{create:grain-magnetisation-direction} Controls how the initial spin direction set by \textit{material[\#]:initial-spin-direction} (see the Material File Command Reference) is applied across the grains of a granular system (e.g. one generated with \textit{create:granular-film}). Grains are numbered sequentially from 0 in the order they are generated. With the default value \textbf{material}, every atom is initialised exactly as specified by its material's texture, with no further modification. With \textbf{alternating}, the initial spin direction is reversed (multiplied by $-1$) for every atom belonging to an odd-numbered grain (grain 1, 3, 5, \ldots), while even-numbered grains (0, 2, 4, \ldots) are left unchanged. This gives neighbouring grains opposite initial magnetisation directions, which is useful for example to initialise antiferromagnetically-coupled grain assemblies or to study domain-wall pinning at grain boundaries. The reversal is applied on top of whichever texture is selected for the material (uniform vector, domain wall, skyrmion, etc.), so it simply flips the sign of the resulting spin direction at each atomic site. Note that with \textit{create:grain-size-distribution} = \textbf{bimodal}, grains are numbered in the (randomised) order their seeds are placed rather than in any spatial or size-related order, so \textbf{alternating} will not correlate with grain size or position.
 
 {\zicf create:grain-shape-output flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{create:grain-shape-output} Writes the vertices of every generated grain (e.g. from \textit{create:granular-film}) to a file named \textit{grain\_shapes.txt} in the working directory, one grain per line, giving the number of vertices followed by their $x$,$y$ coordinates. This is disabled by default; set this flag to enable it when the grain geometry is needed for analysis or plotting.
 
-{\zicf create:particle-centre-offset}\phantomsection\addcontentsline{toc}{subsection}{create:particle-parity} Shifts the origin of a particle to the centre of the nearest unit cell.
+{\zicf create:particle-centre-offset}\phantomsection\addcontentsline{toc}{subsection}{create:particle-centre-offset} Shifts the centre of each particle (\textit{create:particle}, \textit{create:particle-array}) by half a unit cell along $x$, $y$ and $z$, so that it lies at the centre of a unit cell rather than on a lattice site. For a single particle the shift is applied only if the system is larger than two unit cells in every direction.
+
+{\zicf create:voronoi-grain-substructure flag}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-grain-substructure} After the system has been generated (a single particle, a particle array, a granular film etc.), divides it into a finer two-dimensional substructure of Voronoi grains, for example to give each grain of a granular film a polycrystalline interior or to grow column-like crystallites through a layer. Substructure seeds are placed on a hexagonal lattice with spacing \textit{create:voronoi-grain-substructure-size} + \textit{create:voronoi-grain-substructure-spacing}, randomly displaced, and the Voronoi cells are shrunk by half of \textit{create:voronoi-grain-substructure-spacing} on each side to leave a constant gap; \textit{create:grain-rounding} rounds them as for grains. The size of each cell varies with height: it has its full in-plane size (enlarged by 4\,\% so that neighbouring cells meet when the spacing is zero) at the nucleation height of the material (\textit{material:voronoi-grain-substructure-nucleation-height}, a fraction of the system height, default 0), and shrinks towards the minimum and maximum heights of the material by the factor $(1-d)^p$, where $d$ is the fraction of the distance from the nucleation height to that limit and $p$ is \textit{create:voronoi-grain-substructure-crystallization-radius}. All cells are finally scaled by \textit{create:voronoi-grain-substructure-overlap-factor}. Atoms that lie outside every cell are removed, except that the gaps are filled with materials that set \textit{material:fill-substructure-space} (within their height range) and atoms of materials with \textit{material:continuous} are kept. The substructure does not change the grain numbering of the atoms. The seed positions use \textit{create:grain-structure-random-seed}.
+
+{\zicf create:voronoi-grain-substructure-size = float [0.1~\AA--1~mm, default 50~\AA]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-grain-substructure-size} Mean size of the cells of \textit{create:voronoi-grain-substructure}, with default units of \AA.
+
+{\zicf create:voronoi-grain-substructure-spacing = float [0--1~mm, default 10~\AA]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-grain-substructure-spacing} Gap between neighbouring cells of \textit{create:voronoi-grain-substructure}, with default units of \AA.
+
+{\zicf create:voronoi-grain-substructure-crystallization-radius = float [0.01--2, default 1.2]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-grain-substructure-crystallization-radius} The exponent $p$ that sets how quickly the cells of \textit{create:voronoi-grain-substructure} shrink away from the nucleation height. Small values give nearly straight-sided columns; larger values give cells that narrow rapidly, like the lens-shaped crystallites grown from a nucleation layer. Despite its name it is not a length.
+
+{\zicf create:voronoi-grain-substructure-overlap-factor = float [0.1--3, default 1]}\phantomsection\addcontentsline{toc}{subsection}{create:voronoi-grain-substructure-overlap-factor} Scales the in-plane size of every cell of \textit{create:voronoi-grain-substructure}. Values above 1 make neighbouring cells overlap, closing the gaps between them; values below 1 widen the gaps.
 
 {\zicf create:crystal-structure = string [sc, fcc, bcc, hcp, heusler, kagome, rocksalt, spinel; default sc]}\phantomsection\addcontentsline{toc}{subsection}{create:crystal-structure} Defines the default crystal lattice to be generated. The code supports the basic metallic crystal types simple cubic (sc), body-centred-cubic (bcc), face-centred-cubic (fcc) and hexagonal close-packed (hcp). The code also supports important magnetic structures such as Heusler alloys (heusler), rock-salt such as NiO (rocksalt) spinels such as magnetite (spinel) and kagome lattices.
 
-{\zicf create:crystal-sublattice-materials = flag [true, false]; default false]} \phantomsection\addcontentsline{toc}{subsection}{create:crystal-sublatice-materials} When set or defined as true, crystals with more than one atom per unit
+{\zicf create:crystal-sublattice-materials = flag [true, false; default false]} \phantomsection\addcontentsline{toc}{subsection}{create:crystal-sublattice-materials} When set or defined as true, crystals with more than one atom per unit
 cell give each sublattice its own unit cell material (bcc, bcc-110, fcc, fcc-111, hcp, honeycomb, alpha-honeycomb, beta-honeycomb, kagome, mn2au, perovskite, rocksalt and rocksalt-supercell; see Table~\ref{tab:unit-cell-materials}). The material allocation to atomic sites can then be done using the usual \textit{material:unit-cell-category} flags in the material file, or with \textit{create:unit-cell-categories = auto}, in much the same way as for complex crystals.
 
 {\zicf create:unit-cell-categories = string [auto, default; default default]}\phantomsection\addcontentsline{toc}{subsection}{create:unit-cell-categories} Sets how materials are allocated to the materials of the unit cell (the material column of a unit cell file, or the sublattices of the built-in crystals in Table~\ref{tab:unit-cell-materials}). Only unit cell materials that some material is allocated to are generated. With \texttt{default} every material is allocated to unit cell material 1 unless \textit{material:unit-cell-category} is set, so that, for example, the layers of a multilayer all take the single site of a simple crystal. With \texttt{auto}, material $n$ is allocated to unit cell material $n$, so that a unit cell file with several materials, or a crystal with \textit{create:crystal-sublattice-materials}, generates all of them without \textit{material:unit-cell-category} lines. Materials that set \textit{material:unit-cell-category} keep it; alloy guest materials (\textit{material:alloy-fraction}) and fill materials (\textit{material:fill-space}) are not sites of the unit cell and keep the default. Unit cell materials that no material is allocated to are still not generated: for example, with \texttt{auto} and two materials a rocksalt crystal generates the metal sites (material 1) and the oxygen sites (material 2), while with one material it generates the metal sites only. \texttt{auto} cannot be used when materials are chosen by region (\textit{material:minimum-height} or \textit{maximum-height}, multilayers, interfacial roughness, \textit{create:select-material-by-geometry} or core-shell particles), because several materials then share one unit cell material, one in each region; vampire stops with an error, and each material needs its \textit{material:unit-cell-category}. The allocation of each material, and the unit cell materials that are and are not generated, are written to the log file.
@@ -201,6 +312,10 @@ will set the periodic boundary conditions along the $y$ and $z$ directions.
 
 {\zicf create:select-material-by-height}\phantomsection\addcontentsline{toc}{subsection}{create:select-material-by-height} Specifies that materials are preferentially assigned by their height specification.
 
+{\zicf create:multilayers = integer [1--100]}\phantomsection\addcontentsline{toc}{subsection}{create:multilayers} Repeats the layer structure defined by the materials \textit{material:minimum-height} and \textit{material:maximum-height} the given number of times through the height of the system. The system height is divided into equal repeats, and the minimum and maximum heights of each material are taken as fractions of one repeat rather than of the whole system, so that for example two materials with heights 0--0.6 and 0.6--1 and \textit{create:multilayers = 3} give a stack of six layers. Materials with \textit{material:fill-space} are not repeated.
+
+{\zicf create:height-categorization = default / multilayers [default default]}\phantomsection\addcontentsline{toc}{subsection}{create:height-categorization} Sets the height categories used by the height-resolved outputs (\textit{output:height-magnetisation} and related quantities). With \textit{default} every layer of atoms along $z$, as defined by the height categories of the unit cell, is a separate category, numbered from the bottom of the system. With \textit{multilayers} the atoms of each repeat of \textit{create:multilayers} form one category, so that the outputs give one value for each repeat of the stack.
+
 {\zicf create:select-material-by-geometry}\phantomsection\addcontentsline{toc}{subsection}{create:select-material-by-geometry} Specifies that materials are preferentially assigned by their geometric specification (eg in core-shell systems).
 
 {\zicf create:fill-core-shell-particles = bool [default true]}\phantomsection\addcontentsline{toc}{subsection}{create:fill-core-shell-particles} Controls what happens to atoms that lie inside the core-shell radius of a material but outside its height range or unit-cell category. With the default \textit{true} they keep the material they already have; with \textit{false} they are removed, leaving the particle hollow there.
@@ -247,7 +362,7 @@ spin positions that are generated.\\
 
 {\zicf dimensions:unit-cell-size-x}\phantomsection\addcontentsline{toc}{subsection}{dimensions:unit-cell-size-x} Defines the size of the unit cell if asymmetric.
 
-{\zicf dimensions:unit-cell-size-x}\phantomsection\addcontentsline{toc}{subsection}{dimensions:unit-cell-size-y} Defines the size of the unit cell if asymmetric.
+{\zicf dimensions:unit-cell-size-y}\phantomsection\addcontentsline{toc}{subsection}{dimensions:unit-cell-size-y} Defines the size of the unit cell if asymmetric.
 
 {\zicf dimensions:unit-cell-size-z}\phantomsection\addcontentsline{toc}{subsection}{dimensions:unit-cell-size-z} Defines the size of the unit cell if asymmetric.
 
@@ -318,7 +433,7 @@ The following commands control the size of the macro-cells used for demagnetisat
 The following commands control the calculation of built-in exchange interactions
 for the system.
 
-{\zicf exchange:interaction-range}\phantomsection\addcontentsline{toc}{subsection}{exchange:interaction-range double default [1.0]}
+{\zicf exchange:interaction-range = float [default 1.0]}\phantomsection\addcontentsline{toc}{subsection}{exchange:interaction-range}
 Determines the cutoff range exchange interactions for built-in crystal structures
 in terms of the nearest neighbour range. Larger ranges will enable more interactions
 via an exchange function which can include 2nd-10th nearest neighbour interaction
@@ -326,7 +441,7 @@ shells or exponential functions. Note that longer ranged interactions are slower
 to calculate. In shell mode the computed interaction shells are printed in the
 log file.
 
-{\zicf exchange:function}\phantomsection\addcontentsline{toc}{subsection}{exchange:function string default [nearest-neighbour]}
+{\zicf exchange:function = string [default nearest-neighbour]}\phantomsection\addcontentsline{toc}{subsection}{exchange:function}
 Determines the type of interaction to be used in the spin Hamiltonian. The
 default \textit{nearest-neighbour} option forces nearest neighbour interactions
 only. The \textit{shell} option groups neighbours at the same interaction
@@ -339,27 +454,27 @@ exchange functions to be defined for different inter-material type (for
 materials as defined in the unit-cell module) interactions e.g. in NdFeB
 Nd-Fe interactions can have a different function defined vs Fe-Fe interactions.
 
-{\zicf exchange:decay-multiplier}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-multiplier double default [1.0]}
+{\zicf exchange:decay-multiplier = float [default 1.0]}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-multiplier}
 Determines the value of $A$ to be used in $A\exp{-r/B}+C$ for
 \textit{exchange:function} = \textit{exponential}.
 
-{\zicf exchange:decay-length}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-length double default [0.4]}
+{\zicf exchange:decay-length = float [default 0.4]}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-length}
 Determines the value of $B$ to be used in $A\exp{-r/B}+C$ for
 \textit{exchange:function} = \textit{exponential}.
 
-{\zicf exchange:decay-shift}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-shift double default [0.0]}
+{\zicf exchange:decay-shift = float [default 0.0]}\phantomsection\addcontentsline{toc}{subsection}{exchange:decay-shift}
 Determines the value of $C$ to be used in $A\exp{-r/B}+C$ for
 \textit{exchange:function} = \textit{exponential}.
 
 {\zicf exchange:unit-cell-category-exchange-parameters[i][j] = float vector(3) [default 0.0, 0.4, 0.0]}\phantomsection\addcontentsline{toc}{subsection}{exchange:unit-cell-category-exchange-parameters}
 This is used in conjunction with \textit{exchange:function} =
-\textit{material-exchange}. i and j represent the unit cell category (material
+\textit{material-exponential}. i and j represent the unit cell category (material
 as per unit cell module) of the interacting atoms that the user wishes to set
 the exponential exchange function for. This variable is set to the three comma
 separated values: $A$, \textit{exchange:decay-multiplier} (0--10000); $B$,
 \textit{exchange:decay-length} (0.001--100 \AA); $C$, \textit{exchange:decay-shift} (-10000--10000) in this order.
 
-{\zicf exchange:dmi-cutoff-range}\phantomsection\addcontentsline{toc}{subsection}{exchange:dmi-cutoff-range double default [2.6 \AA]}
+{\zicf exchange:dmi-cutoff-range = float [default 2.6 \AA]}\phantomsection\addcontentsline{toc}{subsection}{exchange:dmi-cutoff-range}
 Determines the cutoff range for i-j-k interactions for the built-in DMI in \vampire: the maximum $i$-$k$ and $j$-$k$
 distance of a mediator $k$.
 
@@ -376,7 +491,7 @@ $\mathbf{r}_{ij}$ and $\mathbf{r}_{ik}$ (\AA) and the pair constant $K_{ij}(k)$ 
 The maximum $i$-$j$ bond length for the bond anisotropy (see \textit{material:bond-anisotropy-constant}). Called
 \textit{exchange:kitaev-cutoff-range} in version 8.0 and earlier.
 
-{\zicf exchange:ab-initio}\phantomsection\addcontentsline{toc}{subsection}{exchange:ab-initio flag default false}
+{\zicf exchange:ab-initio flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{exchange:ab-initio}
 Interprets exchange constants in the ab-initio sense and applies a factor 2 increase
 in the strength of the exchange constants.\\
 
@@ -485,6 +600,7 @@ The macro-cell solvers (\texttt{macrocell}, \texttt{tensor}, \texttt{fft} and \t
 {\zicf dipole:on-the-fly-tensors = flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{dipole:on-the-fly-tensors} With \textit{dipole:solver = tensor}, computes the interactions of each macro-cell when the dipole field is updated instead of storing the tensors of every local cell. The fields are identical; the memory falls to that of the interactions of a single cell, while each field update takes about as long as the tensor set-up. Intended for simulations that update the dipole field a few times, such as a single-step read-back of a large system. Without it, a simulation whose stored tensors need more memory than a node has available stops at the start with a message giving both amounts.
 
 \section*{HAMR calculation}
+\phantomsection\addcontentsline{toc}{section}{HAMR calculation}
 {\zicf hamr:laser-FWHM-x = float [default $20.0$ nm]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:laser-FWHM-x}
 Defines the full width at half maximum of the Gaussian temperature profile in x-direction
 in the program \textit{hamr-simulation} with default units of Angstrom and a default value of 20 nm.
@@ -505,7 +621,7 @@ in the program \textit{hamr-simulation} with default units of Angstrom and a def
 Defines the full width of the box in y-direction where the magnetic field is applied
 in the program \textit{hamr-simulation} with default units of Angstrom and a default value of 20 nm.
 
-{\zicf hamr:field-rise-time = float [default $1$ ps]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:field-ramp-time}
+{\zicf hamr:field-rise-time = float [default $1$ ps]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:field-rise-time}
 Defines the field linear rise time in the program \textit{hamr-simulation} with default units of seconds and a default value of 1 ps.
 
 {\zicf hamr:field-fall-time = float [default $1$ ps]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:field-fall-time}
@@ -551,7 +667,7 @@ Specifies the format type of bit sequence to be simulated in the program \textit
 \end{itemize}
 If ``single-tone-predefined'' is given, a single tone adapted to the system size will be generated and \textit{ hamr:bit-sequence} is ignored.
 
-{\zicf hamr:bit-sequence = int vector}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:single-tone-predefined}
+{\zicf hamr:bit-sequence = int vector}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:bit-sequence}
 Specifies the bit sequence to be simulated in the program \textit{hamr-simulation}.
 Acceptable values are -1 (opposite to field direction), 0 (zero field) and 1 (along field direction) and by default the vector is empty.
 
@@ -569,60 +685,59 @@ The following commands apply to the GPU versions (\texttt{make cuda}, \texttt{ma
 {\zicf gpu:decomposition-independent-order = flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{gpu:decomposition-independent-order} In the multi-GPU version, sums the exchange fields in a fixed order of the atoms, so that the results are bit for bit the same on any number of GPUs. It is intended for testing and costs a little speed. The other versions accept it and ignore it.
 
 \section*{Spin-Lattice calculations}
-This section covers parameters for the spin-lattice dynamics module, which couples spin and lattice degrees of freedom. The integration uses a Suzuki-Trotter decomposition, selected by setting \textit{sim:integrator = spin-lattice}. The following parameters control the behaviour of the module:
-sim:integrator=suzuki-trotter.
+This section covers parameters for the spin-lattice dynamics module, which couples spin and lattice degrees of freedom. The integration uses a Suzuki-Trotter decomposition, selected by setting \textit{sim:integrator = spin-lattice}. The following parameters control the behaviour of the module.
 
-{\zicf spin-lattice:potential-cutoff-range=float}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:potential-cutoff-range=float}
-Distance cutoff for the interatomic potential calculations. Units is Angstrom.  Default value is 7.8 !A;
+{\zicf spin-lattice:potential-cutoff-range = float [2--20 \AA]}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:potential-cutoff-range}
+Distance cutoff for the interatomic potential, with default units of \AA. There is no default value, so it must be set for spin-lattice simulations (for example 7.8~\AA).
 
-{\zicf spin-lattice:fields-cutoff-range=float}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:fields-cutoff-range=float}
-Distance cutoff for the interatomic potential calculations. Units is Angstrom.  Default value is 3.75 !A;
+{\zicf spin-lattice:fields-cutoff-range = float [2--20 \AA]}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:fields-cutoff-range}
+Distance cutoff for the spin-lattice exchange and coupling interactions, with default units of \AA. There is no default value, so it must be set for spin-lattice simulations (for example 3.75~\AA).
 
-{\zicf spin-lattice:coupling=string}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:coupling=string}
- Flag that sets up the type of spin-lattice coupling. Possible values are : pseudodipolar, {neel-full};
+{\zicf spin-lattice:coupling = pseudodipolar / full-neel}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:coupling}
+ Sets the type of spin-lattice coupling: \textit{pseudodipolar} or \textit{full-neel}.
 
- {\zicf spin-lattice:potential=string}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:potential=string}
- Flag that sets up the type of potential. Possible values are : harmonic, morse, embedded;
+ {\zicf spin-lattice:potential = harmonic / morse}\phantomsection\addcontentsline{toc}{subsubsection}{spin-lattice:potential}
+ Sets the type of interatomic potential: \textit{harmonic} or \textit{morse}.
 
 
 \section*{Phonon Pump Parameters}
 The following commands control an external, time-dependent force pump designed to excite specific phonon modes in the lattice. This is used to simulate the effects of THz laser pulses on the spin-lattice system. All parameters are defined using the \textit{phonon:} prefix.
 
-{\zicf phonon:linear-pump = boolean}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:linear-pump = boolean}
+{\zicf phonon:linear-pump = boolean}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:linear-pump}
 Flag to enable the linearly polarized phonon pump. If enabled, a force is applied to the atoms according to the parameters below. Default value is false.
 
-{\zicf phonon:frequency = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:frequency = float}
+{\zicf phonon:frequency = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:frequency}
 Specifies the frequency of the driving force. The value is converted to base SI units (Hz). It is recommended to specify units. Supported units: THz, GHz. Example: \textit{phonon:frequency = 8.3 ! THz}.
 
-{\zicf phonon:pulse-start-time = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:pulse-start-time = float}
+{\zicf phonon:pulse-start-time = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:pulse-start-time}
 Specifies the simulation time at which the force pump turns on. The value is converted to base SI units (s). It is recommended to specify units. Supported units: ps, fs. Example: \textit{phonon:pulse-start-time = 5.0 ! ps}.
 
-{\zicf phonon:pulse-end-time = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:pulse-end-time = float}
+{\zicf phonon:pulse-end-time = float ! string}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:pulse-end-time}
 Specifies the simulation time at which the force pump turns off. The value is converted to base SI units (s). It is recommended to specify units. Supported units: ps, fs. Example: \textit{phonon:pulse-end-time = 80.0 ! ps}.
 
-{\zicf phonon:force-amplitude-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-x = float}
+{\zicf phonon:force-amplitude-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-x}
 The amplitude of the force component applied in the x-direction. For a linear pump, this is the main driving force. For a chiral pump, this could be the amplitude of the cosine component. Units are Newtons (N).
 
-{\zicf phonon:force-amplitude-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-y = float}
+{\zicf phonon:force-amplitude-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-y}
 The amplitude of the force component applied in the y-direction. For a chiral pump, this could be the amplitude of the sine component. Units are Newtons (N).
 
-{\zicf phonon:force-amplitude-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-z = float}
+{\zicf phonon:force-amplitude-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:force-amplitude-z}
 The amplitude of the force component applied in the z-direction. Units are Newtons (N).
 
-{\zicf phonon:wave-lambda-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-x = float}
+{\zicf phonon:wave-lambda-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-x}
 The wavelength ($\lambda_x$) of the force wave in the x-direction. Used to calculate the final k-vector. Units are in Angstrom.
 
-{\zicf phonon:wave-lambda-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-y = float}
+{\zicf phonon:wave-lambda-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-y}
 The wavelength ($\lambda_y$) of the force wave in the y-direction. Units are in Angstrom.
 
-{\zicf phonon:wave-lambda-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-z = float}
+{\zicf phonon:wave-lambda-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-lambda-z}
 The wavelength ($\lambda_z$) of the force wave in the z-direction. Units are in Angstrom.
 
-{\zicf phonon:wave-direction-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-x = float} The x-component of the unit vector that defines the direction of propagation for the force wave.
+{\zicf phonon:wave-direction-x = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-x} The x-component of the unit vector that defines the direction of propagation for the force wave.
 
-{\zicf phonon:wave-direction-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-y = float} The y-component of the unit vector that defines the direction of propagation.
+{\zicf phonon:wave-direction-y = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-y} The y-component of the unit vector that defines the direction of propagation.
 
-{\zicf phonon:wave-direction-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-z = float} The z-component of the unit vector that defines the direction of propagation.
+{\zicf phonon:wave-direction-z = float}\phantomsection\addcontentsline{toc}{subsubsection}{phonon:wave-direction-z} The z-component of the unit vector that defines the direction of propagation.
 
 
 
@@ -653,21 +768,21 @@ The following commands control the simulation, including the program, maximum te
 
 {\zicf sim:program = exclusive string}\phantomsection\addcontentsline{toc}{subsection}{sim:program} Defines the simulation program to be used.
 
-{\zicf sim:program = benchmark}\phantomsection\addcontentsline{toc}{subsubsection}{benchmark} Program which integrates the system for 10,000 time steps and exits. Used primarily for quick performance comparisons for different system architectures, processors and during code performance optimisation.
+{\zicf sim:program = benchmark}\phantomsection\addcontentsline{toc}{subsubsection}{benchmark} Program which integrates the system for \textit{sim:total-time-steps} time steps (default 10,000) and exits, without equilibration. Used primarily for quick performance comparisons for different system architectures, processors and during code performance optimisation.
 
-{\zicf sim:program = time-series}\phantomsection\addcontentsline{toc}{subsubsection}{time-series} Program to perform a single time series typically used for switching calculations, ferromagnetic resonance or to find equilibrium magnetic configurations. The system is usually simulated with constant temperature and applied field. The system is first equilibrated for \textit{sim:equilibration-time-steps} time steps and is then integrated for \textit{sim:time-steps} time steps.
+{\zicf sim:program = time-series}\phantomsection\addcontentsline{toc}{subsubsection}{time-series} Program to perform a single time series typically used for switching calculations, ferromagnetic resonance or to find equilibrium magnetic configurations. The system is usually simulated with constant temperature and applied field. The system is first equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps} time steps and is then integrated at \textit{sim:temperature} for \textit{sim:total-time-steps} time steps.
 
-{\zicf sim:program = hysteresis-loop}\phantomsection\addcontentsline{toc}{subsubsection}{hysteresis-loop} Program to simulate a dynamic hysteresis loop in user defined field range and precision. The system temperature is fixed and defined by \textit{sim:temperature}. The system is first equilibrated for \textit{sim:equilibration time-steps} time steps at \textit{sim:maximum-applied-field-strength} applied field. For normal loops \textit{sim:maximum-applied-field-strength} should be a saturating field. After equilibration the system is integrated for \textit{sim:loop-time-steps} at each field point. The field increments from +\textit{sim:maximum-applied-field-strength} to =\textit{sim:maximum-applied -field-strength} in steps of \textit{sim:applied-field-increment}, and data is output after each field step.
+{\zicf sim:program = hysteresis-loop}\phantomsection\addcontentsline{toc}{subsubsection}{hysteresis-loop} Program to simulate a dynamic hysteresis loop in user defined field range and precision. The system temperature is fixed and defined by \textit{sim:temperature}. The system is first equilibrated for \textit{sim:equilibration-time-steps} time steps in an applied field of \textit{sim:maximum-applied-field-strength}, or of \textit{sim:equilibration-applied-field-strength} if that is larger. For normal loops \textit{sim:maximum-applied-field-strength} should be a saturating field. After equilibration the system is integrated for \textit{sim:loop-time-steps} at each field point. The field steps from +\textit{sim:maximum-applied-field-strength} to $-$\textit{sim:maximum-applied-field-strength} and back to +\textit{sim:maximum-applied-field-strength} in steps of \textit{sim:applied-field-strength-increment}, along \textit{sim:applied-field-unit-vector}, and data is output after each field step.
 
 {\zicf sim:program = static-hysteresis-loop}\phantomsection\addcontentsline{toc}{subsubsection}{static-hysteresis-loop} Program to perform a hysteresis loop in the same way as a normal hysteresis loop, but instead of a dynamic loop the equilibrium condition is found by minimisation of the torque on the system. For static loops the temperature must be zero otherwise the torque is always finite. At each field increment the system is integrated until either the maximum torque for any one spin is less than the tolerance value ($10^{-6}$ T), or if \textit{sim:loop-time-steps} is reached. Generally static loops are computationally efficient, and so \textit{sim:loop-time-steps} can be large, as many integration steps are only required during switching, i.e. near the coercivity.
 
-{\zicf sim:program = curie-temperature}\phantomsection\addcontentsline{toc}{subsubsection}{curie-temperature} Simulates a temperature loop to determine the Curie temperature of the system. The temperature of the system is increased stepwise, starting at \textit{sim:minimum} temperature and ending at \textit{sim:maximum- temperature} in steps of \textit{sim:temperature-increment}. At each temperature the system is first equilibrated for \textit{sim:equilibration-steps} time steps and then a statistical average is taken over \textit{sim:loop-time-steps}. In general the Monte Carlo integrator is the optimal method for determining the Curie temperature, and typically a few thousand steps is sufficient to equilibrate the system. To determine the Curie temperature it is best to plot the mean magnetization length at each temperature, which can be specified using the \textit{output:mean-magnetisation-length} keyword. Typically the temperature dependent magnetization can be fitted using the function
+{\zicf sim:program = curie-temperature}\phantomsection\addcontentsline{toc}{subsubsection}{curie-temperature} Simulates a temperature loop to determine the Curie temperature of the system. The temperature of the system is increased stepwise, starting at \textit{sim:minimum-temperature} and ending at \textit{sim:maximum-temperature} in steps of \textit{sim:temperature-increment}. At each temperature the system is first equilibrated for \textit{sim:equilibration-time-steps} time steps and then a statistical average is taken over \textit{sim:loop-time-steps}. In general the Monte Carlo integrator is the optimal method for determining the Curie temperature, and typically a few thousand steps is sufficient to equilibrate the system. To determine the Curie temperature it is best to plot the mean magnetization length at each temperature, which can be specified using the \textit{output:mean-magnetisation-length} keyword. Typically the temperature dependent magnetization can be fitted using the function
 
 \begin{equation}
-m(T) = \langle{\sqrt{\sum_i \sms}}\rangle = \left(1 - \frac{T}{T_{\mathrm{C}}} \right)^{\beta}
+m(T) = \left\langle \frac{1}{N}\left| \sum_{i=1}^{N} \mathbf{S}_i \right| \right\rangle \approx \left(1 - \frac{T}{T_{\mathrm{C}}} \right)^{\beta}
 \end{equation}
 
-\noindent where $T$ is the temperature, $T_{\mathrm{C}}$ is the Curie temperature, and $\beta \sim 0.34$ is the critical exponent.
+\noindent where $\mathbf{S}_i$ are the unit spin vectors of the $N$ magnetic atoms, $T$ is the temperature, $T_{\mathrm{C}}$ is the Curie temperature, and $\beta \sim 0.34$ is the critical exponent. (For atoms with different moments, \textit{output:mean-magnetisation-length} weights each spin by its moment.)
 
 {\zicf sim:program = field-cool}\phantomsection\addcontentsline{toc}{subsubsection}{field-cool} Cools the system in a constant applied field. The system is first equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps}, then the temperature falls from \textit{sim:maximum-temperature} to \textit{sim:minimum-temperature} over \textit{sim:total-time-steps}, following \textit{sim:cooling-function} with the time constant \textit{sim:cooling-time}. Repeated \textit{sim:simulation-cycles} times.
 
@@ -737,11 +852,31 @@ magnetocrystalline anisotropy. The time dependence of the magnetisation can
 then be fitted to a macroscopic equation of motion to extract the effective
 damping.
 
-{\zicf sim:program = cmc-anisotropy}\phantomsection\addcontentsline{toc}{subsubsection}{cmc-anisotropy} Iterates through a series of angles at which the global magnetisation is contrained, allowing individual spins to vary, but preventing the system from reaching a true equilibrium. This allows for the examination of magnetocrystalline anisotropy energy and restoring torques.
-%    Hybrid-CMC \\
-%    Reverse-Hybrid-CMC x
-%    LaGrange-Multiplier x
-%    Diagnostic-Boltzmann x
+{\zicf sim:program = cmc-anisotropy}\phantomsection\addcontentsline{toc}{subsubsection}{cmc-anisotropy} Iterates through a series of angles at which the global magnetisation is constrained, allowing individual spins to vary, but preventing the system from reaching a true equilibrium. This allows for the examination of magnetocrystalline anisotropy energy and restoring torques.
+
+{\zicf sim:program = hybrid-cmc}\phantomsection\addcontentsline{toc}{subsubsection}{hybrid-cmc} Constrained Monte Carlo angle sweep in which only some materials are constrained, for example to calculate the anisotropy of one sublattice of a ferrimagnet while the others relax freely. Requires \textit{sim:integrator = hybrid-constrained-monte-carlo}; the constrained materials are those with \textit{material:constrained}, and their constraint directions are set in the material file by \textit{material:constraint-angle-theta} and \textit{material:constraint-angle-phi} (azimuthal angle from the $x$-axis and polar angle from the $z$-axis). Each material in turn is swept: its angle $\theta$ steps from \textit{material:constraint-angle-theta-minimum} to \textit{-maximum} in steps of \textit{-increment} and, for each $\theta$, its angle $\phi$ from \textit{material:constraint-angle-phi-minimum} to \textit{-maximum} in steps of \textit{-increment}. At each pair of angles the temperature steps from \textit{sim:minimum-temperature} to \textit{sim:maximum-temperature} in steps of \textit{sim:temperature-increment}; at each temperature the system is equilibrated for \textit{sim:equilibration-time-steps}, statistics are averaged over \textit{sim:loop-time-steps} and the data are output. With \textit{output:gnuplot-array-format} a blank line is written after each sweep of $\phi$.
+
+{\zicf sim:program = reverse-hybrid-cmc}\phantomsection\addcontentsline{toc}{subsubsection}{reverse-hybrid-cmc} As \textit{hybrid-cmc}, but with the order of the angle loops exchanged: for each material $\phi$ is the outer loop and $\theta$ the inner loop.
+
+{\zicf sim:program = LaGrange-Multiplier}\phantomsection\addcontentsline{toc}{subsubsection}{LaGrange-Multiplier} Zero-temperature constrained minimisation using the Lagrange multiplier method, an alternative to constrained Monte Carlo for calculating the anisotropy energy surface. Use it with an LLG integrator. The temperature is set to zero and the thermal field switched off, and a Lagrange multiplier field is added to every spin which drives the direction of the total magnetisation towards the constraint direction, with the multiplier updated at every time step. The constraint direction is swept as in \textit{cmc-anisotropy}: $\theta$ (azimuthal) from \textit{sim:constraint-angle-theta-minimum} to \textit{sim:constraint-angle-theta-maximum} and, for each $\theta$, $\phi$ (polar) from \textit{sim:constraint-angle-phi-minimum} to \textit{sim:constraint-angle-phi-maximum}, in steps of \textit{sim:constraint-angle-theta-increment} and \textit{sim:constraint-angle-phi-increment}. At each direction the system is integrated for at most \textit{sim:loop-time-steps}, stopping early once the largest torque on any spin falls below $10^{-6}$ (after at least 100 time steps), and the data are output. The program name must be written with this capitalisation. Not available with GPU acceleration.
+
+{\zicf sim:program = exchange-stiffness}\phantomsection\addcontentsline{toc}{subsubsection}{exchange-stiffness} Calculates the temperature dependent exchange stiffness of ferromagnets, ferrimagnets and antiferromagnets from the torque between two constrained planes of atoms. Requires \textit{sim:integrator = hybrid-constrained-monte-carlo} and exactly one material with \textit{material:constrained}; anisotropy should not be included. Along the direction \textit{sim:domain-wall-axis} (default $x$) the program constrains the first plane of atoms of the constrained material along $z$ and a second plane near the middle of the system at an angle $\theta$ from $z$ in the $yz$-plane; all other atoms are integrated by normal Monte Carlo. The spins are first initialised to a uniform twist between the two planes. $\theta$ steps from 0 up to (but not including) \textit{sim:exchange-stiffness-maximum-angle} in steps of \textit{sim:exchange-stiffness-angle-increment}. For each angle the system is relaxed for 500 steps at \textit{sim:minimum-temperature}, then the temperature steps from \textit{sim:minimum-temperature} to \textit{sim:maximum-temperature} in steps of \textit{sim:temperature-increment}; at each temperature the system is equilibrated for \textit{sim:equilibration-time-steps} and the torques on the two planes are averaged over \textit{sim:loop-time-steps}. The results are written to three files: \textit{exchange-stiffness-torques.txt} (temperature, angle, the mean magnetisation of the two planes and the three components of the mean torque per atom on each plane), \textit{exchange-stiffness-final-torques.txt} (the net torque against angle, one column per temperature), and \textit{exchange-stiffness.txt} (for each temperature, the gradient and intercept of a linear fit of the net torque against angle, and the mean magnetisation of the two planes). The gradient $\mathrm{d}\langle\tau\rangle/\mathrm{d}\theta$ gives the effective exchange coupling between the planes, from which the exchange stiffness follows. The program runs in serial only, and the system must be long enough along the axis for the two planes to be at least 1~\AA{} apart.
+
+{\zicf sim:program = domain-wall}\phantomsection\addcontentsline{toc}{subsubsection}{domain-wall} Time series that records the magnetisation profile of a domain wall. Unless a checkpoint is loaded, the program first sets up a domain wall along \textit{sim:domain-wall-axis}, centred at the fraction \textit{sim:domain-wall-position} of the system length, with the profile $\theta(x) = 2\arctan\left(\exp(x/w)\right)$ of width parameter $w$ = \textit{sim:domain-wall-width}. Each atom rotates from its initial spin direction to the second domain, \textit{material:domain-wall-second-magnetisation-vector}, or to the reverse of its initial direction if that is not set, with the sense of rotation of a $180^{\circ}$ wall set by \textit{material:domain-wall-type}; materials whose initial spin direction is already a domain wall texture keep it. The system is then equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps} and integrated at \textit{sim:temperature} for \textit{sim:total-time-steps}. After every \textit{sim:time-steps-increment} time steps of the main run the system is divided into slices of thickness \textit{sim:domain-wall-discretisation} along the wall axis and the mean spin direction of each material in each slice is written to a file \textit{dw-}\textit{time}\textit{.txt}, where \textit{time} is the time step; each line gives the slice number, the material number (counted from 0), the mean $S_x$, $S_y$, $S_z$ and the number of atoms. A long run therefore writes many files.
+
+{\zicf sim:program = field-sweep}\phantomsection\addcontentsline{toc}{subsubsection}{field-sweep} Runs a sequence of applied field sweeps read from the file \textit{field-sweep} in the working directory. Each line of the file gives four values separated by spaces: the start field, the end field and the field increment (in T), and the number of time steps to integrate at each field. Empty lines and lines starting with \texttt{\#} are skipped, and the lines are run in order. For each line the system is first equilibrated for \textit{sim:equilibration-time-steps} in the larger of \textit{sim:equilibration-applied-field-strength} and \textit{sim:maximum-applied-field-strength}; the field then steps from the start field towards the end field (the sign of the increment is ignored), with statistics averaged and the data output at each field. The last field is the first that reaches or passes the end field. The field is applied along \textit{sim:applied-field-unit-vector}. The start and end fields of a line must differ, otherwise the sweep never ends. The run stops if the file cannot be opened.
+
+{\zicf sim:program = fmr}\phantomsection\addcontentsline{toc}{subsubsection}{fmr} Simulates ferromagnetic resonance. The system is first equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps} without the oscillating field, then integrated at \textit{sim:temperature} for \textit{sim:total-time-steps} with the oscillating field $B(t) = B_{\mathrm{fmr}} \sin(2 \pi f t)$ switched on, set by \textit{sim:fmr-field-strength}, \textit{sim:fmr-field-frequency} and \textit{sim:fmr-field-unit-vector} (default $z$), together with any material specific \textit{material:fmr-field-strength} and \textit{material:fmr-field-frequency}. The oscillating field can be written to the output file with \textit{output:fmr-field-strength}.
+
+{\zicf sim:program = localised-field-cool}\phantomsection\addcontentsline{toc}{subsubsection}{localised-field-cool} Field cooling with a different temperature range for each material, for example to cool one layer of a multilayer through its ordering temperature while another stays cold. After equilibration for \textit{sim:equilibration-time-steps}, with each material at its \textit{material:temperature}, the temperature of each material falls from its \textit{material:maximum-temperature} to its \textit{material:minimum-temperature} over \textit{sim:total-time-steps}, following \textit{sim:cooling-function} with the time constant \textit{sim:cooling-time}, in the constant applied field. The simulation is repeated \textit{sim:simulation-cycles} times.
+
+{\zicf sim:program = localised-temperature-pulse}\phantomsection\addcontentsline{toc}{subsubsection}{localised-temperature-pulse} Simulates heating by a laser pulse with a temperature that varies in space, calculated by the localised temperature model on a grid of micro-cells from the \textit{local-temperature-pulse:} parameters. The system is equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps}, and then integrated for \textit{sim:total-time-steps} while the local temperatures evolve with time after the start of the pulse. The run stops with an error if the localised temperature model is not enabled. Not available with GPU acceleration.
+
+{\zicf sim:program = spin-waves}\phantomsection\addcontentsline{toc}{subsubsection}{spin-waves} Calculates the spin wave spectrum from a time series. The system is equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps} and then integrated at \textit{sim:temperature} for \textit{sim:total-time-steps}. After every \textit{sim:time-steps-increment} time steps of the main run the spins are Fourier transformed in space at the wave vectors set by the \textit{spinwaves:} parameters, and at the end of the run the result is Fourier transformed in time. Requires a build with FFTW (the \texttt{FFT} define); otherwise the run stops with an error.
+
+{\zicf sim:program = setting}\phantomsection\addcontentsline{toc}{subsubsection}{setting} A specialised program that sets the antiferromagnetic order of each grain of an IrMn$_3$ exchange bias system, as in the setting process of an exchange bias device, without any time integration. It assumes that materials 1--4 are the four sublattices of the IrMn$_3$ layer and that materials 5 and above are the ferromagnet (material 9 is excluded from the counting), and needs a granular structure. For each grain it counts the antiferromagnet atoms of each sublattice that neighbour the ferromagnet, chooses for the sublattice with the most such atoms the one of eight ground-state spin directions closest to \textit{sim:applied-field-unit-vector}, and sets every sublattice of the grain to the corresponding ground state; the ferromagnet spins are set along the field direction. The statistics are then calculated and output once.
+
+{\zicf sim:program = diagnostic-boltzmann}\phantomsection\addcontentsline{toc}{subsubsection}{diagnostic-boltzmann} A developer diagnostic that tests whether an integrator samples the Boltzmann distribution correctly. It is intended for non-interacting spins (for example \textit{create:single-spin}) with a uniaxial anisotropy or an applied field along $z$. After \textit{sim:equilibration-time-steps} the system is integrated for \textit{sim:total-time-steps}, and after every \textit{sim:time-steps-increment} time steps the polar angle of every spin from the $z$-axis is added to a histogram of $1^{\circ}$ bins. At the end the file \textit{boltzmann-distribution.txt} is written, with the angle, the histogram, the histogram averaged with its mirror image about $90^{\circ}$, and the analytic distributions $\sin\theta\exp(-K\sin^2\theta/k_{\mathrm{B}}T)$ and $\sin\theta\exp(\mu_s B\cos\theta/k_{\mathrm{B}}T)$ for the anisotropy and the Zeeman energy of material 1, each normalised to its maximum. No data are written to the output file.
 
 {\zicf sim:program = hamr-simulation}\phantomsection\addcontentsline{toc}{subsubsection}{hamr-simulation}
 Simulates a heat assisted magnetic recording (HAMR) writing process with a head sweeping across the medium at a speed
@@ -759,13 +894,22 @@ The margin between the edge of the system and the written tracks in cross-track 
 \textit{hamr:track-padding}, while \textit{hamr:NPS}/\textit{hamr:NFT-to-pole-spacing}
 set the shift between the centre of application of the external field and temperature pulse.
 
+{\zicf sim:program = hamr-cool}\phantomsection\addcontentsline{toc}{subsubsection}{hamr-cool}
+A simplified, spatially uniform model of HAMR writing in which the temperature and the field change together. The
+system is first equilibrated at \textit{sim:equilibration-temperature} for \textit{sim:equilibration-time-steps} in the
+applied field \textit{sim:applied-field-strength} ($B$). The temperature then falls linearly from
+\textit{sim:maximum-temperature} to \textit{sim:minimum-temperature} at a fixed rate of 200~K/ns while the field
+reverses linearly from $+B$ to $-B$ at a fixed rate of 8.5333~T/ns; each stays at its final value once reached. The run
+lasts \textit{sim:total-time-steps}, and a warning is given if this is too short to reach the minimum temperature. The
+cooling and field rates are fixed in the code, and the \textit{hamr:} parameters are not used.
+
 {\zicf sim:enable-fmr-field}\phantomsection\addcontentsline{toc}{subsection}{sim:enable-fmr-field} [true/false, default false] Switches on the oscillating (FMR) field $B(t) = B_{\mathrm{fmr}} \sin(2 \pi f t)$ for any program, set by \textit{sim:fmr-field-strength}, \textit{sim:fmr-field-frequency} and \textit{sim:fmr-field-unit-vector}, and the material specific \textit{material:fmr-field-strength} and \textit{material:fmr-field-frequency}. \textit{sim:program = fmr} switches the field on itself after equilibration, so the keyword is not needed there.
 
 {\zicf sim:time-step}\phantomsection\addcontentsline{toc}{subsection}{sim:time-step} The timestep for the evolution of the system, determines how long a simulation will take.
 
 {\zicf sim:total-time-steps}\phantomsection\addcontentsline{toc}{subsection}{sim:total-time-steps} The total number of time steps the program will run for.
 
-{\zicf sim:loop-time-steps}\phantomsection\addcontentsline{toc}{subsection}{sim:loop-time-steps} The number of time steps that statistics are taken over, including the \textit{mean-magnetisation} and \textit{material-standard-deviation}. This takes place after sim:equilibration time steps have passed in simulations such as \textit{program:curie-temperature}.
+{\zicf sim:loop-time-steps}\phantomsection\addcontentsline{toc}{subsection}{sim:loop-time-steps} The number of time steps that statistics are taken over, including the \textit{mean-magnetisation} and \textit{material-standard-deviation}. This takes place after \textit{sim:equilibration-time-steps} have passed in simulations such as \textit{sim:program = curie-temperature}.
 
 {\zicf sim:time-steps-increment = integer [1+, default 1000]}\phantomsection\addcontentsline{toc}{subsection}{sim:time-steps-increment} Number of time steps between statistics updates. Statistics, data output and continuous configuration output all happen at multiples of this interval, so \textit{sim:total-time-steps} and \textit{sim:equilibration-time-steps} are best set to multiples of it.
 
@@ -905,15 +1049,15 @@ $ is the demagnetisation factor of the macroscopic sample. The components of the
 
 {\zicf  sim:constraint-angle-theta-maximum}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-theta-maximum} The maximum angle of theta that the global magnetisation is constrained to in a constrained angle series, used in \textit{sim:program = cmc-anisotropy}.
 
-{\zicf  sim:constraint-angle-theta-increment = float [0.001-360, default 5]}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-theta-increment} Incremental Change of the angle of global magnetisation from z-direction in constrained simulations. Controls the resolution of the angular sweep.
+{\zicf  sim:constraint-angle-theta-increment = float [0.001-360, default 5]}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-theta-increment} Step of the azimuthal angle theta of the global magnetisation (from the $x$-axis) in constrained angle sweeps. Controls the resolution of the angular sweep.
 
-{\zicf sim:constraint-angle-phi}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi} When a constrained integrator is used in a normal program, this variable controls the angle of the magnetisation of the whole system from the x-axis [degrees]. In constrained simulations (such as cmc anisotropy) this has no effect.
+{\zicf sim:constraint-angle-phi = float (default 0)}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi} When a constrained integrator is used in a normal program, this variable controls the polar angle of the magnetisation of the whole system from the z-axis [degrees]. In constrained simulations (such as cmc anisotropy) this has no effect.
 
 {\zicf sim:constraint-angle-phi-minimum}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi-minimum} The minimum angle of phi that the global magnetisation is constrained to in a constrained angle series, used in \textit{sim:program = cmc-anisotropy}.
 
 {\zicf sim:constraint-angle-phi-maximum}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi-maximum} The maximum angle of phi that the global magnetisation is constrained to in a constrained angle series, used in \textit{sim:program = cmc-anisotropy}.
 
-{\zicf sim:constraint-angle-phi-increment}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi-increment} Incremental Change of the angle of global magnetisation from z-direction in constrained simulations. Controls the resolution of the angular sweep.
+{\zicf sim:constraint-angle-phi-increment = float [default 5]}\phantomsection\addcontentsline{toc}{subsection}{sim:constraint-angle-phi-increment} Step of the polar angle phi of the global magnetisation (from the $z$-axis) in constrained angle sweeps. Controls the resolution of the angular sweep.
 
 {\zicf montecarlo:algorithm}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:algorithm}
 Selects the trial move algorithm for use with the Monte Carlo solver. The
@@ -978,7 +1122,7 @@ within each octant, which may be smaller.
 {\zicf montecarlo:constrain-by-grain}\phantomsection\addcontentsline{toc}{subsection}{montecarlo:constrain-by-grain}
 Applies a local constraint in granular systems so that the magnetisation within
 individual grains is conserved along the global constraint directions
-\textit{sim:constrain-phi} and \textit{sim:constraint-theta}. Without this
+\textit{sim:constraint-angle-phi} and \textit{sim:constraint-angle-theta}. Without this
 additional constraint, the system will tend to demagnetise and form a
 demagnetised state (with zero torque). With this parameter defined it is
 possible to determine grain-level properties and distributions of the Curie
@@ -1056,6 +1200,57 @@ about $6\tau_\mathrm{elec}$ for a Gaussian), otherwise each pulse is cut short.
  \textit{effective-damping}. The vector is normalised internally. For example,
  $(1,0,0)$ rotates about the $x$-axis.
 
+{\zicf sim:fmr-field-strength = float [$\pm$10,000 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{sim:fmr-field-strength}
+Amplitude $B_{\mathrm{fmr}}$ of the oscillating field $B(t) = B_{\mathrm{fmr}} \sin(2 \pi f t)$ of
+\textit{sim:program = fmr} and \textit{sim:enable-fmr-field}, with default units of T.
+
+{\zicf sim:fmr-field-frequency = float [0--100 THz, default 1 Hz]}\phantomsection\addcontentsline{toc}{subsection}{sim:fmr-field-frequency}
+Frequency $f$ of the oscillating field, with default units of Hz. Give the unit explicitly, for example
+\textit{sim:fmr-field-frequency = 10 !GHz}.
+
+{\zicf sim:fmr-field-unit-vector = float vector(3)}\phantomsection\addcontentsline{toc}{subsection}{sim:fmr-field-unit-vector}
+Direction of the oscillating field as three comma-separated components, normalised to a unit vector. \textit{sim:program
+= fmr} uses the $z$-direction if it is not set; with \textit{sim:enable-fmr-field} in other programs it must be set.
+
+{\zicf sim:domain-wall-axis = x / y / z [default x]}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-axis}
+Direction along which the magnetisation varies in \textit{sim:program = domain-wall}, i.e.\ the normal to the wall.
+\textit{sim:program = exchange-stiffness} uses it as the direction between the two constrained planes.
+
+{\zicf sim:domain-wall-position = float [0--1, default 0.25]}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-position}
+Position of the centre of the initial domain wall in \textit{sim:program = domain-wall}, as a fraction of the system
+length along \textit{sim:domain-wall-axis}.
+
+{\zicf sim:domain-wall-width = float [0--1000 \AA, default 10 \AA]}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-width}
+Width parameter $w$ of the initial domain wall profile $\theta(x) = 2\arctan\left(\exp(x/w)\right)$ in
+\textit{sim:program = domain-wall}, with default units of \AA. A width of zero gives a sharp wall.
+
+{\zicf sim:domain-wall-discretisation = float [10--1000 \AA, default 10 \AA]}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-discretisation}
+Thickness of the slices along \textit{sim:domain-wall-axis} over which the magnetisation profile is averaged in
+\textit{sim:program = domain-wall}, with default units of \AA.
+
+{\zicf sim:domain-wall-anti-pbc-x flag}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-anti-pbc-x}
+{\zicf sim:domain-wall-anti-pbc-y flag}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-anti-pbc-y}
+{\zicf sim:domain-wall-anti-pbc-z flag}\phantomsection\addcontentsline{toc}{subsection}{sim:domain-wall-anti-pbc-z}
+Intended to apply antiperiodic boundary conditions along $x$, $y$ or $z$, so that a single domain wall is compatible
+with periodic boundaries. At present these keywords only switch on periodic boundaries along that direction (as
+\textit{create:periodic-boundaries-x} etc.); the reversal of the interactions across the boundary is not applied.
+
+{\zicf sim:exchange-stiffness-maximum-angle = float [0--180 degrees, default 180]}\phantomsection\addcontentsline{toc}{subsection}{sim:exchange-stiffness-maximum-angle}
+Upper limit of the angle between the two constrained planes in \textit{sim:program = exchange-stiffness}. The angle
+steps from 0 while it is below this value. Small maximum angles (up to about $30^{\circ}$) keep the torque linear in the
+angle, as assumed by the fit.
+
+{\zicf sim:exchange-stiffness-angle-increment = float [1--90 degrees, default 5]}\phantomsection\addcontentsline{toc}{subsection}{sim:exchange-stiffness-angle-increment}
+Step of the angle between the two constrained planes in \textit{sim:program = exchange-stiffness}.
+
+\input{InputFileCommandReference/spin-transport.tex}
+
+\input{InputFileCommandReference/spin-torque.tex}
+
+\input{InputFileCommandReference/ltmp.tex}
+
+\input{InputFileCommandReference/spinwaves.tex}
+
 \section*{Quantum noise}
 \phantomsection\addcontentsline{toc}{section}{Quantum noise}
 The quantum module replaces the classical white thermal noise by noise with a quantum spectral density. It works in two ways. With \textit{sim:integrator = llg-quantum} the module integrates the open-system LLG equation, in which every spin is coupled to an auxiliary harmonic oscillator with a Lorentzian response defined by \textit{material:quantum-lorentzian-central-frequency} and \textit{material:quantum-lorentzian-width}; \textit{material:quantum-ohmic-damping} adds an Ohmic bath on the spin (combined phonon--electron thermostat). With \textit{sim:integrator = llg-heun} or \textit{spin-lattice} the module supplies a coloured thermal bath that replaces the classical thermal field of that integrator; for spin-lattice dynamics the lattice (force) noise is replaced as well. With $T = k_B T_{\mathrm{K}}/\hbar$ the reduced temperature, the available spectral densities are
@@ -1099,6 +1294,8 @@ Writes the noise seen by one atom at every time step to the given file, with the
 {\zicf quantum:export-noise-atom = integer [default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:export-noise-atom}
 Index of the atom whose noise is exported.
 
+\input{InputFileCommandReference/quantum-extra.tex}
+
 \section*{Data output}
 \phantomsection\addcontentsline{toc}{section}{Data output}
 Every quantity below can also be printed to the terminal while the simulation runs, by writing \textit{screen} in place of \textit{output}, for example \textit{screen:temperature} or \textit{screen:mean-magnetisation-length}. Screen and file output are chosen independently.
@@ -1118,6 +1315,8 @@ The following commands control what data is output to the \textit{output} file. 
 {\zicf output:applied-field-alignment}\phantomsection\addcontentsline{toc}{subsection}{output:applied-field-alignment} Outputs the dot product of the net magnetization direction of the system with the external applied field direction $\hat{\mathbf{m}} \cdot \hat{\mathbf{H}}$.
 
 {\zicf output:material-applied-field-alignment}\phantomsection\addcontentsline{toc}{subsection}{output:material-applied-field-alignment} Outputs the dot product of the net magnetization direction of each material defined in the \textit{material} file with the external applied field direction $\left[\hat{\mathbf{m}}_1 \cdot \hat{\mathbf{H}}\right]$, $\left[\hat{\mathbf{m}}_2 \cdot \hat{\mathbf{H}}\right]$...$\left[\hat{\mathbf{m}}_n \cdot \hat{\mathbf{H}}\right]$.
+
+{\zicf output:fmr-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:fmr-field-strength} Outputs the instantaneous value of the oscillating field $B_{\mathrm{fmr}} \sin(2 \pi f t)$ in Tesla, set by \textit{sim:fmr-field-strength} and \textit{sim:fmr-field-frequency}. It is calculated only while the oscillating field is switched on (\textit{sim:program = fmr} or \textit{sim:enable-fmr-field}), and is zero otherwise. The column has no header.
 
 {\zicf output:magnetisation}\phantomsection\addcontentsline{toc}{subsection}{output:magnetisation} Outputs the instantaneous magnetization of the system. The data is output in four columns $\hat{m_x}$, $\hat{m_y}$, $\hat{m_z}$, $|m|$ giving the unit vector direction of the magnetization and
 normalized length of the magnetization respectively. The normalized length of the magnetization $|m| = |\sum_i \mu_i S_i| / \sum \mu_i$ is given by the sum of all moments in the system assuming ferromagnetic alignment of all spins. Note that the localized spin moments $\mu_i$ are taken into account in the summation.
@@ -1143,6 +1342,18 @@ Note that obtaining the actual macroscopic magnetization length from this data i
 Outputs the time-averaged normalized magnetization length for each material, e.g. $\langle|m_1|\rangle$, $\langle|m_2|\rangle$...$\langle|m_n|\rangle$.
 
 {\zicf output:material-mean-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-magnetisation} Outputs the time-averaged normalized magnetization length for each material, e.g. $\langle|\mathbf{m}_1|\rangle$, $\langle|\mathbf{m}_2|\rangle$...$\langle|\mathbf{m}_n|\rangle$.
+
+{\zicf output:height-magnetisation-normalised}\phantomsection\addcontentsline{toc}{subsection}{output:height-magnetisation-normalised} Outputs the instantaneous magnetisation of each height category of the system, in blocks of four columns $\hat{m}_x$, $\hat{m}_y$, $\hat{m}_z$, $|m|$, one block per height category from the bottom of the system, with the length normalised to the saturation value of that height as for \textit{output:magnetisation}. By default each layer of atoms along $z$ is a separate height category; with \textit{create:height-categorization = multilayers} each repeat of \textit{create:multilayers} is one category. This gives the magnetisation profile through the thickness of a film or multilayer.
+
+{\zicf output:height-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{output:height-magnetisation} As \textit{output:height-magnetisation-normalised}, but the fourth column of each block is the magnetic moment of the height category in $\mu_{\mathrm{B}}$, $|\sum_i \mu_i \mathbf{S}_i|$, rather than the normalised length.
+
+{\zicf output:material-height-magnetisation-normalised}\phantomsection\addcontentsline{toc}{subsection}{output:material-height-magnetisation-normalised} As \textit{output:height-magnetisation-normalised}, resolved by material: for each height category in turn, one block of four columns for each material.
+
+{\zicf output:material-height-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{output:material-height-magnetisation} As \textit{output:height-magnetisation}, resolved by material: for each height category in turn, one block of four columns for each material, with the moment in $\mu_{\mathrm{B}}$.
+
+{\zicf output:mean-height-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{output:mean-height-magnetisation} Outputs the time average of \textit{output:height-magnetisation} since the statistics were last reset: for each height category, the mean of the three components of the magnetisation direction and the mean magnetic moment in $\mu_{\mathrm{B}}$.
+
+{\zicf output:mean-height-magnetisation-length}\phantomsection\addcontentsline{toc}{subsection}{output:mean-height-magnetisation-length} Outputs the time-averaged magnetic moment $\langle|\sum_i \mu_i \mathbf{S}_i|\rangle$ of each height category in $\mu_{\mathrm{B}}$, one column per height category.
 
 {\zicf output:geofencing-cubic}\phantomsection\addcontentsline{toc}{subsection}{output:geofencing-cubic} Outputs the cubic magnetic state of the system magnetisation direction $\hat{\mathbf{m}}$ using the geofencing method, where $\hat{\mathbf{m}}$ is in the state of the closest easy axis $\hat{\mathbf{e}}_a$ if $\hat{\mathbf{m}}\cdot\hat{\mathbf{e}}_a \ge$ \textit{output:geofencing-cubic-threshold}, and is otherwise lost between states. By default the eight $\langle 111 \rangle$ directions are the easy axes, with states 1 = $[+,+,+]$, 2 = $[-,+,+]$, 3 = $[+,-,+]$, 4 = $[-,-,+]$, 5 = $[+,+,-]$, 6 = $[-,+,-]$, 7 = $[+,-,-]$ and 8 = $[-,-,-]$. If the $\langle 111 \rangle$ directions are hard, \textit{output:geofencing-cubic-mode = 111-hard} instead uses the six $\langle 100 \rangle$ easy axes, with states 1 = $[+1,0,0]$, 2 = $[-1,0,0]$, 3 = $[0,+1,0]$, 4 = $[0,-1,0]$, 5 = $[0,0,+1]$ and 6 = $[0,0,-1]$. A lost state is output as $-1$. A material magnetisation can be selected instead with \textit{output:geofencing-cubic-material-id}. By default two columns are output: the state and $\hat{\mathbf{m}}\cdot\hat{\mathbf{e}}_a$ for the closest axis. Setting \textit{output:geofencing-cubic = no-product} outputs only the state column.
 
@@ -1179,6 +1390,8 @@ Outputs the time-averaged normalized magnetization length for each material, e.g
 
 %{\zicf output:material-constraint-theta}\phantomsection\addcontentsline{toc}{subsection}{output:material-constraint-theta}\\
 
+{\zicf output:material-torque}\phantomsection\addcontentsline{toc}{subsection}{output:material-torque} Outputs the instantaneous torque $\sum_i \mu_i \mathbf{S}_i \times \mathbf{H}_i$ on each material in Joules, in blocks of three columns $\tau_x$, $\tau_y$, $\tau_z$, one block per material.
+
 {\zicf output:material-mean-torque}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-torque} Outputs the time average of components of the torque on the each material system $\langle\tau\rangle$ in blocks of three columns, with one block for each material defined in the \textit{material} file e.g.
 
 \begin{center}
@@ -1198,10 +1411,18 @@ Computing the torque on each material is particularly useful for determining equ
 \noindent where $\alpha = x,y,z,m$ giving the directional components of the magnetization in $x$, $y$ and $z$ respectively as well as the longitudinal susceptibility $\chi_m$. The data is output in four columns $\chi_x$, $\chi_y$, $\chi_z$, and $\chi_m$ in units of Tesla$^{-1}$. The susceptibility is useful for identifying the critical temperature for a system as well as atomistic parameterisation of the micromagnetic
 Landau-Lifshitz-Bloch (LLB) equation.
 
-{\zicf output:material-mean-susceptibility}\phantomsection\addcontentsline{toc}{subsection}{output:mean-material-susceptibility} Outputs
+{\zicf output:material-mean-susceptibility}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-susceptibility} Outputs
 the components of the magnetic susceptibility $\chi$ for each defined material in the system. The data is output in sets of
 four columns $\chi_x$, $\chi_y$, $\chi_z$, and $\chi_m$ for each material. In multi-sublattice systems the susceptibility of
 each sublattice can be different.
+
+{\zicf output:binder-cumulant}\phantomsection\addcontentsline{toc}{subsection}{output:binder-cumulant} Outputs the Binder cumulant of the magnetisation
+\begin{equation*}
+U_4 = 1 - \frac{\langle m^4 \rangle}{3\langle m^2 \rangle^2}
+\end{equation*}
+\noindent where $m = |\sum_i \mu_i \mathbf{S}_i| / \sum_i \mu_i$ is the normalised magnetisation length and the averages are taken over the statistics updates since the statistics were last reset (for example over \textit{sim:loop-time-steps} at each temperature in \textit{sim:program = curie-temperature}). For a large system $U_4$ tends to 2/3 in the ordered phase and, since $m$ is the length of a three-component vector, to 4/9 in the disordered phase; the curves for different system sizes cross close to the Curie temperature, which makes it a precise way to locate $T_{\mathrm{C}}$ from simulations of finite systems.
+
+{\zicf output:material-binder-cumulant}\phantomsection\addcontentsline{toc}{subsection}{output:material-binder-cumulant} Outputs the Binder cumulant of the magnetisation of each material, one column per material.
 
 {\zicf output:material-standard-deviation}\phantomsection\addcontentsline{toc}{subsection}{output:material-standard-deviation} Outputs the standard deviation in the\newline components of the instantaneous normalized magnetization for each material in the simulation. The data is output in blocks of four columns, with one block per material defined in the \textit{material} file, e.g.
 
@@ -1217,11 +1438,11 @@ The statistic is taken over the range of values gathered during the \textit{loop
 
 {\zicf output:phonon-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:phonon-temperature} Outputs the instantaneous phonon (lattice) temperature as calculated from the two temperature model.
 
-%{\zicf output:material-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-temperature}\\
+{\zicf output:material-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-temperature} Outputs the temperature of each material in Kelvin, one column per material. These are the material specific temperatures set by \textit{material:temperature}, or by programs such as \textit{localised-field-cool} that vary them.
 
-%{\zicf output:material-applied-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:material-applied-field-strength}\\
+{\zicf output:material-applied-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:material-applied-field-strength} Outputs the material specific applied field strength \textit{material:applied-field-strength} of each material in Tesla, one column per material.
 
-%{\zicf output:material-fmr-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:material-fmr-field-strength}\\
+{\zicf output:material-fmr-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:material-fmr-field-strength} Outputs the instantaneous material specific oscillating field $B_{\mathrm{fmr}} \sin(2 \pi f t)$ of each material in Tesla, set by \textit{material:fmr-field-strength} and \textit{material:fmr-field-frequency}, one column per material.
 
 {\zicf output:total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:total-energy} Outputs the total energy of the system in Joules: the sum of the exchange, anisotropy, applied field and magnetostatic energies over all atoms, at the current time step.
 
@@ -1272,20 +1493,54 @@ E_{\mathrm{DMI}} = \frac{1}{2}\sum_{i,j} \mathbf{D}_{ij} \cdot \left(\mathbf{S}_
 {\zicf output:fractional-electric-field-strength}\phantomsection\addcontentsline{toc}{subsection}{output:fractional-electric-field-strength}
 Outputs the fractional electric field strength (or voltage) during an \textit{electrical-pulse} simulation.
 
+{\zicf output:resistance}\phantomsection\addcontentsline{toc}{subsection}{output:resistance} Outputs the total resistance of the device in Ohms calculated by the spin-transport model, with the stacks of cells along the current direction connected in parallel.
 
-{\zicf output:spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:spin-temperature} outputs the spin-temperature. Also possible to output the time-averaged values: mean-spin-temperature and material specific values: material-spin-temperature, material-mean-spin-temperature
-
-{\zicf output:lattice-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:lattice-temperature} outputs the lattice-temperature. Also possible to output the time-averaged values: mean-lattice-temperature and material specific values: material-lattice-temperature, material-mean-lattice-temperature. The lattice temperatures, like the other spin-lattice outputs (potential-energy, kinetic-energy, sld-exchange-energy, sld-coupling-energy, sld-total-energy and mean-coupling-field-vec), need the spin-lattice module (\textit{sim:integrator = spin-lattice} and the \textit{spin-lattice:} parameters); otherwise vampire stops with an error.
-
+{\zicf output:current}\phantomsection\addcontentsline{toc}{subsection}{output:current} Outputs the total current through the device in Amperes calculated by the spin-transport model, the applied voltage (\textit{spin-transport:applied-voltage} scaled by the fractional electric field strength of the electrical pulse) divided by the total resistance.
 
 
-Outputs the fractional electric field strength (or voltage) during an \textit{electrical-pulse} simulation.
+{\zicf output:spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:spin-temperature} Outputs the instantaneous spin temperature of the system in Kelvin,
+\begin{equation*}
+T_{\mathrm{s}} = \frac{\mu_s}{2k_{\mathrm{B}}}\frac{\sum_i |\mathbf{S}_i \times \mathbf{H}_i|^2}{\sum_i \mathbf{S}_i \cdot \mathbf{H}_i}
+\end{equation*}
+\noindent where $\mathbf{H}_i$ is the effective field on spin $i$. In equilibrium it equals the temperature of the heat bath, so it is a check of thermal equilibration and of the integrator. Not available with GPU acceleration.
+
+{\zicf output:mean-spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:mean-spin-temperature} Outputs the spin temperature averaged over the statistics updates since the statistics were last reset, in Kelvin.
+
+{\zicf output:material-spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-spin-temperature} Outputs the instantaneous spin temperature of each material in Kelvin, one column per material.
+
+{\zicf output:material-mean-spin-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-spin-temperature} Outputs the time-averaged spin temperature of each material in Kelvin, one column per material.
+
+{\zicf output:mean-spin-length}\phantomsection\addcontentsline{toc}{subsection}{output:mean-spin-length} Outputs the mean length of the spin vectors $\langle|\mathbf{S}_i|\rangle$, averaged over all magnetic atoms and over the statistics updates since the statistics were last reset. The spin length varies only with the longitudinal spin fluctuation integrators (\textit{lsf}, \textit{lsf-mc} and \textit{lsf-rk4}); otherwise it is 1.
+
+{\zicf output:material-mean-spin-length}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-spin-length} Outputs the mean spin length of each material, one column per material.
+
+{\zicf output:mean-height-spin-length}\phantomsection\addcontentsline{toc}{subsection}{output:mean-height-spin-length} Outputs the mean spin length of each height category (see \textit{output:height-magnetisation-normalised}), one column per height category.
+
+The following outputs need the spin-lattice module (\textit{sim:integrator = spin-lattice} and the \textit{spin-lattice:} parameters); otherwise vampire stops with an error.
+
+{\zicf output:lattice-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:lattice-temperature} Outputs the instantaneous lattice temperature in Kelvin, calculated from the kinetic energy of the atoms, $T_{\mathrm{L}} = \sum_i m_i v_i^2 / 3 N k_{\mathrm{B}}$.
+
+{\zicf output:mean-lattice-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:mean-lattice-temperature} Outputs the lattice temperature averaged over the statistics updates since the statistics were last reset, in Kelvin.
+
+{\zicf output:material-lattice-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-lattice-temperature} Outputs the instantaneous lattice temperature of each material in Kelvin, one column per material.
+
+{\zicf output:material-mean-lattice-temperature}\phantomsection\addcontentsline{toc}{subsection}{output:material-mean-lattice-temperature} Outputs the time-averaged lattice temperature of each material in Kelvin, one column per material.
+
+{\zicf output:potential-energy}\phantomsection\addcontentsline{toc}{subsection}{output:potential-energy} Outputs the interatomic potential energy per atom in eV, averaged over the magnetic atoms.
+
+{\zicf output:kinetic-energy}\phantomsection\addcontentsline{toc}{subsection}{output:kinetic-energy} Outputs the kinetic energy of the lattice per atom, $\frac{1}{2}m_i v_i^2$, in eV, averaged over the magnetic atoms.
+
+{\zicf output:sld-exchange-energy}\phantomsection\addcontentsline{toc}{subsection}{output:sld-exchange-energy} Outputs the distance dependent exchange energy of the spin-lattice model per atom in eV.
+
+{\zicf output:sld-coupling-energy}\phantomsection\addcontentsline{toc}{subsection}{output:sld-coupling-energy} Outputs the spin-lattice coupling energy per atom in eV.
+
+{\zicf output:sld-total-energy}\phantomsection\addcontentsline{toc}{subsection}{output:sld-total-energy} Outputs the total energy of the spin-lattice model per atom in eV: the sum of the exchange, coupling, kinetic and potential energies.
 
 {\zicf output:mpi-timings}\phantomsection\addcontentsline{toc}{subsection}{output:mpi-timings} In parallel simulations, outputs five columns of timing data in seconds: the average total time, the average compute time and the average time spent waiting for communication per process, then the maximum compute and maximum wait time. Enables detailed MPI timing, which adds a small overhead.
 
 {\zicf output:gnuplot-array-format flag}\phantomsection\addcontentsline{toc}{subsection}{output:gnuplot-array-format} In the constrained Monte Carlo angle sweeps, writes a blank line after each sweep of one angle, so that gnuplot reads the output as a grid for \texttt{splot}.
 
-{\zicf output:output-rate = integer [default 1]}\phantomsection\addcontentsline{toc}{subsection}{output:output-rate} Controls the number of data points written to the output file or printed to screen. By default \vampire calculates statistics once every sim:time-steps-increment number of time steps. Usually you want to output the updated statistic (e.g. magnetization) every time, which is the default behaviour. However, sometimes you may want to plot the time evolution of an average, where you want to collect statistics much more frequently than you output to the output file, which is controlled by this keyword. For example, if output:output-rate = 10 and sim:time-steps-increment = 10 then statistics (and average values) will be updated once every 10 time steps, and the new statistics will be written to the output file every 100 time steps.
+{\zicf output:output-rate = integer [1--1,000,000, default 1]}\phantomsection\addcontentsline{toc}{subsection}{output:output-rate} Controls how often data are written to the output file and printed to the screen. Data are written only when the number of completed time steps is a multiple of this value, while statistics (and averages) are still updated every \textit{sim:time-steps-increment} time steps. This is useful to follow the time evolution of an average, collecting statistics much more often than they are written. For example, with \textit{sim:time-steps-increment} = 10 and \textit{output:output-rate} = 100 the statistics are updated every 10 time steps and written every 100 time steps. The value is counted in time steps, not in statistics updates, and should be a multiple of \textit{sim:time-steps-increment}; the default of 1 writes the data at every update. The value must not be 0.
 
 {\zicf output:precision = integer [default 6]}\phantomsection\addcontentsline{toc}{subsection}{output:precision} Controls the number of digits to be used for data written to the output file or printed to screen. The default value is 6 digits of precision.
 
@@ -1295,6 +1550,38 @@ Outputs the fractional electric field strength (or voltage) during an \textit{el
 
 {\zicf output:mean-coupling-field-vec}\phantomsection\addcontentsline{toc}{subsection}{output:mean-coupling-field-vec}Outputs the three vector components of the mean pseudodipolar coupling field ($H_c$) averaged over all atoms. The output consists of three columns: Mean\_Hc\_x(T), Mean\_Hc\_y(T), and Mean\_Hc\_z(T). Units are Tesla (T).
 
+
+\section*{Grain output}
+\phantomsection\addcontentsline{toc}{section}{Grain output}
+For granular systems (for example \textit{create:granular-film} or \textit{create:particle-array}), the following commands write quantities for every grain to the file \textit{grain.txt}, in the order in which they appear in the \textit{input} file. Per-grain quantities give one column, or one block of columns, for each grain in the order of the grain numbers. The file has no column headers, and is appended to when a simulation continues from a checkpoint (\textit{sim:load-checkpoint = continue}). As for the \textit{output} file, the averages are taken over the statistics updates since the statistics were last reset.
+
+{\zicf grain:output-rate = integer [1--1,000,000, default 1000]}\phantomsection\addcontentsline{toc}{subsection}{grain:output-rate} Writes a line to \textit{grain.txt} when the number of completed time steps is a multiple of this value, checked at each data output. As for \textit{output:output-rate} it is counted in time steps and should be a multiple of \textit{sim:time-steps-increment}. The value must not be 0.
+
+{\zicf grain:time-steps}\phantomsection\addcontentsline{toc}{subsection}{grain:time-steps} Outputs the number of time steps completed, as \textit{output:time-steps}.
+
+{\zicf grain:real-time}\phantomsection\addcontentsline{toc}{subsection}{grain:real-time} Outputs the simulation time in seconds, as \textit{output:real-time}.
+
+{\zicf grain:temperature}\phantomsection\addcontentsline{toc}{subsection}{grain:temperature} Outputs the system temperature in Kelvin, as \textit{output:temperature}. \textit{grain:electron-temperature} is accepted as the same quantity.
+
+{\zicf grain:phonon-temperature}\phantomsection\addcontentsline{toc}{subsection}{grain:phonon-temperature} Outputs the phonon temperature of the two-temperature model in Kelvin, as \textit{output:phonon-temperature}.
+
+{\zicf grain:applied-field-strength}\phantomsection\addcontentsline{toc}{subsection}{grain:applied-field-strength} Outputs the applied field strength in Tesla, as \textit{output:applied-field-strength}.
+
+{\zicf grain:applied-field-unit-vector}\phantomsection\addcontentsline{toc}{subsection}{grain:applied-field-unit-vector} Outputs the direction of the applied field in three columns, as \textit{output:applied-field-unit-vector}.
+
+{\zicf grain:magnetisation}\phantomsection\addcontentsline{toc}{subsection}{grain:magnetisation} Outputs the instantaneous normalised magnetisation of each grain in blocks of four columns $\hat{m}_x$, $\hat{m}_y$, $\hat{m}_z$, $|m|$, as \textit{output:magnetisation}.
+
+{\zicf grain:mean-magnetisation-length}\phantomsection\addcontentsline{toc}{subsection}{grain:mean-magnetisation-length} Outputs the time-averaged normalised magnetisation length $\langle|m|\rangle$ of each grain, one column per grain.
+
+{\zicf grain:mean-susceptibility}\phantomsection\addcontentsline{toc}{subsection}{grain:mean-susceptibility} Outputs the susceptibility of each grain in blocks of four columns $\chi_x$, $\chi_y$, $\chi_z$, $\chi_m$, defined as for \textit{output:mean-susceptibility}.
+
+{\zicf grain:mean-specific-heat}\phantomsection\addcontentsline{toc}{subsection}{grain:mean-specific-heat} Outputs the specific heat of each grain in units of $k_{\mathrm{B}}$ per spin, one column per grain, defined as for \textit{output:mean-specific-heat}.
+
+{\zicf grain:mean-torque}\phantomsection\addcontentsline{toc}{subsection}{grain:mean-torque} Outputs the time-averaged torque on each grain in Joules, in blocks of three columns $\langle\tau_x\rangle$, $\langle\tau_y\rangle$, $\langle\tau_z\rangle$, as \textit{output:mean-total-torque}.
+
+{\zicf grain:material-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{grain:material-magnetisation} Outputs the instantaneous normalised magnetisation of each material in each grain: for each grain in turn, one block of four columns $\hat{m}_x$, $\hat{m}_y$, $\hat{m}_z$, $|m|$ for each material.
+
+{\zicf grain:material-height-magnetisation}\phantomsection\addcontentsline{toc}{subsection}{grain:material-height-magnetisation} Outputs the instantaneous normalised magnetisation of each material in each grain and height category (see \textit{output:height-magnetisation-normalised}), in blocks of four columns ordered by height category, then grain, then material. The number of columns grows as the product of the numbers of heights, grains and materials, so this output is large for big systems. The blocks are followed by blocks for the non-magnetic atoms of each material, which can be ignored.
 
 \section*{Configuration output}
 \phantomsection\addcontentsline{toc}{section}{Configuration output} These options enable the output of spin configuration snapshots during the simulation. The configurations can then be visualised using povray or other software generated with the vampire data converter (vdc) utility.
@@ -1307,21 +1594,21 @@ Outputs the fractional electric field strength (or voltage) during an \textit{el
   \item[] config:atoms=end - to output at the end of the simulation
 \end{itemize}
 
-{\zicf config:atoms-output-rate = int [0+, default 1000]}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-output-rate} Determines the rate configuration files are outputted as a multiple of \textit{sim:time-steps-increment}. It is considered only if \textit{config:atoms=continuous} or is \textit{empty}.
+{\zicf config:atoms-output-rate = int [1--1,000,000, default 1000]}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-output-rate} Determines the rate configuration files are outputted as a multiple of \textit{sim:time-steps-increment}. It is considered only if \textit{config:atoms=continuous} or is \textit{empty}.
 
 The following options allow a cubic slice of the total configuration data to be output to the configuration file. This is useful for reducing disk usage and processing times, especially for large sale simulations.
 
-{\zicf config:atoms-minimum-x = float [0.0 - 1.0]}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-min-x} Determines the minimum x value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-minimum-x = float [0.0 - 1.0]}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-minimum-x} Determines the minimum x value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
-{\zicf config:atoms-minimum-y}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-min-y} Determines the minimum y value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-minimum-y}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-minimum-y} Determines the minimum y value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
-{\zicf config:atoms-minimum-z}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-min-z} Determines the minimum z value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-minimum-z}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-minimum-z} Determines the minimum z value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
-{\zicf config:atoms-maximum-x}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-max-x} Determines the maximum x value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-maximum-x}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-maximum-x} Determines the maximum x value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
-{\zicf config:atoms-maximum-y}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-max-y} Determines the maximum y value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-maximum-y}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-maximum-y} Determines the maximum y value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
-{\zicf config:atoms-maximum-z}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-max-z} Determines the maximum z value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
+{\zicf config:atoms-maximum-z}\phantomsection\addcontentsline{toc}{subsection}{config:atoms-maximum-z} Determines the maximum z value (as a fraction of the total system dimensions) of the data slice to be outputted to the configuration file.
 
 {\zicf config:macro-cells flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{config:macro-cells} Enables the output of macro cell spin configurations either at the end of the simulations or during the simulation. The options are:
 

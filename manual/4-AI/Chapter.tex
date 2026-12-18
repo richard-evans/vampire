@@ -1,0 +1,38 @@
+\chapter{AI-assisted simulations}\label{chap:ai}
+
+AI agents, such as Claude Code and other coding assistants that can read files and run commands, can help to set up, run and analyse \vampire simulations: writing input and material files from a description of the system, running parameter sweeps, collecting and plotting the results, and explaining errors. Because \vampire is controlled entirely by plain text files and run from the command line, an agent can drive it in the same way as a person. This chapter describes the information \vampire provides for agents, and how to use them well.
+
+\section*{Information for agents}
+\phantomsection\addcontentsline{toc}{section}{Information for agents}
+The website provides machine readable versions of its documentation, intended to be read by AI agents rather than people:
+
+\begin{itemize}
+\item[] \url{https://vampire.york.ac.uk/llms.txt}: an index in the llms.txt format, with a short description of \vampire and its input files, notes for agents, and links to every page and tutorial with a one line description. The complete input files of each tutorial are listed under it. Give an agent this address first.
+\item[] \url{https://vampire.york.ac.uk/llms-full.txt}: the same introduction followed by the full text of every page, for loading all of the documentation at once.
+\item[] \url{https://vampire.york.ac.uk/keywords.json}: every input and material file keyword, generated from the command reference chapters of this manual, with its type, allowed values, default, unit and description, together with the syntax of the files and the accepted units.
+\item[] Every page of the website is also available as Markdown, at the address of the page followed by \textit{index.md}.
+\end{itemize}
+
+\noindent For agents working on the code itself, the file \textit{.claude/CLAUDE.md} in the source repository describes the layout of the code, the build commands and the tests.
+
+\section*{Working with an agent}
+\phantomsection\addcontentsline{toc}{section}{Working with an agent}
+A good way to start is to point the agent to the documentation and describe the calculation, for example:
+
+\begin{quote}
+\textit{Read https://vampire.york.ac.uk/llms.txt. Then set up a vampire simulation of the Curie temperature of a 5 nm bcc iron particle, starting from the Curie temperature tutorial, run it with vampire-serial, and plot the magnetisation against temperature.}
+\end{quote}
+
+\noindent The following practices give the best results:
+
+\begin{itemize}
+\item \textbf{Start from a tutorial or sample.} Ask the agent to adapt the input and material files of the closest tutorial or sample, rather than write keywords from memory. Keyword names are exact, and models often recall names from older versions or invent plausible ones.
+\item \textbf{Check keywords against the reference.} \textit{keywords.json} and the command reference chapters of this manual list every keyword. An unknown keyword stops \vampire with an error giving its line number, so mistakes in names are found at once; an agent can read the error and correct the file.
+\item \textbf{Check units.} The most common physical error is in units: exchange energies are per link and anisotropy energies per atom, both in joules unless a unit is given, moments in Bohr magnetons, fields in tesla and lengths in \AA ngstr\"oms. Ask the agent to state the conversion of each material parameter (see Chapter~\ref{chap:gettingstarted}).
+\item \textbf{Test small, then scale up.} Have the agent run a small, short version of the simulation first, check the log file and output, and estimate the run time before running the full simulation.
+\item \textbf{Record what was done.} Keep the input and material files, the version and git hash of the code (in the \textit{output} and \textit{log} files) and any analysis scripts with the results.
+\end{itemize}
+
+\section*{Limitations}
+\phantomsection\addcontentsline{toc}{section}{Limitations}
+An agent can produce input files that run without error but describe the wrong physics: a system that has not reached equilibrium, finite size effects mistaken for real behaviour, an unsuitable time step or damping, or material parameters in the wrong units or conventions. The checks described under good practice and troubleshooting in Chapter~\ref{chap:gettingstarted} apply equally to simulations set up by an agent, and the user remains responsible for the results and their interpretation. Agents that run on remote servers send the files they read to those servers, so consider this before using them with confidential or unpublished data.

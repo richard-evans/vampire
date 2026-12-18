@@ -11,35 +11,57 @@
 
 {\zicf material:num-materials = int [1-100; default 1]}\phantomsection\addcontentsline{toc}{subsection}{material:num-materials} Defines the number of materials to be used in the simulation, and must be the first uncommented line in the file. If more than $n$ materials are defined, then only the first $n$ materials are actually used. The maximum number of different materials is currently limited to 100. If using a custom unit cell then the number of materials in the unit cell cell must match the number of materials here, otherwise the code will produce an error.
 
-{\zicf material:material-name = string [default material\#n]}\phantomsection\addcontentsline{toc}{subsection}{material:material-name} Defines an identifying name for the material with a maximum length of xx characters. The identifying name is only used in the output files and does not affect the running of the code.
+{\zicf material:material-name = string [default material\#n]}\phantomsection\addcontentsline{toc}{subsection}{material:material-name} Defines an identifying name for the material. There is no limit on its length, but spaces, tabs and quotation marks are removed when the material file is read, and the name cannot contain the characters \texttt{:}, \texttt{=}, \texttt{!}, \texttt{\#}, \texttt{[} or \texttt{]}, which the file parser reserves. Materials without a name are called material1, material2 and so on. The identifying name is only used in the output files and does not affect the running of the code.
 
 {\zicf material:damping-constant = float [0.0-10.0; default 1.0]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant} Defines the phenomenological relaxation rate (damping) in dynamic simulations using the LLG equation. For equilibrium properties the damping should be set to 1 (critical damping), while for realistic dynamics the damping should be representative of the material. Typical values range from 0.005 to 0.1 for most materials.
 
-{\zicf material:exchange-matrix[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix} Defines the pairwise exchange energy between atoms of type index and neighbour-index. The pair wise exchange energy is independent of the coordination number, and so the total exchange integral will depend on the number of nearest neighbours for the crystal lattice. The exchange energy must be defined between all material pairs in the simulation, with positive values representing ferromagnetic coupling, and
-negative values representing anti ferromagnetic coupling. For a ferromagnet with nearest neighbour exchange, the pairwise exchange energy can be found from the Curie temperature by the meanfield expression:
+{\zicf material:equilibration-damping-constant = float [0.0-10.0; default 1.0]}\phantomsection\addcontentsline{toc}{subsection}{material:equilibration-damping-constant} Defines a separate damping constant (and the matching thermal noise strength) used during the equilibration phase, while the simulation time is less than \textit{sim:equilibration-time-steps}. It is used only by the spin part of the spin-lattice integrator (\textit{sim:integrator = spin-lattice}), including its quantum noise bath; all other integrators use \textit{material:damping-constant} throughout.
+
+{\zicf material:exchange-matrix[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix} Defines the pairwise exchange energy $\Jij$ between atoms of this material and neighbouring atoms of material index, in the Hamiltonian $E = -\sum_{i<j} \Jij \sms_i \cdot \sms_j$. The value is per link (per pair of interacting atoms), and so is independent of the coordination number: the total exchange field on an atom grows with the number of neighbours of the crystal lattice. The exchange energy must be defined between all material pairs in the simulation, with positive values representing ferromagnetic coupling and negative values antiferromagnetic coupling. Values are limited to $|\Jij| \le 10^{-18}$ J. Three comma-separated values $J_{xx}, J_{yy}, J_{zz}$ define an anisotropic (diagonal) exchange, for example \textit{material[1]:exchange-matrix[1] = 1.0e-21, 1.0e-21, 1.1e-21}. If \textit{exchange:ab-initio} is set in the input file, all values are multiplied by two. For a ferromagnet with nearest neighbour exchange, the exchange per link can be found from the Curie temperature with the mean-field expression
 
 \begin{equation*}
 \Jij = \frac{3\kB\Tc}{\epsilon z}
 \end{equation*}
 
-\noindent where $\Jij$ is the exchange energy, $\kB$ is the Boltzmann constant, $\Tc$ is the Curie temperature, $z$ is the coordination number (number of nearest neighbours) and $\epsilon$ is a correction factor to account for spin wave fluctuations in different crystal lattices. If a custom unit cell file with non-normalised exchange interactions is used the exchange values defined here are ignored.
+\noindent where $\kB$ is the Boltzmann constant, $\Tc$ is the Curie temperature, $z$ is the coordination number (number of nearest neighbours) and $\epsilon$ is a correction factor for the spin wave fluctuations of the classical Heisenberg model, which lower the Curie temperature below its mean-field value $z\Jij/3\kB$. For the simple cubic lattice $\epsilon = 0.719$. The nearest neighbour coordination numbers of the common lattices are
+
+\begin{center}
+\begin{tabular}{lc}
+\hline
+Crystal structure & $z$ \\
+\hline
+simple cubic (sc) & 6 \\
+body-centred cubic (bcc) & 8 \\
+face-centred cubic (fcc) & 12 \\
+hexagonal close-packed (hcp) & 12 \\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent For example, a simple cubic ferromagnet with $\Tc = 700$ K needs
+\begin{equation*}
+\Jij = \frac{3 \times 1.3806 \times 10^{-23} \times 700}{0.719 \times 6} = 6.72 \times 10^{-21}~\mathrm{J/link}.
+\end{equation*}
+\noindent Since the simulated Curie temperature depends on the system size, the lattice and any other interactions, it should be checked with \textit{sim:program = curie-temperature}. If a custom unit cell file with non-normalised exchange interactions is used the exchange values defined here are ignored.
 
 {\zicf material:exchange-matrix-1st-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-1st-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the first nearest neighbour shell when using the built in exchange functions. This is exactly the same as the usual parameter exchange-matrix[index] but with a more specific syntax including the shell number of 1.
 
-{\zicf material:exchange-matrix-2nd-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-2nd-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the second nearest neighbour shell when using the built in exchange functions. If you are using the generic crystal structures available in \vampire, then it is possible to define a longer ranged Hamiltonian with next-nearest up to 10th nearest neighbour interactions. The interaction shells refer to sets of neighbours with the same interaction range from a target atom. To define a longer range Hamiltonian you need to define the input file parameters  textit{exchange:interaction-range = $R$} and \textit{exchange:function = shell}, where $R$ is the interaction range as a multiple of the nearest neighbour distance. When these options are defined, the number of computed shells is printed in the log file along with their distance and coordination number. For the common crystal structures the shell coordinations are well know. Note that longer ranged Hamiltonians will naturally be slower due to the larger number of computed exchange interactions. For more than ten shells or asymmetric crystals with different interactions
+{\zicf material:exchange-matrix-2nd-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-2nd-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the second nearest neighbour shell when using the built in exchange functions. If you are using the generic crystal structures available in \vampire, then it is possible to define a longer ranged Hamiltonian with next-nearest up to 10th nearest neighbour interactions. The interaction shells refer to sets of neighbours with the same interaction range from a target atom. To define a longer range Hamiltonian you need to define the input file parameters \textit{exchange:interaction-range = $R$} and \textit{exchange:function = shell}, where $R$ is the interaction range as a multiple of the nearest neighbour distance. When these options are defined, the number of computed shells is printed in the log file along with their distance and coordination number. For the common crystal structures the shell coordinations are well known. Note that longer ranged Hamiltonians will naturally be slower due to the larger number of computed exchange interactions. For more than ten shells or asymmetric crystals with different interactions
  along different crystal directions the unit cell file is still required.
 
 {\zicf material:exchange-matrix-3rd-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-3rd-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the third nearest neighbour shell when using the built in exchange functions. See 2nd neighbour description for more details on using this feature.
 
-{\zicf material:exchange-matrix-(4th-10th)-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-4th-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the fourth nearest neighbour shell when using the built in exchange functions. See 2nd neighbour description for more details on using this feature.
+{\zicf material:exchange-matrix-(4th-10th)-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-matrix-4th-nn} Defines the pairwise exchange energy between atoms of type index and neighbour-index for the fourth to tenth nearest neighbour shells when using the built in exchange functions, with the keywords \textit{exchange-matrix-4th-nn}, \textit{exchange-matrix-5th-nn}, \ldots, \textit{exchange-matrix-10th-nn}. See 2nd neighbour description for more details on using this feature.
 
-{\zicf material:biquadratic-exchange-matrix[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:biquadratic-exchange-matrix} Defines the pairwise biquadratic exchange energy between atoms of type index and neighbour-index. The pair wise exchange energy is independent of the coordination number, and so the total exchange integral will depend on the number of neighbours for the crystal lattice. The exchange energy must be defined between all material pairs in the simulation, with positive values representing ferromagnetic coupling, and negative values representing anti ferromagnetic coupling. The biquadratic exchange Hamiltonian is given by the expression
+{\zicf material:biquadratic-exchange-matrix[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:biquadratic-exchange-matrix} Defines the pairwise biquadratic exchange energy between atoms of type index and neighbour-index. As for the bilinear exchange the value is per link, and must be defined between all interacting material pairs. The biquadratic exchange Hamiltonian is given by the expression
 
 \begin{equation*}
-E^{\mathrm{BQ}} = \sum_{i<j} \Jij^{\mathrm{BQ}} \left( \sms_i \cdot \sms_j \right)^2
+E^{\mathrm{BQ}} = -\sum_{i<j} \Jij^{\mathrm{BQ}} \left( \sms_i \cdot \sms_j \right)^2
 \end{equation*}
 
-\noindent where $\Jij^{\mathrm{BQ}}$ is the biquadratic exchange energy.
+\noindent where $\Jij^{\mathrm{BQ}}$ is the biquadratic exchange energy. Since the energy depends only on the square of $\sms_i \cdot \sms_j$, positive values favour collinear spins (parallel or antiparallel) and negative values favour perpendicular spins; the sign of the bilinear exchange decides between parallel and antiparallel order. Values are limited to $|\Jij^{\mathrm{BQ}}| \le 10^{-18}$ J. Biquadratic exchange is isotropic only and is not supported on the GPU.
+
+{\zicf material:biquadratic-exchange-matrix-(1st-10th)-nn[index] = float [default 0.0 J/link]}\phantomsection\addcontentsline{toc}{subsection}{material:biquadratic-exchange-matrix-1st-nn} Defines the biquadratic exchange energy for the first to tenth nearest neighbour shells when using the built in exchange functions (\textit{exchange:function = shell}), with the keywords \textit{biquadratic-exchange-matrix-1st-nn}, \textit{biquadratic-exchange-matrix-2nd-nn}, \ldots, \textit{biquadratic-exchange-matrix-10th-nn}. \textit{biquadratic-exchange-matrix-1st-nn} is the same as \textit{biquadratic-exchange-matrix}. See \textit{material:exchange-matrix-2nd-nn} for the neighbour shells.
 
 {\zicf material:four-spin-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:four-spin-constant}
 Defines the four-spin exchange constant $D$ between atoms of type index and neighbour-index. Four-spin exchange acts on
@@ -62,7 +84,12 @@ of both $i$ and $j$ the DMI vector is $D_{ij}(k)\,\hat{\mathbf{r}}_{ik}\times\ha
 $D_{ij}(k) = \sigma_i\sigma_j\,\mathrm{sgn}(D_{ik})\sqrt{|D_{ik}D_{jk}|}$ and $\sigma$ = \textit{material:dmi-sublattice-sign}
 ($\pm1$, default $+1$). The energy is $E = \sum_{ij} \mathbf{D}_{ij}\cdot(\sms_i\times\sms_j)$. The mediator may be
 magnetic or non-magnetic (\textit{material:non-magnetic = keep}), and the constants of one mediator must have the same
-sign for $i$ and $j$.
+sign for $i$ and $j$. Values are limited to $|D_{ik}| \le 10^{-17}$ J. Also accepted as \textit{dzyaloshinskii-moriya-interaction-constant}.
+
+{\zicf material:dmi-sublattice-sign = int [+1 or -1; default +1]}\phantomsection\addcontentsline{toc}{subsection}{material:dmi-sublattice-sign}
+Sets the sign $\sigma$ of the coupling of the moments of this material to the electrons that mediate the three-site
+Dzyaloshinskii-Moriya interaction (see \textit{material:dmi-constant}). The DMI of a bond between materials of opposite
+sign is reversed. Set $-1$ for a sublattice coupled antiparallel to the others, for example Gd in GdFe.
 
 {\zicf material:kitaev-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:kitaev-constant}
 Defines the constant $K_{ik}$ of the Kitaev interaction between magnetic atoms $i$ and $j$ mediated by a ligand $k$ of
@@ -99,7 +126,7 @@ in version 8.0 and earlier; on a honeycomb lattice it is not the Kitaev interact
 (see \textit{material:kitaev-constant}).
 %{\zicf material:total-exchange-matrix[j] = float [default 12x5.6 J/link]}
 
-{\zicf material:atomic-spin-moment = float [0.01+ \muB, default 1.72 \muB]}\phantomsection\addcontentsline{toc}{subsection}{material:atomic-spin-moment} Defines the local effective spin moment for each atomic site. Atomic moments can be found from ab-initio calculations or derived from low temperature measurements of the saturation magnetisation. The atomic spin moments are related to the macroscopic magnetisation by the expression:
+{\zicf material:atomic-spin-moment = float [0.1--$10^8$ \muB, default 1.72 \muB]}\phantomsection\addcontentsline{toc}{subsection}{material:atomic-spin-moment} Defines the local effective spin moment for each atomic site. Atomic moments can be found from ab-initio calculations or derived from low temperature measurements of the saturation magnetisation. The atomic spin moments are related to the macroscopic magnetisation by the expression:
 
 \begin{equation*}
 \smmu = \frac{\Ms a^3}{n}
@@ -107,22 +134,34 @@ in version 8.0 and earlier; on a honeycomb lattice it is not the Kitaev interact
 
 \noindent where $a$ is the lattice constant, $n$ is the number of atoms per unit cell, and \Ms is the saturation magnetisation in units of J/T/m$^3$ (A/m). Note that unlike micromagnetic simulations, atomistic simulations always use zero-K values of the spin moments, since thermal fluctuations of the magnetisation are provided by the model. Small values ($<1 \muB$) will typically lead to integration problems for the LLG unless sub-femtosecond time steps are used.
 
+{\zicf material:lsf-second-order-coefficient = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:lsf-second-order-coefficient} Defines the second order coefficient $A$ of the Landau free energy that sets the length of the spins in the longitudinal spin fluctuation (LSF) integrators (\textit{sim:integrator = lsf}, \textit{lsf-rk4} and \textit{lsf-mc}). In these integrators the spin $\sms_i$ is no longer a unit vector, and each spin has the energy
+\begin{equation*}
+E^{\mathrm{L}}_i = A |\sms_i|^2 + B |\sms_i|^4 + C |\sms_i|^6,
+\end{equation*}
+\noindent with $B$ and $C$ set by \textit{material:lsf-fourth-order-coefficient} and \textit{lsf-sixth-order-coefficient}. The dynamic integrators \textit{lsf} (Heun) and \textit{lsf-rk4} (fourth order Runge-Kutta) add the longitudinal field $-\partial E^{\mathrm{L}}_i/\partial \sms_i/\mu_s$ to the effective field, and \textit{lsf-mc} adds $E^{\mathrm{L}}_i$ to the Monte Carlo energy. Usually $A < 0$ and $B > 0$: for $C = 0$ the energy is lowest at $|\sms_i|^2 = -A/2B$, so that $B = -A/2$ gives a spin length of one at zero temperature. Values are limited to $10^{-16}$ J in magnitude. Materials without LSF coefficients have $A = B = C = 0$.
+
+{\zicf material:lsf-fourth-order-coefficient = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:lsf-fourth-order-coefficient} Defines the fourth order coefficient $B$ of the Landau free energy of the LSF integrators. See \textit{material:lsf-second-order-coefficient}.
+
+{\zicf material:lsf-sixth-order-coefficient = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:lsf-sixth-order-coefficient} Defines the sixth order coefficient $C$ of the Landau free energy of the LSF integrators. See \textit{material:lsf-second-order-coefficient}.
+
 %--------------------------------
 % Magnetic anisotropy parameters
 %--------------------------------
-\noindent For details on how anisotropy has been implemented into VAMPIRE in the real spherical harmonic (tesseral harmonic) form, consult 10.1103/PhysRevB.107.064413.
-\noindent In general the tesseral harmonic can be added via the following
+\noindent For details on how anisotropy has been implemented into \vampire in the real spherical harmonic (tesseral harmonic) form, consult R. F. L. Evans et al., Phys. Rev. B \textbf{107}, 064413 (2023), doi:10.1103/PhysRevB.107.064413. In general any tesseral harmonic up to sixth order can be added with the following keyword.
 
-{\zicf material:()-()-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant for an atomic site. The anisotropy energy is given by the expression
+{\zicf material:l-m-order-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-order-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant $k_{l,m}$ for an atomic site. The anisotropy energy is given by the expression
 \begin{equation*}
   E_{l,m} = -k_{l,m}T_{l,m}(\theta, \phi),
 \end{equation*}
-replace $l$ and $m$ with appropriate values for the desired tesseral harmonic.
-E.g., for the $ l = 2 $, $ m = -2 $ harmonic, use "material[n]:2--2-anisotropy-constant = ".
+\noindent where $T_{l,m}$ is the tesseral harmonic in the normalisation of the reference above (the explicit forms of several harmonics are given below), $\theta$ is measured from \textit{material:uniaxial-anisotropy-direction} and $\phi$ from \textit{material:rotational-anisotropy-direction}. Replace $l$ and $m$ in the keyword with the order in $\theta$ and in $\phi$: $l = 2$, 4 or 6 and $-l \le m \le l$, where negative $m$ selects the odd (sine) harmonic. For example, the $l = 2$, $m = -2$ harmonic is set with
+\begin{quote}
+\verb|material[1]:2--2-order-anisotropy-constant = 1.0e-24|
+\end{quote}
+\noindent Each harmonic is also accepted in a long form that names the orders in words, \textit{n-order-theta-m-order-phi-anisotropy-constant} for positive $m$ and \textit{n-order-theta-m-order-phi-odd-anisotropy-constant} for negative $m$, where n and m are \textit{second}, \textit{fourth} or \textit{sixth} and \textit{first} to \textit{sixth}; for example \textit{second-order-theta-first-order-phi-anisotropy-constant} ($l = 2$, $m = 1$) and \textit{fourth-order-theta-third-order-phi-odd-anisotropy-constant} ($l = 4$, $m = -3$). The harmonics with $m = 0$ have the uniaxial names below, and those with $|m| = l$ can also be set with \textit{n-order-rotational-anisotropy-constant} ($m = l$) and \textit{n-order-odd-rotational-anisotropy-constant} ($m = -l$). Constants are limited to $|k_{l,m}| \le 10^{-17}$ J/atom.
 
-\noindent The standard orthonormal tesseral harmonics, as opposed to those which have the leading term set to negative one, may be selected via
+\noindent The standard orthonormal tesseral harmonics may be selected instead via
 
-{\zicf material:()-()-orthonormal-tesseral-harmonic-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant for an atomic site with normalised tesseral harmonics.
+{\zicf material:l-m-orthonormal-tesseral-harmonic-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:l-m-orthonormal-tesseral-harmonic-anisotropy-constant} Defines the local single-ion magnetocrystalline anisotropy constant for an atomic site with orthonormal tesseral harmonics, with $l$ and $m$ as above, for example \textit{material[1]:2--2-orthonormal-tesseral-harmonic-anisotropy-constant}. There is no long form for these keywords.
 
 {\zicf material:uniaxial-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:uniaxial-anisotropy-constant} Defines the local second order single-ion magnetocrystalline anisotropy constant at each atomic site. The anisotropy energy is given by the expression
 
@@ -188,12 +227,32 @@ E_{2,2} = - k_{2,2} ( ( \sms_i \cdot \hat{\mathbf{c}}_x )^2 - ( \sms_i \cdot \ha
 Defines the local cubic magnetocrystalline anisotropy constant at each atomic site. The anisotropy energy is given by the expression
 
 \begin{equation*}
-E_i = +\frac{\kc}{2} (S_x^4 + S_y^4 + S_z^4)
+E_i = -\frac{\kc}{2} (S_x^4 + S_y^4 + S_z^4)
 \end{equation*}
 
-\noindent where $S_{x,y,z}$ are the components of the local spin direction and \kc is the cubic anisotropy constant. Positive values of \kc give a preferred easy axis orientation along the [001] directions, medium-hard along the [110] directions and hard along the [111] directions. Negative values give a preferred easy direction along the [111] directions, medium ahead along the [110] directions and hard along the [100] directions.
+\noindent where $S_{x,y,z}$ are the components of the local spin direction along the cubic axes and \kc is the cubic anisotropy constant. Positive values of \kc give a preferred easy axis orientation along the [001] directions, medium-hard along the [110] directions and hard along the [111] directions. Negative values give a preferred easy direction along the [111] directions, medium hard along the [110] directions and hard along the [100] directions. The cubic axes are the $x$, $y$ and $z$ axes unless they are rotated with \textit{material:cubic-anisotropy-direction-1} and \textit{-2}.
 
 {\zicf material:fourth-order-cubic-anisotropy-constant = float [default 0.0\newline J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-cubic-anisotropy-constant} Has the same meaning and preferred form for material:cubic-anisotropy-constant.
+
+{\zicf material:cubic-anisotropy-direction-1 = float vector [default (1,0,0)]}\phantomsection\addcontentsline{toc}{subsection}{material:cubic-anisotropy-direction-1} Sets the direction $\mathbf{e}_1$ of the first cubic axis of the fourth order cubic anisotropy, entered in comma delimited form and normalised automatically, for example \textit{material[1]:cubic-anisotropy-direction-1 = 1,1,0}. With rotated axes the cubic energy is
+\begin{equation*}
+E_i = -\frac{\kc}{2} \left[ (\sms_i \cdot \mathbf{e}_1)^4 + (\sms_i \cdot \mathbf{e}_2)^4 + (\sms_i \cdot \mathbf{e}_3)^4 \right].
+\end{equation*}
+\noindent Setting either direction for any material switches all materials to the rotated cubic calculation, which gives the same result for materials that keep the default axes. The rotated cubic anisotropy is not supported on the GPU. Note that in this version the third axis $\mathbf{e}_3$ is only calculated (as $\mathbf{e}_1 \times \mathbf{e}_2$, after checking that $\mathbf{e}_1$ and $\mathbf{e}_2$ are orthogonal) if the material also has a tesseral harmonic anisotropy term with $m \neq 0$; otherwise $\mathbf{e}_3$ stays along $z$, and so $\mathbf{e}_1$ and $\mathbf{e}_2$ should then be chosen perpendicular to each other in the $x$-$y$ plane.
+
+{\zicf material:cubic-anisotropy-direction-2 = float vector [default (0,1,0)]}\phantomsection\addcontentsline{toc}{subsection}{material:cubic-anisotropy-direction-2} Sets the direction $\mathbf{e}_2$ of the second cubic axis, which must be perpendicular to \textit{material:cubic-anisotropy-direction-1}. See \textit{material:cubic-anisotropy-direction-1}.
+
+{\zicf material:sixth-order-cubic-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:sixth-order-cubic-anisotropy-constant} Defines the sixth order cubic anisotropy constant $k_{c6}$, with energy
+\begin{equation*}
+E_i = k_{c6}\, S_x^2 S_y^2 S_z^2,
+\end{equation*}
+\noindent where $S_{x,y,z}$ are the components of the spin along the $x$, $y$ and $z$ axes (this term does not use the rotated cubic axes). The energy is zero along the $\langle 100 \rangle$ and $\langle 110 \rangle$ directions and largest along $\langle 111 \rangle$, so positive values make the $\langle 111 \rangle$ directions harder and negative values make them easier. Values are limited to $|k_{c6}| \le 10^{-17}$ J/atom.
+
+{\zicf material:fourth-order-biaxial-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-biaxial-anisotropy-constant} Defines a simple fourth order biaxial anisotropy with two axes in the $x$-$y$ plane, which are easy axes for positive $k_4$, along $\mathbf{u}_1 = [110]/\sqrt{2}$ and $\mathbf{u}_2 = [1\bar{1}0]/\sqrt{2}$:
+\begin{equation*}
+E_i = -\frac{k_4}{2} \left[ (\sms_i \cdot \mathbf{u}_1)^4 + (\sms_i \cdot \mathbf{u}_2)^4 \right].
+\end{equation*}
+\noindent The axes are fixed and cannot be changed. The constant is stored in the same place as \textit{material:fourth-order-uniaxial-anisotropy-constant}, so the two keywords cannot be used together: the value given last is used for both terms. Not supported on the GPU.
 
 {\zicf material:uniaxial-anisotropy-direction = float vector [default (0,0,1)]}\phantomsection\addcontentsline{toc}{subsection}{material:uniaxial-anisotropy-direction} A unit vector \ei describing the magnetic easy axis direction for uniaxial anisotropy. The vector is entered in comma delimited form - For example:
 
@@ -214,6 +273,28 @@ Random anisotropy for each grain in the simulation (specified by generating a vo
 which allocates each atom in the material a random anisotropy vector in three dimensions, giving all atoms of the material in each grain a different
 anisotropy vector. Both random anisotropies are compatible with higher order uniaxial anisotropy but not lattice anisotropy or cubic anisotropy.
 
+{\zicf material:rotational-anisotropy-direction = float vector [default (1,0,0)]}\phantomsection\addcontentsline{toc}{subsection}{material:rotational-anisotropy-direction} A unit vector defining the direction $\phi = 0$ (the local $x$ axis, $\hat{\mathbf{c}}_x$) for the tesseral harmonic anisotropy terms with $m \neq 0$, entered in comma delimited form and normalised automatically. It must be perpendicular to \textit{material:uniaxial-anisotropy-direction} (the local $z$ axis, $\hat{\mathbf{c}}_z$), otherwise the code stops; the local $y$ axis is $\hat{\mathbf{c}}_y = \hat{\mathbf{c}}_z \times \hat{\mathbf{c}}_x$. For example, for a material with its local $z$ axis along [111]:
+\begin{quote}
+\verb|material[1]:uniaxial-anisotropy-direction = 1,1,1| \\
+\verb|material[1]:rotational-anisotropy-direction = 1,-1,0|
+\end{quote}
+
+{\zicf material:second-order-triaxial-anisotropy-vector = float vector [default (0,0,0) J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:second-order-triaxial-anisotropy-vector} Defines three second order anisotropy constants $(k_x, k_y, k_z)$ along three orthogonal axes, entered in comma delimited form, for example \textit{material[1]:second-order-triaxial-anisotropy-vector = 1.0e-23, 0.5e-23, 0.0}. The energy is
+\begin{equation*}
+E_i = -\left[ k_x (\sms_i \cdot \mathbf{e}_1)^2 + k_y (\sms_i \cdot \mathbf{e}_2)^2 + k_z (\sms_i \cdot \mathbf{e}_3)^2 \right],
+\end{equation*}
+\noindent where $\mathbf{e}_{1,2,3}$ are the $x$, $y$ and $z$ axes, or the axes set with \textit{material:second-order-triaxial-basis-vector-1} to \textit{-3}. Positive constants make an axis easier. Each component is limited to $|k| \le 10^{-10}$ J/atom. Triaxial anisotropy is not supported on the GPU.
+
+{\zicf material:fourth-order-triaxial-anisotropy-vector = float vector [default (0,0,0) J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-triaxial-anisotropy-vector} Defines three fourth order anisotropy constants $(k_x, k_y, k_z)$ along three orthogonal axes, with energy
+\begin{equation*}
+E_i = -\sum_{a = 1}^{3} k_a \left[ (\sms_i \cdot \mathbf{e}_a)^4 - \frac{6}{7} (\sms_i \cdot \mathbf{e}_a)^2 \right],
+\end{equation*}
+\noindent where $\mathbf{e}_{1,2,3}$ are the $x$, $y$ and $z$ axes, or the axes set with \textit{material:fourth-order-triaxial-basis-vector-1} to \textit{-3}. The input format and limits are as for \textit{material:second-order-triaxial-anisotropy-vector}.
+
+{\zicf material:second-order-triaxial-basis-vector-1, -2, -3 = float vector}\phantomsection\addcontentsline{toc}{subsection}{material:second-order-triaxial-basis-vector-1} Rotates the axes $\mathbf{e}_1$, $\mathbf{e}_2$ and $\mathbf{e}_3$ of the second order triaxial anisotropy of this material, with the keywords \textit{second-order-triaxial-basis-vector-1}, \textit{-2} and \textit{-3}. Each vector is entered in comma delimited form and normalised automatically. The code stops if only one vector is given or if the first vector is not orthogonal to the second (or to the third if the second is not given). In this version the code computes a missing second or third vector from the other two but does not use the result, so all three vectors should be given explicitly as an orthogonal set. Materials without basis vectors use the $x$, $y$ and $z$ axes.
+
+{\zicf material:fourth-order-triaxial-basis-vector-1, -2, -3 = float vector}\phantomsection\addcontentsline{toc}{subsection}{material:fourth-order-triaxial-basis-vector-1} The same as \textit{material:second-order-triaxial-basis-vector-1, -2, -3} for the fourth order triaxial anisotropy.
+
 %{\zicf material:uniaxial-anisotropy-tensor float tensor [default 0]}
 %\phantomsection\addcontentsline{toc}{subsection}{material:uniaxial-anisotropy-tensor}
 
@@ -229,10 +310,10 @@ E_i = -\frac{1}{2} \sum_j^{\mathrm{nn}} \ksurf (\sms \cdot \rij )^2
 
 \noindent where \ksurf is the surface anisotropy constant between atoms $i$ and $j$ and \rij is a unit vector between sites $i$ and $j$.
 
-{\zicf neel-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-anisotropy-constant}
+{\zicf material:neel-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-anisotropy-constant}
 Has the same meaning and is the preferred form for material:surface-anisotropy-constant.
 
-{\zicf neel-fourth-order-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-fourth-order-anisotropy-constant}
+{\zicf material:neel-fourth-order-anisotropy-constant[index] = float [default 0.0 J]}\phantomsection\addcontentsline{toc}{subsection}{material:neel-fourth-order-anisotropy-constant}
 Defines the quartic pair constant $q_{ij}$ of the fourth order N\'eel pair anisotropy model for collinear spins [P Nieves et al, Phys. Rev. B 103, 094437 (2021)]. Setting this constant for any pair of materials replaces the N\'eel pair anisotropy for all pairs with
 
 \begin{equation*}
@@ -241,28 +322,28 @@ E_i = -\frac{1}{2} \sum_j^{\mathrm{nn}} \left\{ \ell_{ij} \left[ (\sms \cdot \ri
 
 \noindent where $\ell_{ij}$ is given by \textit{material:neel-anisotropy-constant}.
 
-{\zicf lattice-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:lattice-anisotropy-constant}
+{\zicf material:lattice-anisotropy-constant = float [default 0.0 J/atom]}\phantomsection\addcontentsline{toc}{subsection}{material:lattice-anisotropy-constant}
 Defines anisotropy arising from temperature dependent lattice expansion such as in RETM alloys. The temperature dependence of the lattice anisotropy is defined with a user defined function specified in the parameter\textit{lattice-anisotropy-file}.
 
-{\zicf lattice-anisotropy-file = string}\phantomsection\addcontentsline{toc}{subsection}{material:lattice-anisotropy-file} Defines a file containing the temperature dependence of anisotropy arising from lattice expansion. The first line of the file specifies the number of points, followed by a list of pairs indicating the temperature (in $K$) and normalised lattice anisotropy, typically of order 1 at $T = 0 K$. The specified points are
+{\zicf material:lattice-anisotropy-file = string}\phantomsection\addcontentsline{toc}{subsection}{material:lattice-anisotropy-file} Defines a file containing the temperature dependence of anisotropy arising from lattice expansion. The first line of the file specifies the number of points, followed by a list of pairs indicating the temperature (in $K$) and normalised lattice anisotropy, typically of order 1 at $T = 0 K$. The specified points are
 linearly interpolated by the code and so excessively high resolution is not required for high accuracy, and 1 K resolution is typically sufficient for most problems.
 
-{\zicf voltage-controlled-magnetic-anisotropy-coefficient = float [default 0.0 J/V]}
+{\zicf material:voltage-controlled-magnetic-anisotropy-coefficient = float [default 0.0 J/V]}
 \phantomsection\addcontentsline{toc}{subsection}{material:voltage-controlled-magnetic-anisotropy-coefficient}
 Defines the material-dependent magnetic anisotropy induced by an applied voltage.
 Here the easy axis is always assumed along z, and so a positive coefficient will
 add uniaxial anisotropy along the z-direction. The coefficient is multiplied by
 spin-transport:applied-voltage and so has units of J/V (or Coulombs), with typical
-values in the range $0.1-10 \times 10^{-21}$ J / volt.
+values in the range $0.1-10 \times 10^{-21}$ J / volt. The energy is
+$E_i = -f\,V k_{\mathrm{VCMA}} S_z^2$, where $V$ is the applied voltage and $f$ the fractional
+electric field strength of pulsed programs (1 otherwise). Values are limited to
+$|k_{\mathrm{VCMA}}| \le 10^{-15}$ J/V. Also accepted as \textit{vcma-coefficient}. Not supported on the GPU.
 
-%To be implemented
-%sixth-order-uniaxial-anisotropy-constant
-%sixth-order-cubic-anisotropy-constant
-%cubic-anisotropy-direction
+%Not implemented (parser code commented out in src/anisotropy/interface.cpp):
 %uniaxial-anisotropy-tensor
-%cubic-anisotropy-tensor %To be implemented
+%cubic-anisotropy-tensor
 
-{\zicf material:relative-gamma float [default 1]}\phantomsection\addcontentsline{toc}{subsection}{material:relative-gamma} Defines the gyromagnetic ratio of the material relative to that of the electron $\gamma_{\mathrm{e}} = 1.76$ T$^{-1}$s$^{-1}$. Valid values are in the range 0.01 - 100.0. For most materials $\gamma_{\mathrm{r}} = 1$.
+{\zicf material:relative-gamma float [default 1]}\phantomsection\addcontentsline{toc}{subsection}{material:relative-gamma} Defines the gyromagnetic ratio of the material relative to that of the free electron, $\gamma_{\mathrm{e}} = 1.76 \times 10^{11}$ rad s$^{-1}$T$^{-1}$. Valid values are in the range 0.01 - 100.0. For most materials $\gamma_{\mathrm{r}} = 1$.
 
 {\zicf material:initial-spin-direction = texture-name, parameters... [default (001)]}\phantomsection\addcontentsline{toc}{subsection}{material:initial-spin-direction} Determines the initial spin configuration of the material at the start of the simulation. The simplest option is a unit vector defining a uniform direction in space, given either as a normalised value or in crystallographic notation (e.g. [110]). Alternatively, one of several predefined spin textures can be selected by giving its name followed by a comma-separated list of numerical parameters. The following textures are supported:
 
@@ -292,6 +373,12 @@ Initialises a skyrmion in the $x$-$y$ plane, with its core centred at fractional
 Initialises a helical spin spiral (spin wave) propagating along the chosen axis, with the given \emph{wavelength} as a fraction of the system size along that axis. Example:
 \begin{quote}
 \verb|material[1]:initial-spin-direction = spin-spiral-x, 0.5|
+\end{quote}
+
+\item \verb|cycloid-x|, \verb|cycloid-y|, \emph{wavelength} \\
+Initialises a N\'eel-type (cycloidal) spin spiral propagating along $x$ or $y$, in which the spin rotates in the plane containing the propagation axis and $z$: for \verb|cycloid-x| the spin is $(\sin k, 0, \cos k)$ with $k = 2\pi f_x/\lambda$. The \emph{wavelength} $\lambda$ is a fraction of the system size along the axis and must be non-zero; a negative value reverses the sense of rotation. Example:
+\begin{quote}
+\verb|material[1]:initial-spin-direction = cycloid-x, 0.25|
 \end{quote}
 
 \item \verb|vortex|, \emph{cx}, \emph{cy}, \emph{core-radius} [, \emph{chirality}, \emph{polarity}] \\
@@ -325,9 +412,11 @@ Vectors are normalised automatically, and the start and end directions must diff
 \verb|material[1]:domain-wall-type = bloch, -1|
 \end{quote}
 
-{\zicf material:material-element string [default "Fe"]}\phantomsection\addcontentsline{toc}{subsection}{material:material-element} Defines a purely descriptive chemical element for the material, which gives visual contrast in a range of interactive atomic structure viewers such as jmol, rasmol etc. In rasmol, Fe is a gold colour, H is white, Li is a deep red, O is red, B is green and Ag is a medium grey. This parameter has no relevance to the simulation at all, and only appears when outputting atomic coordinates, which can be post-processed to be viewable in rasmol. The contrast is particularly useful in inspecting the generated structures, particularly ones with a high degree of complexity.
+{\zicf material:domain-wall-second-magnetisation-vector = float vector [default reverse of initial direction]}\phantomsection\addcontentsline{toc}{subsection}{material:domain-wall-second-magnetisation-vector} Sets the magnetisation of the second domain of the initial domain wall created by \textit{sim:program = domain-wall}. The program places a $\tanh$ wall along \textit{sim:domain-wall-axis}, centred at \textit{sim:domain-wall-position} with width \textit{sim:domain-wall-width}, in which each spin rotates from its initial direction to this vector (entered in comma delimited form and normalised automatically). If it is not set, the second domain is the reverse of the initial direction. The rotation of a 180$^\circ$ wall is set by \textit{material[n]:domain-wall-type}. Materials whose \textit{initial-spin-direction} is already a \verb|domain-wall-x/y/z| texture are left unchanged, and the wall is not created when a checkpoint is loaded.
 
-{\zicf material:geometry-file string [default ""]}\phantomsection\addcontentsline{toc}{subsection}{material:geometry-file} Specifies a filename containing a series of connected points in space which is used to cut a specified shape from the material, in a process similar to lithography. The first line defines the total number of points, which must be in the range 3-1000 (a minimum of three points is required to define a polygon). The points are normalised to the sample size, and so all points are defined as $x,y$ pairs in the range 0-1, with one point per line. The last point is automatically connected first, so need not be defined twice.
+{\zicf material:material-element string [default "H"]}\phantomsection\addcontentsline{toc}{subsection}{material:material-element} Defines a purely descriptive chemical element for the material, of at most three characters, which gives visual contrast in a range of interactive atomic structure viewers such as jmol, rasmol etc. In rasmol, Fe is a gold colour, H is white, Li is a deep red, O is red, B is green and Ag is a medium grey. This parameter has no relevance to the simulation at all, and only appears when outputting atomic coordinates, which can be post-processed to be viewable in rasmol. The contrast is particularly useful in inspecting the generated structures, particularly ones with a high degree of complexity.
+
+{\zicf material:geometry-file string [default ""]}\phantomsection\addcontentsline{toc}{subsection}{material:geometry-file} Specifies a filename containing a series of connected points in space which is used to cut a specified shape from the material, in a process similar to lithography. The first line defines the total number of points, which must be in the range 3-1000 (a minimum of three points is required to define a polygon). The points are normalised to the sample size, and so all points are defined as $x,y$ pairs in the range 0-1, with one point per line. The last point is automatically connected first, so need not be defined twice. Note: in this version the keyword is accepted but ignored, and the file is not read, so it has no effect.
 
 {\zicf material:alloy-host flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:alloy-host} Designates this material as a host for alloying using a uniform random distribution. Note: this keyword is deprecated and may be removed in a future release. Please use \textit{material[n]:host-alloy} instead.
 
@@ -390,15 +479,19 @@ The heights of the material are applied when the crystal is generated, and so in
 
 The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, truncated octahedral and cuboid shaped particles. In addition when particle arrays are generated all particles are also core-shell type. This option is also comparable with the minimum/maximum-height options, allowing for partially filled or coated nanoparticles.
 
-{\zicf material:interface-roughness = float [ 0-1 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:interface-roughness} Defines interfacial roughness in multilayer systems.
+{\zicf material:interface-roughness = float [ 0-1 : default 0.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:interface-roughness} Intended to define the interfacial roughness in multilayer systems. The value is read but not used in this version, and so has no effect; use \textit{create:interfacial-roughness} in the input file instead.
 
-{\zicf material:intermixing[index] = float [ 0-1 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:intermixing} Defines intermixing between adjacent materials in multilayer systems. The intermixing is defined as a fraction of the total system height, and so small values are usually used. The intermixing defines the mixing of material $index$ into the host material, and can be asymmetric (a -> b != b -> a).
+{\zicf material:intermixing[index] = float [ 0-1 : default 0.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:intermixing} Defines intermixing between adjacent materials in multilayer systems. The intermixing is defined as a fraction of the total system height, and so small values are usually used. The intermixing defines the mixing of material $index$ into the host material, and can be asymmetric (a -> b != b -> a).
 
-{\zicf material:density = float [ 0-1 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:density} Defines the fraction of atoms to remove randomly from the material (density).
+{\zicf material:density = float [ 0-1 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:density} Defines the fraction of atoms of the material that are kept: each atom is removed at random with probability $1 - \mathrm{density}$, so that 0.9 removes about 10\% of the atoms.
 
 {\zicf material:continuous = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:continuous} Defines materials which ignore granular CSG operations, such as particles, voronoi media and particle arrays.
 
 {\zicf material:fill-space = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:fill-space} Defines materials which obey granular CSG operations, such as particles, voronoi media and particle arrays, but in-fill the void created. This is useful for embedded nanoparticles and recording media with dilute interlayer coupling.
+
+{\zicf material:fill-substructure-space = bool [default false]}\phantomsection\addcontentsline{toc}{subsection}{material:fill-substructure-space} Defines materials which fill the space left between the sub-grains of a Voronoi grain substructure (\textit{create:voronoi-grain-substructure}). After the substructure is cut, atoms between the minimum and maximum height of this material that are not inside a sub-grain are given this material instead of being removed. Accepts \texttt{true}, \texttt{false} or a blank value (true).
+
+{\zicf material:voronoi-grain-substructure-nucleation-height = float [0--1; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:voronoi-grain-substructure-nucleation-height} Sets the height $h_n$, as a fraction of the total system height, at which the sub-grains of a Voronoi grain substructure (\textit{create:voronoi-grain-substructure}) in this material have their full size. Above and below this height the in-plane size of each sub-grain shrinks towards the maximum and minimum height of the material, as $\left[1 - (h - h_n)/(h_{\mathrm{max}} - h_n)\right]^{r}$ above and $\left[1 - (h - h_n)/(h_{\mathrm{min}} - h_n)\right]^{r}$ below, where $h$ is the reduced height of the atom and $r$ is set by \textit{create:voronoi-grain-substructure-crystallization-radius}. This gives lens-shaped sub-grains that nucleate at $h_n$.
 
 %--------------------------------
 % Spin-transfer and spin-orbit torques
@@ -409,9 +502,9 @@ The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, trun
 \end{equation*}
 \noindent where $\mathbf{p}$ is the polarisation direction, $a_j$ the relaxation (damping-like, Slonczewski) torque, $b_j$ the precession (field-like) torque, $\lambda$ the asymmetry, $\alpha$ the Gilbert damping and $f(t)$ the fractional current, which is 1 except during \textit{sim:program = electrical-pulse} and \textit{laser-electrical-pulse}. The torque strengths are fields in Tesla. The polarisation is set for all materials with \textit{sim:spin-transfer-torque-polarization-unit-vector}, or per material with the keywords below.
 
-{\zicf material:spin-transfer-relaxation-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-relaxation-torque} Strength $a_j$ of the damping-like (Slonczewski) spin-transfer torque. Also accepted as \textit{spin-transfer-torque}, \textit{slonczewski-adiabatic-spin-torque} and \textit{antidamping-torque}.
+{\zicf material:spin-transfer-relaxation-torque = float [$-100$--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-relaxation-torque} Strength $a_j$ of the damping-like (Slonczewski) spin-transfer torque. Also accepted as \textit{spin-transfer-torque}, \textit{slonczewski-adiabatic-spin-torque} and \textit{antidamping-torque}.
 
-{\zicf material:spin-transfer-precession-torque = float [-0.01--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-precession-torque} Strength $b_j$ of the field-like spin-transfer torque. Also accepted as \textit{field-like-torque} and \textit{slonczewski-non-adiabatic-spin-torque}.
+{\zicf material:spin-transfer-precession-torque = float [$-100$--100 T, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-precession-torque} Strength $b_j$ of the field-like spin-transfer torque. Also accepted as \textit{field-like-torque} and \textit{slonczewski-non-adiabatic-spin-torque}.
 
 {\zicf material:spin-transfer-torque-asymmetry = float [0--100, default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-transfer-torque-asymmetry} Asymmetry $\lambda$ of the spin-transfer torque, which makes switching towards and away from the polariser different.
 
@@ -429,6 +522,10 @@ The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, trun
 
 {\zicf material:spin-orbit-torque-polarization-material = int [1--100]}\phantomsection\addcontentsline{toc}{subsection}{material:spin-orbit-torque-polarization-material} Uses the magnetisation of another material as the spin-orbit polariser for this material.
 
+\input{MaterialFileCommandReference/spin-transport-material.tex}
+
+\noindent The material parameters of the spin accumulation torque model (\textit{material:spin-diffusion-length} and others) are listed with the \textit{spin-torque:} keywords in Chapter~\ref{chap:InputFileCommandReference}.
+
 {\zicf material:use-phonon-temperature = flag [ default off ]}\phantomsection\addcontentsline{toc}{subsection}{material:use-phonon-temperature} Couples the spin system of the material to the phonon temperature instead of the electron temperature in pulsed heating simulations utilising the two temperature model. Typically used for rare-earth elements.
 
 {\zicf material:temperature-rescaling-exponent = float [ 0-10 : default 1.0 ]}\phantomsection\addcontentsline{toc}{subsection}{material:temperature-rescaling-exponent} Defines the exponent when rescaled temperature calculations are used. The higher the exponent the flatter the magnetisation is at low temperature. This parameter must be used with temperature-rescaling-curie-temperature to have any effect.
@@ -438,21 +535,49 @@ The core-shell-size is compatible with spherical, ellipsoidal, cylindrical, trun
 {\zicf material:non-magnetic flag [default remove]}\phantomsection\addcontentsline{toc}{subsection}{material:non-magnetic} Defines atoms of
 that material as being non-magnetic. Non-magnetic atoms by default are removed from the simulation and play no role in the simulation. If configuration output is specified then the positions of the non-magnetic atoms are saved and processed by the vdc utility. This preserves the existence of non-magnetic atoms when generating visualisations but without needing to simulate them artificially. The "keep" option preserves the non-magnetic atoms in the simulation for parallelization efficiency but instructs the dipole field solver to ignore them for improved accuracy.
 
-%constrained // determines use of alternate integrator ?
-%constraint-angle-theta
-%constraint-angle-theta-min
-%constraint-angle-theta-max
-%constraint-angle-theta-delta
-%constraint-angle-phi-min
-%constraint-angle-phi
-%constraint-angle-phi-max
-%constraint-angle-phi-delta
-%temperature
-%fmr-field-strength
-%fmr-field-frequency
-%fmr-field-unit-vector
-%applied-field-strength
-%applied-field-unit-vector
+%--------------------------------
+% Material specific temperatures and fields
+%--------------------------------
+{\zicf material:temperature = float [0--$10^5$ K; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:temperature} Sets a fixed temperature for the thermal field of this material in the stochastic LLG and LSF integrators. Setting this keyword (or \textit{use-phonon-temperature}, \textit{minimum-temperature} or \textit{maximum-temperature}) for any material switches on material specific temperatures for the whole simulation: the thermal field of every material is then calculated from its own temperature instead of \textit{sim:temperature}, and materials without a temperature are at 0 K. Programs that change \textit{sim:temperature}, such as \textit{curie-temperature}, then no longer change the temperature of the spins. The two-temperature-model programs (\textit{laser-pulse} and related programs, and \textit{laser-electrical-pulse}) overwrite the material temperatures with the electron or phonon temperature (see \textit{material:use-phonon-temperature}) at each time step. Monte Carlo integrators ignore material specific temperatures and use \textit{sim:temperature}. Not supported on the GPU.
+
+{\zicf material:minimum-temperature, maximum-temperature = float [0--$10^6$ K; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:minimum-temperature} These keywords are read but their values are not used in this version. Setting either of them switches on material specific temperatures (see \textit{material:temperature}), so they should not be used.
+
+{\zicf material:applied-field-strength = float [$-10^5$--$10^5$ T; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:applied-field-strength} Sets a static applied field acting only on this material, for example the exchange bias of a pinned layer modelled as a field. The material field is added to the global applied field (\textit{sim:applied-field-strength}), and acts in both the LLG and Monte Carlo integrators. Units of field (e.g. \texttt{!mT}) are accepted. Not supported on the GPU.
+
+{\zicf material:applied-field-unit-vector = float vector [default (0,0,1)]}\phantomsection\addcontentsline{toc}{subsection}{material:applied-field-unit-vector} Sets the direction of the material specific applied field, entered in comma delimited form and normalised automatically.
+
+{\zicf material:fmr-field-strength = float [$-10^5$--$10^5$ T; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:fmr-field-strength} Sets the amplitude $B_{\mathrm{fmr}}$ of an oscillating field $B(t) = B_{\mathrm{fmr}} \sin(2\pi f t)$ acting only on this material, added to the global oscillating field set by \textit{sim:fmr-field-strength}. The field is only calculated when the oscillating field is switched on, by \textit{sim:enable-fmr-field} or by \textit{sim:program = fmr} after equilibration. Units of field are accepted. Materials without an FMR field strength feel only the global field.
+
+{\zicf material:fmr-field-frequency = float [0--$10^{14}$ Hz; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:fmr-field-frequency} Sets the frequency $f$ of the material specific oscillating field, in Hz unless a unit is given (e.g. \texttt{!GHz}). Note that the default of zero gives no field, so the frequency must be set together with \textit{material:fmr-field-strength}.
+
+{\zicf material:fmr-field-unit-vector = float vector [default (0,0,1)]}\phantomsection\addcontentsline{toc}{subsection}{material:fmr-field-unit-vector} Sets the direction of the material specific oscillating field, entered in comma delimited form and normalised automatically.
+
+%--------------------------------
+% Constrained Monte Carlo
+%--------------------------------
+{\zicf material:constrained = true/false [default false]}\phantomsection\addcontentsline{toc}{subsection}{material:constrained} Selects the materials whose magnetisation direction is constrained in hybrid constrained Monte Carlo (\textit{sim:integrator = hybrid-constrained-monte-carlo}). Atoms of constrained materials are moved in pairs with constrained Monte Carlo moves, which keep the magnetisation of each constrained material along its constraint direction (\textit{material:constraint-angle-theta} and \textit{-phi}), while all other atoms make ordinary Metropolis moves. This allows, for example, the anisotropy of one sublattice of a ferrimagnet or antiferromagnet to be calculated. The value must be \texttt{true} or \texttt{false}. \textit{sim:program = exchange-stiffness} also requires exactly one constrained material.
+
+\noindent The following keywords set the constraint direction of each material in hybrid constrained Monte Carlo. They are the material specific form of the \textit{sim:constraint-angle-} keywords of the input file, which apply to constrained Monte Carlo (\textit{sim:integrator = constrained-monte-carlo}). Note that \vampire uses $\theta$ for the azimuthal angle in the $x$-$y$ plane, measured from $x$, and $\phi$ for the polar angle from $z$, so that the constraint direction is
+\begin{equation*}
+\mathbf{m} = (\cos\theta \sin\phi,\; \sin\theta \sin\phi,\; \cos\phi).
+\end{equation*}
+\noindent All angles are in degrees. The program \textit{sim:program = hybrid-cmc} loops over the materials in turn and, for each material, sweeps $\theta$ from its minimum to its maximum in steps of its increment and, for each $\theta$, sweeps $\phi$ in the same way, running a temperature loop from \textit{sim:minimum-temperature} to \textit{sim:maximum-temperature} at each direction; \textit{sim:program = reverse-hybrid-cmc} sweeps $\phi$ in the outer loop. In other programs the constraint direction is fixed at \textit{material:constraint-angle-theta} and \textit{-phi}.
+
+{\zicf material:constraint-angle-theta = float [0--360; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-theta} Azimuthal angle $\theta$ of the constraint direction of this material.
+
+{\zicf material:constraint-angle-theta-minimum = float [0--360; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-theta-minimum} Starting value of $\theta$ in the angle sweep of \textit{sim:program = hybrid-cmc} and \textit{reverse-hybrid-cmc}.
+
+{\zicf material:constraint-angle-theta-maximum = float [0--360; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-theta-maximum} Final value of $\theta$ in the angle sweep.
+
+{\zicf material:constraint-angle-theta-increment = float [0--360; default 5]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-theta-increment} Step in $\theta$ in the angle sweep.
+
+{\zicf material:constraint-angle-phi = float [0--180; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-phi} Polar angle $\phi$ of the constraint direction of this material.
+
+{\zicf material:constraint-angle-phi-minimum = float [0--180; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-phi-minimum} Starting value of $\phi$ in the angle sweep.
+
+{\zicf material:constraint-angle-phi-maximum = float [0--180; default 0]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-phi-maximum} Final value of $\phi$ in the angle sweep.
+
+{\zicf material:constraint-angle-phi-increment = float [0--180; default 5]}\phantomsection\addcontentsline{toc}{subsection}{material:constraint-angle-phi-increment} Step in $\phi$ in the angle sweep.
 
 {\zicf material:unit-cell-category = int [ 1--100; default 1 ]}\phantomsection\addcontentsline{toc}{subsection}{material:unit-cell-category} Allocates different materials to different atoms in the unit cell. In complex crystals such as spinel and rocksalt, the material allocations of
 different atoms in the unit cell are defined by the structure. For example, in the rocksalt structure there are two distinct types of atoms. Material 1 could be allocated to this site using \textit{material[1]:unit-cell-category = 1}, and a second material could be allocated to the second site using
@@ -464,7 +589,9 @@ The following commands are specific for the spin-lattice module and needed to in
 
 {\zicf material:mass = float [ 0-1 : default 5.7915e-3 ]}\phantomsection\addcontentsline{toc}{subsection}{material:mass} mass of the atom, for spin-lattice dynamics module; default values for bcc Fe;
 
-{\zicf material:damping-constant-lattice= float [ 0-1 : default 0.6]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant-lattice} damping of the lattice motion in the spin-lattice dynamics module, the lattice counterpart of \textit{material:damping-constant};
+{\zicf material:damping-constant-lattice = float [0--1 ps$^{-1}$; default 0.06]}\phantomsection\addcontentsline{toc}{subsection}{material:damping-constant-lattice} damping of the lattice motion in the spin-lattice dynamics module, the lattice counterpart of \textit{material:damping-constant};
+
+\input{MaterialFileCommandReference/sld-material.tex}
 
 {\zicf material:exchange-J0=float [ 0-1 : default 0.904 !eV]}\phantomsection\addcontentsline{toc}{subsection}{material:exchange-J0}  prefactor for the exchange function for SLD module;
 

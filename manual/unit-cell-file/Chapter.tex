@@ -46,14 +46,14 @@ $.$	 & mat\_id  material id of the atom, integer starting at 0\\
 $.$	 & cat\_id  category id of the atom, used for calculating properties not categorised by material, eg height or sublattice. Integer starting at 1.\\
 $.$	 & hcat\_id Height category id used for calculating properties as a function of height\\
 $.$	 & surface\_flag (optional) If provided, must be 0 or 1 for every atom line. A value of 1 marks that atom as a surface atom and 0 marks it as a bulk atom. If this optional column is present, \vampire uses it to identify surface atoms (for example for N\'eel pair anisotropy) rather than the usual geometric identification from the number of nearest neighbours, unless \textit{anisotropy:enable-bulk-neel-anisotropy} is set.\\
-$12$   & Defines the total number of interactions for the unit cell and the expected type of exchange
-(isotropic, vectorial, tensorial, normalised-isotropic, normalised-vectorial, normalised-tensorial; the spelling normalized-* is also accepted). No lines are allowed between this line and the list of interactions.\\
-$13$   & These lines list all the interactions.\\
+$13$   & Defines the total number of interactions for the unit cell and the expected type of exchange
+(isotropic, vectorial, tensorial, normalised-isotropic, normalised-vectorial, normalised-tensorial; the spelling normalized-* is also accepted). No lines are allowed between this line and the list of interactions. With the isotropic, vectorial and tensorial types the exchange values are absolute, in joules, and \textit{material:exchange-matrix} is ignored. With the normalised types each value is a dimensionless factor which multiplies the exchange constant of the pair of materials in the material file (\textit{material:exchange-matrix}, or the shell specific forms), so that the strength of the exchange can be changed without editing the unit cell file.\\
+$14$   & These lines list all the interactions.\\
 $.$	   & IID Interaction ID is only used for accounting purposes, starts at 0.\\
 $.$	   & i Atom number of atom in local unit cell\\
 $.$    & j Atom number of atom in local/remote unit cell\\
-$.$    & dxuc,dyuc,dzuc relative integer coordinates of unit cell for atom j\\
-$.$    & Jij, Jxx... Exchange values specified in Joules. \\
+$.$    & dx,dy,dz relative integer coordinates of unit cell for atom j\\
+$.$    & Jij, Jxx... Exchange values, in joules or as normalised factors (see line 13). \\
 \end{longtable}
 
 \section*{Example: Simple Cubic System}

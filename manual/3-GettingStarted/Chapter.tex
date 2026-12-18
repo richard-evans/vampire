@@ -1,128 +1,215 @@
 \chapter{Getting Started}\label{chap:gettingstarted}
 
-\vampire is a powerful software package, capable of simulating many different systems and the determination of parameters such as coercivity, Curie and N\'eel temperatures, reversal dynamics, statistical behaviour and more. This chapter contains an overview of the capabilities of \vampire and how to use them.
+\vampire is a powerful software package, capable of simulating many different systems and of calculating properties such as Curie and N\'eel temperatures, coercivity, anisotropy, reversal dynamics and ultrafast magnetisation dynamics. This chapter gives an overview of how a simulation is set up, then works through a first simulation step by step, and ends with advice on choosing parameters and methods, good practice and troubleshooting. If you are new to \vampire, read this chapter first and use the command reference chapters to look up individual keywords.
 
 \section*{Feature Overview}
 \phantomsection\addcontentsline{toc}{section}{Feature Overview}
-The features of the \vampire code are split into three main categories: material parameters, structural parameters, and simulation parameters. Details of these parameters are given in the following chapters, but between them they define the parameters for a particular simulation.
+The parameters of a \vampire simulation fall into three categories: material parameters, structural parameters and simulation parameters. Between them they define the system and what is calculated.
 
 \subsection*{Materials}
-Material parameters essentially define the magnetic properties of a class of atoms, including magnetic moments, exchange interactions, damping constants etc. \vampire includes support for up to one hundred defined materials, and material parameters control the simulation of multilayers, random alloys, core shell particles and lithographically defined patterns.
+Material parameters define the magnetic properties of a class of atoms, including magnetic moments, exchange interactions, anisotropy and damping constants. \vampire supports up to one hundred materials, which are used to simulate multilayers, random alloys, core-shell particles, ferrimagnets and antiferromagnets, and lithographically defined patterns.
 
 \subsection*{Structures}
-Structural parameters define properties such as the system size, shape, particle size, or voronoi grain structures. In combination with material parameters they essentially define the system to be simulated. 
+Structural parameters define the crystal structure, the system size and shape, particle shapes, granular (Voronoi) structures and multilayers. In combination with the material parameters they define the system to be simulated. Crystal structures that are not built in are read from a unit cell file (Chapter~\ref{chap:unitcellfiles}).
 
 \subsection*{Simulations}
-\vampire includes a number of built-in simulations for determining the most common magnetic properties of a system, for example Curie temperature, hysteresis loops, or even a time series. Additionally the parameters for these simulations, such as applied field, maximum temperature, temperature increment, etc. can be set. 
+\vampire includes built-in programs for the most common calculations, for example the Curie temperature, hysteresis loops, time series, field cooling and laser heating, each controlled by parameters such as the applied field, temperature range and number of steps. The program is combined with an integrator: spin dynamics (the Landau-Lifshitz-Gilbert equation) or Monte Carlo.
 
 \section*{Input and Output Files}
 \phantomsection\addcontentsline{toc}{section}{Input and Output Files}
-\vampire requires at least two files to run a simulation, the \textit{input} file and the \textit{material} file. The \textit{input} file defines all the properties of the simulated system, such as the dimensions or particle shape, as well as the simulation parameters and program output. The \textit{material} file defines the properties of all the materials used in the simulation, and is usually given the \textit{.mat} file extension. A sample material file \textit{Co.mat} is included with the code which defines a minimum set of parameters for Co. The \textit{input} file can be specified with the \verb|--input-file| command line option, and the \textit{material} file is specified in the input file.
+\vampire needs at least two files to run a simulation, the \textit{input} file and a \textit{material} file. The \textit{input} file defines the system, such as the crystal structure, dimensions or particle shape, as well as the simulation program and the quantities to output. The \textit{material} file defines the properties of all the materials in the simulation, and usually has the \textit{.mat} file extension; it is named in the input file with \textit{material:file}. A sample material file \textit{Co.mat} is included with the code which defines a minimal set of parameters for cobalt.
 
+Both files are plain text, with one keyword per line in the form
 
-The output of the code includes a main \textit{output} file, which records data such as the magnetisation, timesteps, temperature etc. The format of the \textit{output} file is fully customisable, so that the amount of output data is limited to what is useful. The \textit{output} file can be specified with the \verb|--output-file| command line option. In addition to the output file, the other main available outputs are spin configuration files, which with post-processing allow output of snapshots of the magnetic configurations during the simulation.
+\noindent
+\begin{minipage}[c]{\textwidth}
+\centering
+\textit{category:keyword = value !unit}
+\end{minipage}
 
+\noindent for example \textit{dimensions:system-size-x = 7.7 !nm} in the input file or \textit{material[1]:atomic-spin-moment = 1.72 !muB} in the material file. The unit is optional; without it the value is in the default unit of the keyword (\AA\ for lengths, seconds for times, tesla for fields, joules for energies, Bohr magnetons for moments). Some keywords are flags and take no value, such as \textit{output:magnetisation}. Lines starting with \# are comments. Keyword names are exact: a misspelt or unknown keyword stops the simulation with an error giving its line number, so that mistakes are never silently ignored. The full syntax and the list of accepted units are given at the start of Chapter~\ref{chap:InputFileCommandReference}.
 
-To change the name of the \textit{input} and \textit{output} files, a command line parameter can be used. For example, to set the \textit{input} file for a serial simulation, or the \textit{output} file for a parallel simulation:
+The main results are written to the \textit{output} file, one column (or several, for vectors) for each quantity requested with an \textit{output:} keyword, in the order they appear in the input file. The same quantities can be printed to the screen with \textit{screen:} keywords. A \textit{log} file records the details of the run. Spin configurations can also be saved for visualisation (Chapter~\ref{chap:visualization}).
+
+By default the input file is called \textit{input} and the output file \textit{output}; other names can be given on the command line:
 
 \noindent
 \begin{minipage}[c]{\textwidth}
 \centering
 	\begin{minipage}[c]{0.8\textwidth}
         \raggedright
-\verb|vampire-serial --input-file [input_filename]|
+\verb|vampire-serial --input-file [input_filename]|\\
 \verb|vampire-parallel --output-file [output_filename]|
         \end{minipage}
 \end{minipage}
 
-If unspecified, the default \textit{input} file name is "input", and the default \textit{output} filename is "output".
-
-
-\section*{Sample input files}
-\phantomsection\addcontentsline{toc}{section}{Sample input files}
-Sample input and output files are included in the source code distribution, but the files for a simple test simulation which computes the time dependence of the magnetisation of a cubic system are given here.
+\section*{Your first simulation: the Curie temperature}
+\phantomsection\addcontentsline{toc}{section}{Your first simulation}
+This example calculates the temperature dependent magnetisation of a simple cubic ferromagnet with the exchange and moment of cobalt, and from it the Curie temperature. It runs in about 15 seconds on one core. Make a new folder and create in it the following two files.
 
 \subsection*{input}
 {\footnotesize
 \begin{verbatim}
 #------------------------------------------
-# Sample vampire input file to perform
-# benchmark calculation for version 5.0
-#
-#------------------------------------------
-
-#------------------------------------------
-# Creation attributes:
+# Curie temperature of a small cobalt-like cube
 #------------------------------------------
 create:crystal-structure = sc
+create:periodic-boundaries-x
+create:periodic-boundaries-y
+create:periodic-boundaries-z
 
-#------------------------------------------
-# System Dimensions:
-#------------------------------------------
 dimensions:unit-cell-size = 3.54 !A
-dimensions:system-size-x = 7.7 !nm
-dimensions:system-size-y = 7.7 !nm
-dimensions:system-size-z = 7.7 !nm
+dimensions:system-size-x = 4.0 !nm
+dimensions:system-size-y = 4.0 !nm
+dimensions:system-size-z = 4.0 !nm
 
-#------------------------------------------
-# Material Files:
-#------------------------------------------
 material:file = Co.mat
-\end{verbatim}
-}
 
-{\footnotesize
-\begin{verbatim}
-#------------------------------------------
-# Simulation attributes:
-#------------------------------------------
-sim:temperature = 300.0
-sim:time-steps-increment = 1000
-sim:total-time-steps = 10000
-sim:time-step = 1 !fs
+sim:program = curie-temperature
+sim:integrator = monte-carlo
+sim:minimum-temperature = 0.0
+sim:maximum-temperature = 1600.0
+sim:temperature-increment = 50.0
+sim:equilibration-time-steps = 2000
+sim:loop-time-steps = 4000
 
-#------------------------------------------
-# Program and integrator details
-#------------------------------------------
-sim:program = benchmark
-sim:integrator = llg-heun
-
-#------------------------------------------
-# data output
-#------------------------------------------
-output:real-time
+output:column-headers
 output:temperature
-output:magnetisation
-output:magnetisation-length
+output:mean-magnetisation-length
 
-screen:time-steps
-screen:magnetisation-length
+screen:temperature
+screen:mean-magnetisation-length
 \end{verbatim}
 }
 
 \subsection*{Co.mat}
 {\footnotesize
 \begin{verbatim}
-#===================================================
-# Sample vampire material file version 5
-#===================================================
-
-#---------------------------------------------------
-# Number of Materials
-#---------------------------------------------------
-material:num-materials=1
-#---------------------------------------------------
-# Material 1 Cobalt Generic
-#---------------------------------------------------
+material:num-materials = 1
 material[1]:material-name = Co
 material[1]:damping-constant = 1.0
 material[1]:exchange-matrix[1] = 11.2e-21
 material[1]:atomic-spin-moment = 1.72 !muB
-material[1]:uniaxial-anisotropy-constant = 1.0e-24
-material[1]:material-element = Ag
-material[1]:minimum-height = 0.0
-material[1]:maximum-height = 1.0
+material[1]:second-order-uniaxial-anisotropy-constant = 1.0e-24
 \end{verbatim}
 }
 
+\noindent The input file builds a cube of side 4~nm from a simple cubic lattice with lattice constant 3.54~\AA\ (about 1,300 atoms), with periodic boundaries in all three directions so that there are no surfaces. It then runs the \textit{curie-temperature} program with the Monte Carlo integrator: the temperature rises from 0~K to 1600~K in steps of 50~K, and at each temperature the system is equilibrated for 2,000 Monte Carlo steps and the magnetisation averaged over a further 4,000. The material file defines one material with a nearest neighbour exchange of $11.2\times10^{-21}$~J per link, a moment of 1.72~$\mu_\mathrm{B}$, a small uniaxial anisotropy in joules per atom, and critical damping (which does not affect Monte Carlo simulations).
 
+Run the simulation with \textit{vampire-serial} in the folder. The temperature and mean magnetisation length are printed to the screen as each temperature completes, and written to the \textit{output} file:
+
+{\footnotesize
+\begin{verbatim}
+Temperature   s0M_norm_mean_l
+0             1
+50            0.985275
+...
+1000          0.555825
+1050          0.494433
+1100          0.440828
+1150          0.379734
+1200          0.238992
+1250          0.161563
+1300          0.085889
+...
+\end{verbatim}
+}
+
+\noindent Lines starting with \# at the top of the \textit{output} file record when and where the simulation ran and the version of the code; the column header line is there because of \textit{output:column-headers}. Plot the second column against the first, for example with gnuplot (\textit{plot "output" using 1:2 with linespoints}) or Python. The magnetisation falls from 1 at 0~K and drops steeply around 1200~K, the Curie temperature. Above $T_\mathrm{C}$ it does not reach zero, because a finite system always has a small net magnetisation; this tail shrinks as the system gets larger. The Curie temperature is found more precisely by fitting $m(T) = (1-T/T_\mathrm{C})^\beta$ below $T_\mathrm{C}$, or from the peak of the susceptibility (\textit{output:mean-susceptibility}).
+
+From here, try changing one thing at a time: double the system size and see how the tail above $T_\mathrm{C}$ changes, use a finer temperature step near $T_\mathrm{C}$, or change the crystal structure to \textit{fcc} and see the Curie temperature rise with the number of neighbours. The tutorials on the website follow this approach for many other systems and programs.
+
+\section*{From material data to simulation parameters}
+\phantomsection\addcontentsline{toc}{section}{From material data to simulation parameters}
+\vampire works with atomistic parameters, per atom or per pair of atoms, whereas measurements and many calculations give macroscopic values. This section explains how to convert them.
+
+\subsection*{Exchange}
+In \vampire the exchange energy is
+\begin{equation*}
+\mathscr{H}_\mathrm{exc} = -\sum_{i<j} J_{ij}\, \sms_i \cdot \sms_j = -\frac{1}{2}\sum_{i\neq j} J_{ij}\, \sms_i \cdot \sms_j
+\end{equation*}
+where $\sms_i$ are unit vectors and $J_{ij}$ is the exchange energy per link (per pair of atoms) in joules. Each pair is counted once. Conventions differ widely in the literature (with or without the factor 1/2, with spin lengths $S$ included in $J_{ij}$, in meV or mRy), so check the definition used by any source of exchange constants. For example, if \textit{ab initio} calculations give the energy difference $\Delta E$ between the antiparallel and parallel states of a pair of spins, then $J_{ij} = \Delta E/2$. Exchange may also be given in eV, meV or mRy with the corresponding unit suffix.
+
+When only the Curie temperature is known, a nearest neighbour exchange can be estimated from the mean-field expression
+\begin{equation*}
+J_{ij} = \frac{3 k_\mathrm{B} T_\mathrm{C}}{\epsilon z}
+\end{equation*}
+where $z$ is the number of nearest neighbours and $\epsilon$ a correction for spin wave fluctuations that depends on the lattice ($\epsilon = 0.719$ for the simple cubic lattice; see \textit{material:exchange-matrix} in Chapter~\ref{chap:MaterialFileCommandReference}). The Curie temperature of the simulation should then be checked, as in the example above, since finite size and the lattice change it.
+
+\subsection*{Atomic moment}
+The atomic spin moment $\mu_\mathrm{s}$ (\textit{material:atomic-spin-moment}) is found from the saturation magnetisation $M_\mathrm{s}$ at zero temperature and the volume per magnetic atom $v_\mathrm{a}$:
+\begin{equation*}
+\mu_\mathrm{s} = \frac{M_\mathrm{s} v_\mathrm{a}}{\mu_\mathrm{B}}.
+\end{equation*}
+For example, hcp cobalt with $M_\mathrm{s} = 1.4\times10^6$~A/m and $v_\mathrm{a} = 1.11\times10^{-29}$~m$^3$ gives $\mu_\mathrm{s} \approx 1.7\,\mu_\mathrm{B}$.
+
+\subsection*{Anisotropy}
+\vampire uses the anisotropy energy per atom (\textit{material:second-order-uniaxial-anisotropy-constant} and others). It is found from the macroscopic anisotropy energy density $K$ (in J/m$^3$) as
+\begin{equation*}
+k_\mathrm{u} = K v_\mathrm{a}
+\end{equation*}
+so that for cobalt, $K = 4.5\times10^5$~J/m$^3$ gives $k_\mathrm{u} \approx 5\times10^{-24}$~J/atom. Anisotropy is typically two or three orders of magnitude smaller than exchange. Note that the measured anisotropy at room temperature is reduced from its zero temperature value by thermal fluctuations; the simulation includes this reduction itself, so the zero temperature value should be used.
+
+\subsection*{Damping}
+The Gilbert damping constant $\lambda$ (\textit{material:damping-constant}) sets the rate at which the magnetisation relaxes in spin dynamics simulations. For realistic dynamics use the value of the material, typically 0.001 to 0.1. Where only equilibrium properties matter, a damping of 1 (critical damping) reaches equilibrium fastest. Monte Carlo simulations do not use the damping.
+
+\section*{Choosing a simulation method}
+\phantomsection\addcontentsline{toc}{section}{Choosing a simulation method}
+\vampire has two main ways of evolving the spins. Spin dynamics (\textit{sim:integrator = llg-heun}, the default) integrates the stochastic Landau-Lifshitz-Gilbert equation in real time, and is needed whenever the time scale matters: switching, resonance, ultrafast laser heating and current driven dynamics. Monte Carlo (\textit{sim:integrator = monte-carlo}) samples the equilibrium states and has no time scale, but reaches equilibrium in far fewer steps, so it is the method of choice for equilibrium properties. The table below suggests a starting point for common calculations.
+
+\begin{center}
+{\small
+\begin{tabularx}{\textwidth}{XXX}
+\hline
+Calculation & Program & Integrator \\
+\hline
+Curie or N\'eel temperature, $M(T)$ & \textit{curie-temperature} & \textit{monte-carlo} \\
+Hysteresis loop at temperature & \textit{hysteresis-loop} & \textit{llg-heun} or \textit{monte-carlo} \\
+Zero temperature hysteresis loop & \textit{static-hysteresis-loop} & \textit{llg-heun} \\
+Switching, precession, resonance & \textit{time-series} & \textit{llg-heun} \\
+Anisotropy versus temperature & \textit{cmc-anisotropy} & \textit{constrained-monte-carlo} \\
+Ultrafast laser heating & \textit{laser-pulse} & \textit{llg-heun} \\
+Field cooling & \textit{field-cool} & \textit{llg-heun} \\
+Spin-transfer and spin-orbit torques & \textit{electrical-pulse} & \textit{llg-heun} \\
+Heat assisted magnetic recording & \textit{hamr-simulation} & \textit{llg-heun} \\
+\hline
+\end{tabularx}
+}
+\end{center}
+
+\noindent Each program and integrator is described with \textit{sim:program} and \textit{sim:integrator} in Chapter~\ref{chap:InputFileCommandReference}.
+
+\section*{Good practice}
+\phantomsection\addcontentsline{toc}{section}{Good practice}
+\begin{itemize}
+\item \textbf{Start small.} Test a new input on a small system and with few steps, and check the structure and the log file, before running the full simulation.
+\item \textbf{Time step.} For spin dynamics a time step of 1~fs (\textit{sim:time-step = 1 !fs}) is suitable for most materials. Strong exchange, large fields or high temperatures may need a smaller one. Too large a time step does not stop the simulation but gives wrong results, so check that halving it does not change them.
+\item \textbf{Equilibration.} Check that the system has reached equilibrium before averaging, for example by printing the magnetisation during a \textit{time-series} run, and increase \textit{sim:equilibration-time-steps} if it is still changing. Equilibration is slowest near the Curie temperature and at low damping.
+\item \textbf{Averaging.} Thermal averages need enough steps (\textit{sim:loop-time-steps}) for the statistical noise to be small. Run the same simulation with a different random seed (\textit{sim:integrator-random-seed}) to see how large the noise is.
+\item \textbf{System size.} Small systems give finite size effects, such as the tail of $M(T)$ above $T_\mathrm{C}$. Use periodic boundaries (\textit{create:periodic-boundaries-x} and so on) to simulate bulk properties without surfaces, and check that a larger system gives the same result.
+\item \textbf{Dipole fields.} Magnetostatic (dipole) fields are not included by default. Enable them (\textit{dipole:solver}) when the shape of the sample matters, for example in thin films and for domain structures, at some cost in run time.
+\item \textbf{Reproducibility.} Record the version and git hash of the code (written at the top of the \textit{output} and \textit{log} files) with your results, and keep the input and material files.
+\end{itemize}
+
+\section*{Troubleshooting}
+\phantomsection\addcontentsline{toc}{section}{Troubleshooting}
+When \vampire stops with an error, the message on the screen and in the \textit{log} file gives the reason and, for input errors, the line. Common problems are:
+
+\begin{itemize}
+\item[] \textit{Error - Unknown control statement 'sim:progam' on line 2 of input file}: the keyword is misspelt, or does not exist in this version of the code. Check the spelling against Chapters~\ref{chap:InputFileCommandReference} and~\ref{chap:MaterialFileCommandReference}. Keywords from older versions of \vampire are sometimes renamed (see the changes in results in Chapter~\ref{chap:installation}).
+\item[] \textit{Error - value for 'sim:program' must be one of: ...}: the value is not one of the allowed options, which are listed in the message.
+\item[] \textit{Error opening input file "Cx.mat" ... File does not exist or cannot be opened!}: the material (or unit cell) file named in the input file is not in the folder in which \vampire is run, or its name is misspelt.
+\item[] \textit{Error: Unit 'T' of type 'field' specified on line 2 of input file is invalid for parameter sim:time-step}: the unit after ! does not fit the quantity, here a field unit given for a time.
+\item[] \textit{The simulation runs but the results look wrong}: check the units of the material parameters (exchange per link and anisotropy per atom, in joules), that every pair of materials has an exchange interaction where intended, and the number of atoms and interactions reported in the log file. Then check equilibration, time step and system size as above.
+\item[] \textit{The simulation is very slow}: check the number of atoms in the log file, the interaction range, whether dipole fields are enabled and how often output and configuration files are written. Run in parallel for large systems.
+\end{itemize}
+
+\section*{Further help}
+\phantomsection\addcontentsline{toc}{section}{Further help}
+\begin{itemize}
+\item[] \textbf{Samples.} The \textit{samples} folder of the source code holds example simulations, listed in \textit{samples/readme.md} in the order a new user might work through them, each with its input and material files.
+\item[] \textbf{Tutorials.} The website (\url{https://vampire.york.ac.uk/tutorials/}) has tutorials on building systems (crystal structures, particles, alloys, granular films and multilayers) and on simulations (Curie temperature, hysteresis, anisotropy, laser heating and spin-transfer torque), each with complete input and material files.
+\item[] \textbf{Theory.} The methods are described in detail in R. F. L. Evans \textit{et al.}, J. Phys.: Condens. Matter \textbf{26}, 103202 (2014).
+\item[] \textbf{Support.} Questions can be asked on the vampire-users mailing list (see https://vampire.york.ac.uk/support/), and bugs reported as issues on GitHub (\url{https://github.com/richard-evans/vampire/issues}).
+\item[] \textbf{AI assistants.} Chapter~\ref{chap:ai} explains how to use AI agents to help set up and run simulations.
+\end{itemize}

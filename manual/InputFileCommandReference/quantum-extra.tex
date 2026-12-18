@@ -1,0 +1,44 @@
+{\zicf quantum:noise-cutoff-energy = float [0--$10^{5}$ meV; default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-cutoff-energy}
+Energy $\hbar\omega_c$, in meV (no unit conversion is applied), of a smooth high-frequency cut-off of the noise spectrum. The spectrum is multiplied by the Fermi edge $F(\omega) = 1/\{1 + \exp[(\omega - \omega_c)/(d\,\omega_c)]\}$, where $d$ is \textit{quantum:noise-cutoff-width}, in the way chosen by \textit{quantum:noise-cutoff-mode}. Without a cut-off the zero-point spectrum grows linearly up to the Nyquist frequency of the noise, so the results depend on the time step; a cut-off near the top of the magnon (or phonon) band removes this dependence. The default of 0 applies no cut-off. It acts on pre-generated noise only: the run stops with an error unless \textit{quantum:noise-generator = pre-generated} and a non-classical \textit{quantum:noise-type} are set.
+
+{\zicf quantum:noise-cutoff-mode = full, zero-point, classical-floor [default full]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-cutoff-mode}
+Selects which part of the spectrum $S(\omega)$ the cut-off of \textit{quantum:noise-cutoff-energy} removes. \textit{full} cuts the whole spectrum, $S F$. \textit{zero-point} cuts only the zero-point term of the \textit{quantum} spectrum, $(S - \omega) + \omega F$, leaving the thermal part unchanged; for the other spectra it acts as \textit{full}. \textit{classical-floor} returns to the classical white level above the cut-off, $S F + 2T(1 - F)$, so that the high-temperature limit remains classical.
+
+{\zicf quantum:noise-cutoff-width = float [0.001--1; default 0.1]}\phantomsection\addcontentsline{toc}{subsection}{quantum:noise-cutoff-width}
+Width $d$ of the Fermi edge of the noise cut-off, relative to the cut-off frequency $\omega_c$.
+
+{\zicf quantum:adaptive-bath = flag [default false]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-bath}
+Enables the adaptive quantum bath, the adaptive quantum thermal bath (adQTB) of molecular dynamics applied to the LLG equation. The pre-generated noise spectrum of the spins is multiplied by a gain $g(\omega)$, one value per frequency band shared by all materials and interpolated linearly between the band centres. During the run the module measures, for a set of probe atoms (\textit{quantum:fdt-probe-atoms}, sampled in blocks of \textit{quantum:fdt-sample-steps} steps), the power that the noise injects, $P_{\mathrm{in}}(\omega) = \mu_s \mathrm{Re}\, C_{b\dot{s}}(\omega)$, and the power that the Gilbert damping removes, $P_{\mathrm{diss}}(\omega) = (\alpha\mu_s/\gamma) C_{\dot{s}\dot{s}}(\omega)$. In each band the ratio $\rho = g P_{\mathrm{diss}}/P_{\mathrm{in}}$ equals 1 when the fluctuation--dissipation theorem holds with the target spectrum, and the gain is updated as $g \leftarrow g\rho^{-\eta}$ (by at most 20\,\% per update, with $10^{-3} \le g \le 100$), using spectra averaged over the updates with an exponential memory. The gain is updated before each new noise window once enough data have been collected, so \textit{quantum:noise-window-size} must be shorter than the run. Adaptation starts at the first step, including the equilibration. Requires \textit{sim:integrator = llg-heun} (the run stops with an error otherwise), \textit{quantum:noise-generator = pre-generated}, FFTW, and \textit{quantum:adaptive-max-energy} or \textit{quantum:noise-cutoff-energy} to place the bands; it works in the serial and GPU versions but not in parallel (MPI). The gain and $\rho$ of every band are written at each update to \texttt{adaptive\_gain.dat}, and the final gain to \textit{quantum:adaptive-gain-file-out}. Can be given as \textit{true}, \textit{false} or without a value (true).
+
+{\zicf quantum:adaptive-gain = float [0--2; default 0.1]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-gain}
+Exponent $\eta$ of the gain update $g \leftarrow g\rho^{-\eta}$ of the adaptive bath. Larger values converge faster but are noisier.
+
+{\zicf quantum:adaptive-bands = integer [2--1000; default 32]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-bands}
+Number of frequency bands of equal width between zero and the upper band edge (see \textit{quantum:adaptive-max-energy}) used by the adaptive bath. More bands resolve the gain more finely but need longer sampling, since each band must hold at least three spectral bins before an update. Overridden by \textit{quantum:adaptive-band-width}.
+
+{\zicf quantum:adaptive-max-energy = float [0--$10^{5}$ meV; default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-max-energy}
+Upper edge of the frequency bands of the adaptive bath as an energy in meV (no unit conversion is applied). If it is 0, the edge is 1.2 times \textit{quantum:noise-cutoff-energy}. The edge is limited to the Nyquist frequency of the sampled blocks, $\pi/(n_s\,\Delta t)$, where $n_s$ is \textit{quantum:fdt-sample-steps}.
+
+{\zicf quantum:adaptive-band-width = float [0--$10^{4}$ meV; default 0]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-band-width}
+Fixed width of the bands of the adaptive bath in meV. When set, the number of bands follows from the upper band edge (at least 2), overriding \textit{quantum:adaptive-bands}.
+
+{\zicf quantum:adaptive-freeze-step = integer [default never]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-freeze-step}
+Time step (counted from the start of the simulation, including the equilibration) from which the gain of the adaptive bath is no longer updated, so that the rest of the run uses a fixed gain. By default the gain is updated throughout.
+
+{\zicf quantum:adaptive-gain-file-in = string}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-gain-file-in}
+Reads the starting gain of the adaptive bath from the named file, for example the final gain of an earlier run, instead of starting from $g = 1$. Each line gives a band centre in meV and the gain (further columns and lines starting with \# are ignored); the values are interpolated linearly onto the bands of this run.
+
+{\zicf quantum:adaptive-gain-file-out = string [default adaptive\_gain\_final.dat]}\phantomsection\addcontentsline{toc}{subsection}{quantum:adaptive-gain-file-out}
+Name of the file to which the final gain of the adaptive bath is written at the end of the run, with one line per band: the band centre in meV, the gain and the last value of $\rho$. The file can be read by \textit{quantum:adaptive-gain-file-in}.
+
+{\zicf quantum:fdt-monitor = string [default fdt\_monitor.bin]}\phantomsection\addcontentsline{toc}{subsection}{quantum:fdt-monitor}
+Records the data needed to check the fluctuation--dissipation theorem (FDT) band by band: for a set of probe atoms, the bath field $\mathbf{b}$ used by the integrator and the spin velocity $\mathrm{d}\mathbf{S}/\mathrm{d}t$, from which the injected and dissipated power spectra described under \textit{quantum:adaptive-bath} can be calculated. For each block of \textit{quantum:fdt-sample-steps} steps and each probe atom, eight double precision numbers are written to the given binary file: the block means of $\mathbf{b}$ (T), of $\mathrm{d}\mathbf{S}/\mathrm{d}t$ (s$^{-1}$), of $\mathbf{b}\cdot\dot{\mathbf{S}}$ and of $|\dot{\mathbf{S}}|^2$. A text header with the sizes, time step, temperature and the index, material, moment, damping and gyromagnetic ratio of each probe atom is written to the same name with \texttt{.hdr} appended. The keyword may be given without a value to use the default file name. Works with \textit{sim:integrator = llg-heun} only, with the classical thermal field or any quantum bath, in the serial and GPU versions; it is disabled with a warning in parallel (MPI), and on the GPU when dipole or FMR fields are present.
+
+{\zicf quantum:fdt-probe-atoms = integer [1--100,000; default 256]}\phantomsection\addcontentsline{toc}{subsection}{quantum:fdt-probe-atoms}
+Number of probe atoms of the FDT monitor and the adaptive bath (at most the number of atoms). The probes are chosen at random with a fixed seed, so that they sample all sublattices and are the same in every run.
+
+{\zicf quantum:fdt-sample-steps = integer [1--1,000,000; default 10]}\phantomsection\addcontentsline{toc}{subsection}{quantum:fdt-sample-steps}
+Number of time steps averaged into one block of the FDT monitor and the adaptive bath. The block average acts as an anti-aliasing filter, and the block length sets the highest frequency that can be analysed, $\pi/(n_s\,\Delta t)$.
+
+{\zicf quantum:fdt-start-step = integer [default sim:equilibration-time-steps]}\phantomsection\addcontentsline{toc}{subsection}{quantum:fdt-start-step}
+Time step (counted from the start of the simulation) from which the FDT monitor writes data. By default recording starts at the end of the equilibration. The adaptive bath uses data from the first step regardless.
