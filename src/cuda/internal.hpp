@@ -249,6 +249,15 @@ namespace vcuda{
          int first_atom
          );
 
+      // Neel anisotropy energy of one spin (Monte Carlo), in Tesla as on the CPU
+      __device__ cu_real_t neel_energy(
+         const cu_real_t * d_neel_tensor,
+         const int atom,
+         const cu_real_t sx,
+         const cu_real_t sy,
+         const cu_real_t sz
+         );
+
       __global__ void update_rotational_fields_kernel (
          int * material,
          material_parameters_t * material_params,

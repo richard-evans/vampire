@@ -54,11 +54,10 @@ namespace gpu{
          #ifdef CUDA_MULTIGPU
             unsupported.push_back("the monte-carlo integrator in the multi-GPU version");
          #endif
-         // the Monte Carlo energy includes exchange, uniaxial anisotropy and the global applied field
+         // the Monte Carlo energy includes exchange, uniaxial and Neel anisotropy and the global applied field
          bool cubic = false;
          for(int m = 0; m < mp::num_materials; m++) cubic = cubic || anisotropy::get_kc4(m) != 0.0 || anisotropy::get_kc6(m) != 0.0;
          if(cubic)                               unsupported.push_back("cubic anisotropy with the monte-carlo integrator");
-         if(anisotropy::is_neel_enabled())       unsupported.push_back("Neel anisotropy with the monte-carlo integrator");
          if(anisotropy::is_rotational_enabled()) unsupported.push_back("rotational anisotropy with the monte-carlo integrator");
       }
       else if(integrate::integrator != integrate::integrator_t::llg_heun &&
@@ -71,6 +70,7 @@ namespace gpu{
       // anisotropy
       if(anisotropy::is_triaxial_enabled())                    unsupported.push_back("triaxial anisotropy");
       if(anisotropy::is_lattice_enabled())                     unsupported.push_back("lattice anisotropy");
+      if(anisotropy::is_neel_fourth_order_enabled())           unsupported.push_back("fourth order Neel anisotropy");
       if(anisotropy::is_cubic_rotation_enabled())              unsupported.push_back("rotated cubic anisotropy (cubic-anisotropy-direction)");
       if(anisotropy::is_biaxial_fourth_order_simple_enabled()) unsupported.push_back("fourth order biaxial anisotropy");
       if(sim::vcma_fields_enabled())                           unsupported.push_back("voltage controlled anisotropy");

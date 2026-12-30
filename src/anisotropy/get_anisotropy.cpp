@@ -285,6 +285,12 @@ namespace anisotropy{
       return internal::enable_neel_anisotropy;
    }
    //--------------------------------------------------------------------------------
+   // Function to determine if fourth order Neel anisotropy is enabled
+   //--------------------------------------------------------------------------------
+   bool is_neel_fourth_order_enabled() {
+      return internal::enable_neel_fourth_order_anisotropy;
+   }
+   //--------------------------------------------------------------------------------
    // Function to determine if Rotational anisotropy is enabled
    //--------------------------------------------------------------------------------
    bool is_rotational_enabled() {

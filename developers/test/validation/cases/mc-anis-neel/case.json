@@ -1,0 +1,11 @@
+{
+   "description": "3375 non-interacting spins (Monte Carlo), Neel surface anisotropy (free surfaces, pair constant 5e-21 J), H=100 T along z, T=300 K: time/seed averaged anisotropy energy (sensitive to the Neel energy in the acceptance: -4.91e-18 J against -4.77e-18 J without it) and <mz>",
+   "kind": "statistical",
+   "quantities": {
+      "mz": "s0M_norm_z*s0M_norm_l",
+      "E_anisotropy": "s0_E2_Energy"
+   },
+   "seeds": 8,
+   "skip_rows": 20,
+   "k": 4
+}

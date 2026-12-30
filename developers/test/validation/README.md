@@ -226,6 +226,8 @@ Statistical checks fail spuriously ~0.1 % of the time per quantity: re-run with 
   `analytic-thermal-mc-anis` adds fourth and sixth order uniaxial anisotropy and temperature rescaling (Monte Carlo).
 - `t0-*`: deterministic T=0 trajectories. `t0-anis-<term>` isolates one anisotropy term each; `biaxial`, `triaxial`
   and `cubic-rotated` are not implemented in the CUDA module, so they are expected to fail on GPU until fixed.
+- `mc-anis-neel`: Monte Carlo with Néel surface anisotropy on non-interacting spins, compared with the CPU on the
+  mean anisotropy energy (without the Néel energy in the acceptance it would be off by over 100 standard errors).
 - `timeseries-T300`, `curie-llg`, `curie-mc`: thermal statistics (LLG and Monte Carlo are each compared only with
   the same integrator).
 - `hamr-small` (statistical), `hamr-t0` (deterministic), `hamr-perf` (benchmark, ~168k atoms); `thermal-perf` (benchmark, the same system as a 300 K time series); `mc-perf` (benchmark, the thermal-perf system with Monte Carlo).

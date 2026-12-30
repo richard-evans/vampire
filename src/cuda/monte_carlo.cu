@@ -7,6 +7,7 @@
 //
 //------------------------------------------------------------------------------
 
+#include "anisotropy.hpp"
 #include "atoms.hpp"
 #include "errors.hpp"
 #include "exchange.hpp"
@@ -270,6 +271,7 @@ namespace vcuda
                     cu_real_t * spin3n,
                     const cu_real_t Hx_app, const cu_real_t Hy_app, const cu_real_t Hz_app,
                     int *csr_rows, int* csr_cols, cu_real_t *vals,
+                    const bool neel_enabled, cu_real_t * neel_tensor,
                     const cu_real_t step_size, const cu_real_t global_temperature, const int N, const int Natoms,
                     ::montecarlo::algorithm_t algorithm, cu_real_t adaptive_sigma){
 
@@ -480,6 +482,12 @@ namespace vcuda
                     cu_real_t Eold = ::vcuda::internal::uniaxial_anisotropy_energy(mat, sx, sy, sz);
                     cu_real_t Enew = ::vcuda::internal::uniaxial_anisotropy_energy(mat, nsx, nsy, nsz);
 
+                    // Neel pair anisotropy (energy in Tesla, as on the CPU)
+                    if(neel_enabled){
+                        Eold += mat.mu_s_si * ::vcuda::internal::neel_energy(neel_tensor, atom, sx, sy, sz);
+                        Enew += mat.mu_s_si * ::vcuda::internal::neel_energy(neel_tensor, atom, nsx, nsy, nsz);
+                    }
+
                     cu_real_t hx = ::vcuda::internal::exchange::exchange_field_component(csr_cols, csr_rows, vals, spin3n, atom);
                     cu_real_t hy = ::vcuda::internal::exchange::exchange_field_component(csr_cols, csr_rows, vals, spin3n, atom+Natoms);
                     cu_real_t hz = ::vcuda::internal::exchange::exchange_field_component(csr_cols, csr_rows, vals, spin3n, atom+2*Natoms);
@@ -548,6 +556,7 @@ namespace vcuda
                             ::cu::atoms::d_spin,
                             sim::H_vec[0]*sim::H_applied, sim::H_vec[1]*sim::H_applied, sim::H_vec[2]*sim::H_applied,
                             ::vcuda::internal::exchange::d_csr_rows, ::vcuda::internal::exchange::d_coo_cols, ::vcuda::internal::exchange::d_coo_vals,
+                            ::anisotropy::is_neel_enabled(), cu::d_neel_tensor,
                             step_size, sim::temperature, colour_list[i].size(), ::atoms::num_atoms,
                             ::montecarlo::algorithm, (cu_real_t)::montecarlo::internal::adaptive_sigma );
 

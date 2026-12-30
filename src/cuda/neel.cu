@@ -91,6 +91,41 @@ __global__ void update_neel_fields_kernel (
    return;
 }
 
+//------------------------------------------------------------------------------
+// Device function to calculate the Neel anisotropy energy of a spin (Monte
+// Carlo), the same expression as the CPU (anisotropy/neel.cpp)
+//
+//       E = -S . neel_tensor . S
+//
+// in units of Tesla (energy / mu_s), as on the CPU
+//------------------------------------------------------------------------------
+__device__ cu_real_t neel_energy(
+   const cu_real_t * d_neel_tensor,
+   const int atom,
+   const cu_real_t sx,
+   const cu_real_t sy,
+   const cu_real_t sz
+   )
+{
+
+   //Get index for atom inside tensor
+   const int index = 9*atom;
+
+   const cu_real_t energy = sx * d_neel_tensor[index + 0] * sx
+                          + sx * d_neel_tensor[index + 1] * sy
+                          + sx * d_neel_tensor[index + 2] * sz
+                          + sy * d_neel_tensor[index + 3] * sx
+                          + sy * d_neel_tensor[index + 4] * sy
+                          + sy * d_neel_tensor[index + 5] * sz
+                          + sz * d_neel_tensor[index + 6] * sx
+                          + sz * d_neel_tensor[index + 7] * sy
+                          + sz * d_neel_tensor[index + 8] * sz;
+
+   // return energy after multiplying by -1
+   return -1.0*energy;
+
+}
+
 } // end of internal namespace
 
 } // end of vcuda namespace

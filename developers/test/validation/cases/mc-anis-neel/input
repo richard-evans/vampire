@@ -1,0 +1,25 @@
+#------------------------------------------
+# Non-interacting spins with Neel surface anisotropy
+# (free surfaces) and a field along z at finite
+# temperature (Monte Carlo): mean magnetisation and
+# anisotropy energy
+#------------------------------------------
+create:crystal-structure=sc
+dimensions:unit-cell-size = 3.54 !A
+dimensions:system-size-x = 5.31 !nm
+dimensions:system-size-y = 5.31 !nm
+dimensions:system-size-z = 5.31 !nm
+material:file=ideal.mat
+sim:temperature=300.0
+sim:time-steps-increment=100
+sim:total-time-steps=10000
+sim:time-step=1.0E-15
+sim:applied-field-strength=100.0 !T
+sim:applied-field-unit-vector=0,0,1
+sim:program=time-series
+sim:integrator=monte-carlo
+output:real-time
+output:magnetisation
+output:anisotropy-energy
+output:precision=16
+output:column-headers
